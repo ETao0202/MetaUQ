@@ -50,7 +50,9 @@ are separate from the downloadable Sylph index. Both are needed in core mode.
 
 The geNomad path can be the directory containing `version.txt` or its
 parent with a `genomad_db/` child. The CheckM2 path accepts the downloaded
-database directory or the `.dmnd` file.
+database directory or the `.dmnd` file. This release uses CheckM2 1.1.0
+with [DIAMOND database v3](https://doi.org/10.5281/zenodo.14897628). For an
+existing CheckM2 1.0.x installation, download database v3 into a new directory.
 
 ## 3. Prepare input files
 

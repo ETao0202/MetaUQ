@@ -33,11 +33,14 @@ echo "[MetaUQ DB Setup] Target directory: ${DB_DIR} | Tier: ${TIER}"
 run_with_container() {
   local image="$1"; shift
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    docker run --rm --user "$(id -u):$(id -g)" -v "${DB_DIR}:${DB_DIR}" -w "${DB_DIR}" "${image}" "$@"
+    docker run --rm --user "$(id -u):$(id -g)" -e PYTHONNOUSERSITE=1 \
+      -v "${DB_DIR}:${DB_DIR}" -w "${DB_DIR}" "${image}" "$@"
   elif command -v apptainer >/dev/null 2>&1; then
-    apptainer exec --bind "${DB_DIR}:${DB_DIR}" "docker://${image}" "$@"
+    apptainer exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
+      --pwd "${DB_DIR}" "docker://${image}" "$@"
   elif command -v singularity >/dev/null 2>&1; then
-    singularity exec --bind "${DB_DIR}:${DB_DIR}" "docker://${image}" "$@"
+    singularity exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
+      --pwd "${DB_DIR}" "docker://${image}" "$@"
   else
     echo "No usable container runtime found for: $*" >&2
     return 1
@@ -76,11 +79,8 @@ fi
 if [ ! -s "${DB_DIR}/checkm2_db/uniref100.KO.1.dmnd" ] && [ ! -s "${DB_DIR}/checkm2_db/CheckM2_database/uniref100.KO.1.dmnd" ]; then
   echo "[3/4] Downloading CheckM2 database..."
   mkdir -p "${DB_DIR}/checkm2_db"
-  if command -v checkm2 >/dev/null 2>&1; then
-    checkm2 database --download --path "${DB_DIR}/checkm2_db"
-  else
-    run_with_container "quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0" checkm2 database --download --path "${DB_DIR}/checkm2_db"
-  fi
+  run_with_container "quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3" \
+    checkm2 database --download --no_write_json_db --path "${DB_DIR}/checkm2_db"
 else
   echo "[3/4] CheckM2 database already exists."
 fi

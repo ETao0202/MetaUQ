@@ -391,7 +391,7 @@ PY
 process V1_CHECKM2_QUALITY {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0'
+    container 'quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3'
     publishDir "${params.outdir}/v1_checkm2", mode: 'copy'
 
     input:
@@ -405,11 +405,15 @@ process V1_CHECKM2_QUALITY {
     def cm_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_checkm2/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${cm_env}
-    if [ "\$(ls -1 ${bin_dir}/*.fa* 2>/dev/null | wc -l)" -gt 0 ]; then
-        checkm2 predict --threads ${task.cpus} --input ${bin_dir} --output-directory checkm2_out \\
-            --database_path "${checkm2_db}" -x fa --force || \\
-        checkm2 predict --threads ${task.cpus} --input ${bin_dir} --output-directory checkm2_out \\
-            --database_path "${checkm2_db}" -x fa.gz --force
+    bins=()
+    for bin in "${bin_dir}"/*.fa "${bin_dir}"/*.fa.gz; do
+        if [[ -s "\$bin" ]]; then
+            bins+=("\$bin")
+        fi
+    done
+    if (( \${#bins[@]} )); then
+        checkm2 predict --threads ${task.cpus} --input "\${bins[@]}" --output-directory checkm2_out \\
+            --database_path "${checkm2_db}" --force
         cp checkm2_out/quality_report.tsv ${meta.id}_checkm2_quality.tsv
     else
         echo -e "Name\\tCompleteness\\tContamination" > ${meta.id}_checkm2_quality.tsv
@@ -689,7 +693,7 @@ workflow V1_REFERENCE_STACK {
     if (do_checkm2) {
         V1_CHECKM2_QUALITY(ch_final_bins, checkm2_db)
         ch_checkm2_to_verify = V1_CHECKM2_QUALITY.out.quality_report.map { meta, tsv ->
-            tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0', checkm2_db.name)
+            tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3', checkm2_db.name)
         }
     }
     if (do_gunc) {
