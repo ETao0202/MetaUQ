@@ -8,7 +8,7 @@
 process V1_HOSTILE_DEHOST {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/hostile:1.1.0--pyhdfd78af_0'
+    container 'quay.io/biocontainers/hostile:2.0.2--pyhdfd78af_0'
     publishDir "${params.outdir}/v1_hostile", mode: 'copy', pattern: "*_hostile.json"
 
     input:
@@ -20,7 +20,10 @@ process V1_HOSTILE_DEHOST {
 
     script:
     """
-    hostile clean --fastq1 ${r1} --fastq2 ${r2} --threads ${task.cpus} --out-dir hostile_out > ${meta.id}_hostile.json
+    export HOSTILE_CACHE_DIR="\${PWD}/hostile_cache"
+    export XDG_DATA_HOME="\${PWD}/xdg_data"
+    mkdir -p "\$HOSTILE_CACHE_DIR" "\$XDG_DATA_HOME"
+    hostile clean --fastq1 ${r1} --fastq2 ${r2} --threads ${task.cpus} --output hostile_out > ${meta.id}_hostile.json
     mv hostile_out/*.clean_1.fastq.gz ${meta.id}_dehost_R1.fastq.gz
     mv hostile_out/*.clean_2.fastq.gz ${meta.id}_dehost_R2.fastq.gz
     """
@@ -138,7 +141,7 @@ process V1_BINETTE_REFINE {
     script:
     """
     binette -d ${semibin2_dir} ${comebin_dir} -c ${contigs} -t ${task.cpus} \\
-        --checkm2_db ${checkm2_db}/uniref100.KO.1.dmnd -o binette_out
+        --checkm2_db "${checkm2_db}" -o binette_out
     mkdir -p ${meta.id}_refined_bins
     cp -L binette_out/final_bins/*.fa* ${meta.id}_refined_bins/ || true
     cp binette_out/final_bins_quality_reports.tsv ${meta.id}_binette_quality.tsv

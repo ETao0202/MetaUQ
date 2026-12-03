@@ -28,6 +28,11 @@
 
 ## Full 6-Tier Architecture & Verification Status
 
+Start with the [installation and portability tutorial](docs/tutorial.md).
+The [CI and container runs](https://github.com/ETao0202/MetaUQ/actions) identify
+the tested Git revision and published image. Use the tutorial's complete
+database and reference inputs for the core examples.
+
 ![MetaUQ v1.1.0 6-Tier Architecture](docs/assets/metauq_architecture.svg)
 
 > **Transparency Legend**: Every module is explicitly tagged by its verification tier: **REAL** (verified end-to-end on real shotgun reads or real assembly/MAG outputs), **PARTIAL** (verified on real controlled/pilot datasets alongside stub tests), or **STUB** (wired in Nextflow DSL2 and stub-tested for channel & schema integrity, awaiting full external database execution).

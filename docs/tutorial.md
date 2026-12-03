@@ -1,117 +1,142 @@
-# MetaUQ v1.1.0 Step-by-Step User Tutorial
+# MetaUQ v1.1.0 tutorial
 
-Run MetaUQ end-to-end on **macOS**, **Linux workstations**, or **any SLURM HPC cluster** without manually compiling bioinformatics tools. All 35+ tools (`fastp`, `Sylph`, `CoverM`, `MEGAHIT`, `strobealign`, `SemiBin2`, `geNomad`, `CheckM2`, `skani`, etc.) and MetaUQ (`ghcr.io/etao0202/metauq:1.1.0`) run inside public containers.
+Start with the two-sample smoke test. For database-backed short-read analysis, use
+a Linux x86-64 workstation or a cluster with shared storage. The same workflow
+runs locally or through a scheduler with a site configuration.
 
-## Step 0: Prerequisites & Platform Support (2 Minutes)
+| Platform | Smoke test | Core pipeline |
+| --- | --- | --- |
+| Linux x86-64 workstation | Docker or Apptainer | Local executor |
+| Linux x86-64 HPC | Apptainer or Singularity | Site scheduler profile and shared storage |
+| macOS on Apple Silicon | Docker Desktop or installed Python CLI | Use a Linux x86-64 host for the full container stack |
+| Windows | WSL2 with Docker integration | WSL2 or a Linux HPC host |
 
-| Platform | `--mode plugin_only` (Audit / Replicon Rescue) | `--mode v1_stack` (Full Assembly / Binning / Profiling) |
-| :--- | :---: | :---: |
-| **Linux Workstation / Server** (Docker / Apptainer) | Fully supported | Fully supported |
-| **Any HPC Cluster** (SLURM / PBS / SGE + Apptainer / Singularity) | Fully supported | Fully supported (recommended for real cohorts) |
-| **macOS (Apple Silicon M1–M4)** | Fully supported (native Python or `arm64` Docker) | Smoke/stub only (most Biocontainers are `linux/amd64` + high RAM) |
-| **Windows** | Requires WSL2 + Docker | Requires WSL2 + Docker (Nextflow does not support native Windows) |
+## 1. Run the public smoke test
 
-1. Install **Nextflow (`>= 23.10.0`)** (requires Java `>= 17`) following the [official Nextflow installation guide](https://www.nextflow.io/docs/latest/install.html).
-2. Ensure one container runtime is available:
-   - **Laptop / Linux workstation**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine (`-profile docker`)
-   - **HPC cluster**: Apptainer or Singularity (`-profile apptainer` or `-profile singularity`)
-
-## Step 1: 1-Minute Smoke Test (No Clone or Databases Required)
+Install Docker or Apptainer and [Nextflow](https://www.nextflow.io/docs/latest/install.html).
+To reproduce our test, use Nextflow 24.04.4 and Java 17. On Mac or WSL2, start
+the container engine and verify it with `docker info`.
 
 ```bash
-# Laptop / server with Docker:
 nextflow run ETao0202/MetaUQ -r main -profile test,docker
-
-# Any HPC cluster with Apptainer (or replace apptainer with singularity):
 nextflow run ETao0202/MetaUQ -r main -profile test,apptainer
 ```
 
-Open `results/smoke_test_out/05_cohort_audit/metauq_report.html` in any browser to inspect the interactive cohort audit report.
+Run the line for your runtime. For Singularity, use `test,singularity`.
+No clone, databases, or GitHub login are required. A first run may take
+longer while the runtime downloads the public image. The fixture workflow
+writes `results_metauq_smoke/05_cohort_audit/metauq_report.html` and a
+`cohort_evidence_summary.tsv` containing `S01_gut` and `S02_lowbio`.
+See [GitHub Actions](https://github.com/ETao0202/MetaUQ/actions) for the published
+Docker check. Use a tested tag or commit with `-r` for reproducible research.
 
-## Step 2: Download Core Reference Databases (One-Time Setup, ~19 GB)
+## 2. Prepare the core databases and references
 
-From a local clone of this repository, run the automated database bootstrapper (automatically uses Docker, Apptainer, or Singularity if `genomad` or `checkm2` is not installed locally):
+Run the bootstrapper from a checkout. Allow about 20 GB for the core databases,
+plus space for the reference FASTAs, raw reads and task intermediates.
 
 ```bash
+git clone https://github.com/ETao0202/MetaUQ.git
+cd MetaUQ
 bash scripts/metauq_download_dbs.sh --db-dir ./metauq_dbs --tier core
 ```
 
-## Step 3: Prepare Your Inputs
+Put reference genome FASTAs for your study in `ref_genomes/`. In `accessions.txt`,
+list one accession per line. For example, `GCF_000005845.2` resolves to
+`ref_genomes/GCF_000005845.2.fna`. Use accessions compatible with the chosen
+Sylph index and record the source, version and checksums. These reference FASTAs
+are separate from the downloadable Sylph index. Both are needed in core mode.
 
-### 3.1 `samplesheet.csv` (or skip and pass `--sra ERR9190637,ERR9190638`)
+The geNomad path can be the directory containing `version.txt` or its
+parent with a `genomad_db/` child. The CheckM2 path accepts the downloaded
+database directory or the `.dmnd` file.
+
+## 3. Prepare input files
+
+Save a paired FASTQ sample sheet as `samplesheet.csv`. Supply paths visible
+from the compute nodes. Add `group_id` for grouped assembly.
+
 ```csv
-sample,fastq_1,fastq_2,group
+sample_id,fastq_1,fastq_2,group_id
 S01,/abs/path/S01_R1.fastq.gz,/abs/path/S01_R2.fastq.gz,ocean_surface
 S02,/abs/path/S02_R1.fastq.gz,/abs/path/S02_R2.fastq.gz,ocean_deep
 ```
 
-### 3.2 Optional `manifest.tsv` (Pre-Compute Scientific Guardrails)
-Blocks duplicate sample IDs, group mismatches, mixed denominators, and subject train/val split leakage *before* heavy assembly starts:
+For public paired reads, replace `--input samplesheet.csv` with
+`--sra <run_accession>` or `--sra_list <file>`.
+
+An optional `manifest.tsv` enables cohort preflight checks. Match
+`group_id` and `sample_id` to the sample sheet.
+
 ```tsv
-sample_id	group	subject_id	batch	split	denominator
-S01	ocean_surface	subj_1	B1	train	relative_abundance
-S02	ocean_deep	subj_2	B1	val	relative_abundance
+sample_id	group_id	subject_id	split	abundance_denominator	reference_version
+S01	ocean_surface	subj_1	train	sequence_pct	gtdb_r220
+S02	ocean_deep	subj_2	val	sequence_pct	gtdb_r220
 ```
 
-## Step 4: Run MetaUQ on Your Data
+## 4. Run one of the supported entrypoints
 
-### Case A — Non-Clinical / Environmental Dataset (Custom QC + ANI/AF)
+**A. Docker on Linux x86-64.** The following example assumes an environmental
+dataset, a valid manifest and downloaded databases.
+
 ```bash
 nextflow run ETao0202/MetaUQ -r main -profile docker \
-    --mode v1_stack --tier core \
-    --input samplesheet.csv --manifest manifest.tsv \
-    --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
-    --genomad_db ./metauq_dbs/genomad_db \
-    --checkm2_db ./metauq_dbs/checkm2_db \
-    --skip_host_removal true --fastp_q 25 --fastp_min_len 75 \
-    --semibin_environment ocean --derep_ani 98 --derep_af 30 \
-    --mag_min_completeness 70 --mag_max_contamination 5 \
-    --outdir ./results_ocean -resume
+  --mode v1_stack --tier core --input samplesheet.csv --manifest manifest.tsv \
+  --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
+  --reference_candidates ./accessions.txt --ref_genome_dir ./ref_genomes \
+  --genomad_db ./metauq_dbs/genomad_db --checkm2_db ./metauq_dbs/checkm2_db \
+  --skip_host_removal --fastp_q 25 --fastp_min_len 75 \
+  --semibin_environment ocean --derep_ani 98 --derep_af 30 \
+  --mag_min_completeness 70 --mag_max_contamination 5 --outdir ./results_ocean -resume
 ```
 
-### Case B — Any SLURM HPC Cluster (Zero Hardcoded Accounts)
-Create a 4-line site config (`my_cluster.config`):
+**B. SLURM with Apptainer.** Save this as `my_cluster.config` and substitute your
+real account, partition and absolute container cache path.
+
 ```groovy
 process {
-    queue          = 'general'
+    queue = 'general'
     clusterOptions = '--account=MY_ACCOUNT'
 }
-apptainer.cacheDir = "${HOME}/apptainer_cache"
+apptainer.cacheDir = '/shared/project/metauq/apptainer_cache'
 ```
-Run with `-profile slurm,apptainer -c my_cluster.config`:
+
 ```bash
-nextflow run ETao0202/MetaUQ -r main -profile slurm,apptainer -c my_cluster.config \
-    --mode v1_stack --tier core --input samplesheet.csv \
-    --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
-    --genomad_db ./metauq_dbs/genomad_db \
-    --checkm2_db ./metauq_dbs/checkm2_db \
-    --outdir ./results_hpc -resume
+nextflow -c my_cluster.config run ETao0202/MetaUQ -r main -profile slurm,apptainer \
+  --mode v1_stack --tier core --input samplesheet.csv \
+  --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
+  --reference_candidates ./accessions.txt --ref_genome_dir ./ref_genomes \
+  --genomad_db ./metauq_dbs/genomad_db --checkm2_db ./metauq_dbs/checkm2_db \
+  --outdir ./results_hpc -resume
 ```
 
-### Case C — Paired Full vs. Pruned Reference Audit (`--compare_references`)
-Add `--reference_candidates accessions.txt --ref_genome_dir ./ref_genomes --compare_references true` to your command.
-- Each line in `accessions.txt` must be a bare genome ID matching `[A-Za-z0-9_.-]+` (for example `GCF_000005845.2`) corresponding to `<accession>.fna` in `--ref_genome_dir`.
-- Do not pass `--reference_review_limit > 0` together with `--compare_references true` (the two modes are mutually exclusive).
+**C. Compare references.** Add `--compare_references` to either core command
+to produce paired full/pruned tables. For budgeted review pass
+`--reference_review_limit N` on its own. When using a parameter file, set
+`compare_references: true` as a YAML boolean.
 
-### Case D — Zero-Invasion Plugin Mode on Existing `nf-core/mag` Outputs
+**D. Audit an existing nf-core/mag run.** Use your site runtime profile and
+the directory with the pipeline's published `Assembly/` outputs.
+
 ```bash
 nextflow run ETao0202/MetaUQ -r main -profile docker \
-    --mode plugin_only --input /path/to/nfcore_mag_outdir --outdir ./results_audit
+  --mode plugin_only --input /path/to/nfcore_mag_outdir --outdir ./results_audit
 ```
 
-## Step 5: Inspect Your Outputs
+## 5. Verify and preserve the outputs
 
-| Output Path | Contents |
-| :--- | :--- |
-| `05_cohort_audit/metauq_report.html` | Interactive HTML cohort audit report |
-| `05_cohort_audit/cohort_evidence_summary.tsv` | Per-sample 5-state terminal status, assembly grade, plasmid rescue |
-| `05_cohort_audit/cohort_evidence_ledger.json` | Machine-readable provenance ledger + SHA-256 stage receipts |
-| `v1_qc/fastp/` & `v1_qc/multiqc/` | `fastp` trimming reports & aggregated `MultiQC` report |
-| `v1_reference_comparison/` | Per-sample `full` vs. `pruned` CoverM attribution shifts |
-| `v1_nrmag/` | Non-redundant `skani` MAG catalog at your `--derep_ani` / `--derep_af` |
-| `pipeline_info/execution_trace.tsv` | Task CPU/memory/cache/retry trace (auditable via `metauq inspect-recovery`) |
+| Path relative to the output directory | Contents |
+| --- | --- |
+| `05_cohort_audit/metauq_report.html` | Cohort HTML audit |
+| `05_cohort_audit/cohort_evidence_summary.tsv` | Per-sample terminal state |
+| `05_cohort_audit/cohort_evidence_ledger.json` | Stage receipts and evidence |
+| `v1_qc/fastp/` and `v1_qc/multiqc/` | Trimming and aggregated QC |
+| `v1_reference_comparison/` | Paired reference comparisons or review decisions |
+| `v1_nrmag/` | Non-redundant MAG catalogue when enabled |
+| `pipeline_info/execution_trace.tsv` | Task-level completion, caching and resource evidence |
 
-## Troubleshooting
-- **`command not found: nextflow`**: Complete Step 0 and make sure Nextflow is on your `PATH`.
-- **Offline HPC compute nodes**: Pre-pull `apptainer pull docker://ghcr.io/etao0202/metauq:1.1.0` on a login node and pass `--metauq_container /path/to/metauq_1.1.0.sif`.
-- **Walltime or OOM interruption**: Re-run the exact same command with `-resume` to reuse all verified cached stages.
+Retain the commands, git revision, container digests, database versions,
+parameter file, and execution trace with each benchmark. Offline clusters
+need a shared cache of the images for the selected profile. Advanced tiers
+require their own databases and real-data verification. See [Usage](usage.md)
+and the [reference benchmark](../benchmark/reference_comparison/README.md).

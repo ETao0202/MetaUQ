@@ -15,6 +15,32 @@ include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
 
+def resolveGenomeDatabase(root) {
+    if (root.resolve('version.txt').isFile()) {
+        return root
+    }
+    def nested = root.resolve('genomad_db')
+    if (nested.resolve('version.txt').isFile()) {
+        return nested
+    }
+    error "[INPUT ERROR] --genomad_db must contain version.txt (checked '${root}' and '${nested}')."
+}
+
+def resolveCheckM2Database(root) {
+    if (root.isFile() && root.name.endsWith('.dmnd')) {
+        return root
+    }
+    def direct = root.resolve('uniref100.KO.1.dmnd')
+    if (direct.isFile()) {
+        return direct
+    }
+    def nested = root.resolve('CheckM2_database').resolve('uniref100.KO.1.dmnd')
+    if (nested.isFile()) {
+        return nested
+    }
+    error "[INPUT ERROR] --checkm2_db must point to the CheckM2 database file or its directory (checked '${root}')."
+}
+
 def printBanner() {
     log.info """
     =========================================================================
@@ -143,6 +169,20 @@ workflow {
         if (!workflow.stubRun && (!params.sylph_db || !params.reference_candidates || !params.ref_genome_dir || !params.genomad_db)) {
             error "[CONFIG ERROR] v1_stack mode requires --sylph_db, --reference_candidates, --ref_genome_dir, and --genomad_db (or run with -stub-run)."
         }
+        def sylph_path = params.sylph_db ? file(params.sylph_db, checkIfExists: !workflow.stubRun) : no_feat
+        def candidates_path = params.reference_candidates ? file(params.reference_candidates, checkIfExists: !workflow.stubRun) : no_feat
+        def references_path = params.ref_genome_dir ? file(params.ref_genome_dir, checkIfExists: !workflow.stubRun) : no_feat
+        def genome_db = params.genomad_db ? file(params.genomad_db) : no_feat
+        def checkm_db = params.checkm2_db ? file(params.checkm2_db) : no_feat
+        if (!workflow.stubRun) {
+            if (!sylph_path.isFile() || !candidates_path.isFile() || !references_path.isDirectory()) {
+                error "[INPUT ERROR] Supply a Sylph database file, reference accessions file and reference FASTA directory."
+            }
+            genome_db = resolveGenomeDatabase(genome_db)
+            if (params.checkm2_db) {
+                checkm_db = resolveCheckM2Database(checkm_db)
+            }
+        }
 
         // Fix Bug 1: declare ch_reads and ch_long_reads in outer workflow scope
         ch_reads      = Channel.empty()
@@ -214,11 +254,11 @@ workflow {
             ch_reads,
             ch_long_reads,
             params.host_index           ? file(params.host_index)           : no_feat,
-            params.sylph_db             ? file(params.sylph_db)             : no_feat,
-            params.reference_candidates ? file(params.reference_candidates) : no_feat,
-            params.ref_genome_dir       ? file(params.ref_genome_dir)       : no_feat,
-            params.genomad_db           ? file(params.genomad_db)           : no_feat,
-            params.checkm2_db           ? file(params.checkm2_db)           : no_feat,
+            sylph_path,
+            candidates_path,
+            references_path,
+            genome_db,
+            checkm_db,
             params.gunc_db              ? file(params.gunc_db)              : no_feat,
             params.gtdbtk_db            ? file(params.gtdbtk_db)            : no_feat,
             params.checkv_db            ? file(params.checkv_db)            : no_feat,

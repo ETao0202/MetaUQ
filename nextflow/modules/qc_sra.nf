@@ -75,7 +75,10 @@ process V1_MULTIQC {
 
     script:
     """
-    multiqc --force --title "MetaUQ v1.0.0 Cohort QC Report" .
+    multiqc --force --title "MetaUQ v1.1.0 Cohort QC Report" --filename multiqc_report.html .
+    if [ -d multiqc_report_data ] && [ ! -d multiqc_data ]; then
+        mv multiqc_report_data multiqc_data
+    fi
     """
 
     stub:

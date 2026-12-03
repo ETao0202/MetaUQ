@@ -18,21 +18,10 @@ jobs:
           python-version: "3.11"
 
       - name: Install MetaUQ (zero heavy dependencies)
-        run: pip install --no-cache-dir -e .
+        run: pip install --no-cache-dir -e . pytest 'pandas<3' scikit-learn
 
-      - name: Run all unit, scientific-guardrail, provenance & nf-core/mag ingest tests
-        run: |
-          python3 -m unittest \
-            tests/test_math_invariants.py \
-            tests/test_sylph_decoy_pruner.py \
-            tests/test_metauq_cli.py \
-            tests/test_metauq_guards.py \
-            tests/test_metauq_verify.py \
-            tests/test_pipeline_integrity.py \
-            tests/test_reference_comparison.py \
-            tests/test_reference_review.py \
-            tests/test_automation_evidence.py \
-            tests/test_independent_truth_benchmark.py -v
+      - name: Run Python regression and benchmark tests
+        run: python3 -m pytest -q tests
 
       - name: Run real CLI smoke audit + verify-stage provenance receipts
         run: |
@@ -91,7 +80,7 @@ jobs:
             echo "ERROR: invalid --fp_budget unexpectedly passed schema validation."
             exit 1
           fi
-          rg -- '--fp_budget' ci_invalid_schema.log
+          grep -F -- '--fp_budget' ci_invalid_schema.log
 
       - name: "[REAL] Validate plugin_only smoke test (-profile test) with strict assertions"
         run: |
@@ -100,7 +89,7 @@ jobs:
           import csv, json
           from pathlib import Path
 
-          out = Path("results/smoke_test_out")
+          out = Path("results_metauq_smoke")
           summary = out / "05_cohort_audit/cohort_evidence_summary.tsv"
           ledger = out / "05_cohort_audit/cohort_evidence_ledger.json"
           trace = out / "pipeline_info/execution_trace.tsv"

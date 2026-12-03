@@ -407,9 +407,9 @@ process V1_CHECKM2_QUALITY {
     ${cm_env}
     if [ "\$(ls -1 ${bin_dir}/*.fa* 2>/dev/null | wc -l)" -gt 0 ]; then
         checkm2 predict --threads ${task.cpus} --input ${bin_dir} --output-directory checkm2_out \\
-            --database_path ${checkm2_db}/uniref100.KO.1.dmnd -x fa --force || \\
+            --database_path "${checkm2_db}" -x fa --force || \\
         checkm2 predict --threads ${task.cpus} --input ${bin_dir} --output-directory checkm2_out \\
-            --database_path ${checkm2_db}/uniref100.KO.1.dmnd -x fa.gz --force
+            --database_path "${checkm2_db}" -x fa.gz --force
         cp checkm2_out/quality_report.tsv ${meta.id}_checkm2_quality.tsv
     else
         echo -e "Name\\tCompleteness\\tContamination" > ${meta.id}_checkm2_quality.tsv
