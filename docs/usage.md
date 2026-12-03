@@ -1,8 +1,8 @@
 # Usage Guide
 
-MetaUQ v1.0.0 runs in two modes:
+MetaUQ v1.1.0 runs in two modes.
 1. **`--mode v1_stack`** — Complete end-to-end 6-tier shotgun metagenomics workflow (from local FASTQ or SRA/ENA accessions to calibrated MAGs, virome, plasmidome, AMR/AMP rescue, and cohort HTML audit).
-2. **`--mode plugin_only`** — Zero-invasion calibration layer attached directly onto existing `nf-core/mag`, `TOFU-MAaPO`, or custom outputs.
+2. **`--mode plugin_only`** — Audit native `nf-core/mag` assembly layouts or normalized MetaUQ tables.
 
 ---
 
@@ -59,7 +59,7 @@ nextflow run main.nf --mode v1_stack --read_type hifi --input lr_samplesheet.csv
 nextflow run main.nf --mode v1_stack --read_type hybrid --input hybrid_samplesheet.csv ...
 ```
 
-## 4. Zero-Invasion Plugin Mode (Attach to `nf-core/mag` or `TOFU-MAaPO`)
+## 4. Audit existing `nf-core/mag` outputs
 ```bash
 nextflow run main.nf -profile plugin_nfcore,docker \
     --input /path/to/existing_cohort_outputs \

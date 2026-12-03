@@ -79,7 +79,7 @@ fi
 if [ ! -s "${DB_DIR}/checkm2_db/uniref100.KO.1.dmnd" ] && [ ! -s "${DB_DIR}/checkm2_db/CheckM2_database/uniref100.KO.1.dmnd" ]; then
   echo "[3/4] Downloading CheckM2 database..."
   mkdir -p "${DB_DIR}/checkm2_db"
-  run_with_container "quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3" \
+  run_with_container "quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1" \
     checkm2 database --download --no_write_json_db --path "${DB_DIR}/checkm2_db"
 else
   echo "[3/4] CheckM2 database already exists."

@@ -6,12 +6,18 @@ All notable changes to **MetaUQ** are documented in this file.
 
 ### Added
 - **Pre-Execution Scientific Preflight Guard (`metauq preflight-guard`)**: Blocks sample-group mismatches, mixed abundance denominators, DB version mismatches, and train/validation subject leakage before launching downstream assembly/binning compute, writing localized violation diagnostics (`preflight_guard_report.json`).
-- **5-State Sample Terminal Taxonomy & Provenance Receipts**: Standardized terminal states (`SUCCESS`, `UNDETECTED`, `NO_REFERENCE`, `INSUFFICIENT_EVIDENCE`, `STEP_FAILED`) plus per-stage SHA-256 receipts (`metauq verify-stage`) aggregated into `cohort_evidence_ledger.json` and `metauq_report.html`.
+- **5-State Sample Terminal Taxonomy & Provenance Receipts**: Standardized terminal states (`SUCCESS`, `NOT_DETECTED`, `MISSING_REF`, `INSUFFICIENT_EVIDENCE`, `STEP_FAILED`) plus per-stage SHA-256 receipts (`metauq verify-stage`) aggregated into `cohort_evidence_ledger.json` and `metauq_report.html`.
 - **Classified Bounded Retries & Recovery Audit (`metauq inspect-recovery`)**: Distinguishes transient resource/OOM failures (`137`/`140`/SLURM `OUT_OF_MEMORY`) from permanent input/schema errors, verifies assembly cache reuse after binning faults, and invalidates reference-dependent stages on `--db_version` change.
 - **Paired Reference Comparison & Budgeted Review (`--compare_references`, `--reference_review_limit`)**: Runs identical reads and CoverM parameters on full vs. pruned reference sets, reporting attribution shifts without claiming ground-truth accuracy when truth is absent.
 - **Independent Ground-Truth Benchmark Entrypoint (`benchmark/independent_truth/`)**: Frozen-threshold scorer comparing `full`, `simple_prune`, and `metauq_prune` with paired bootstrap uncertainty and full preservation of missed detections and failure cases.
 - **Decoupled QC & One-Liner CLI Parameters**: Decoupled `V1_FASTP_TRIM` from `--host_index` for non-clinical datasets (`--skip_qc`, `--skip_fastp`, `--skip_host_removal`, `--save_clean_reads`, `--fastp_q`, `--fastp_min_len`) and exposed `--derep_ani`, `--derep_af`, `--mag_min_completeness`, `--mag_max_contamination`, `--coverm_min_covered_fraction`, `--min_contig_len`, `--semibin_environment`, and `--prune_*` flags.
-- **Publication-Grade Documentation**: Added 6-tier vector architecture diagram (`docs/assets/metauq_architecture.svg`), complete 35+ tool verification matrix, one-liner CLI cheat-sheet, and `reports/CORE_PIPELINE_ACCEPTANCE_REPORT.md`.
+- **Documentation**: Added the six-tier architecture diagram, module verification matrix, CLI examples, and [core acceptance records](results/core_pipeline_acceptance_v110/).
+
+### Fixed
+
+- Pin the public multi-platform MetaUQ image by digest, provide `ps` for Nextflow tracing, and verify the image with an anonymous Docker pull before tagging it.
+- Isolate Python user packages and Hostile's cache. Standardize MultiQC's output filename and align geNomad and CheckM2 tool versions with their databases.
+- Validate long-read input for each sample and cover paired reference attribution and six-tier workflow wiring in CI.
 
 ## [1.0.0] — 2026-12-02 (Final Release)
 

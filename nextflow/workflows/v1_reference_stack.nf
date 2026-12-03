@@ -391,7 +391,7 @@ PY
 process V1_CHECKM2_QUALITY {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3'
+    container 'quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1'
     publishDir "${params.outdir}/v1_checkm2", mode: 'copy'
 
     input:
@@ -693,7 +693,7 @@ workflow V1_REFERENCE_STACK {
     if (do_checkm2) {
         V1_CHECKM2_QUALITY(ch_final_bins, checkm2_db)
         ch_checkm2_to_verify = V1_CHECKM2_QUALITY.out.quality_report.map { meta, tsv ->
-            tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.1.0--pyhdfd78af_3', checkm2_db.name)
+            tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1', checkm2_db.name)
         }
     }
     if (do_gunc) {

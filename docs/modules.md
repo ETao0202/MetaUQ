@@ -1,6 +1,6 @@
-# 6-Tier Gold-Standard Module Architecture
+# Module catalogue
 
-MetaUQ v1.0.0 strictly curates **2020–2026 top-journal gold-standard tools** and excludes legacy or high-false-positive software (such as CheckM1, FastANI, Prokka, Roary, DeepARG, MetaWRAP, PlasFlow, and unfiltered Kraken2).
+See the [tutorial](tutorial.md) for the release's runtime requirements and the [verification matrix](../README.md#full-6-tier-architecture--verification-status) for test coverage.
 
 | Tier | Domain | Tools Wired in `main.nf` | Toggle Flag / Preset |
 | :---: | :--- | :--- | :--- |
@@ -8,7 +8,7 @@ MetaUQ v1.0.0 strictly curates **2020–2026 top-journal gold-standard tools** a
 | **Tier 2** | **Clinical & Pro Microbiome** | `NCBI AMRFinderPlus 4.2`, `MOB-suite`, `COMEBin` + `Binette`, `GUNC`, `GTDB-Tk`, `DRAM`, `gutSMASH` + `dbCAN3`, `CheckV` + `iPHoP` | `--tier clinical` or `--enable_amr`, `--enable_mobsuite`, `--enable_bin_refine`, `--enable_gunc`, `--enable_gtdbtk`, `--enable_dram`, `--enable_bgc`, `--enable_virome_host` |
 | **Tier 3** | **GEMs & Strain-Resolved WMS** | `CarveMe` / `gapseq` → `MICOM` community FBA, `Bakta` + `Panaroo`, `inStrain` + `CoPTR`, `MetaPhlAn 4` | `--tier gem_strain` or `--enable_gem`, `--enable_pangenome`, `--enable_strains`, `--enable_metaphlan4` |
 | **Tier 4** | **Fungi & Microbial Eukaryotes** | `Tiara` (+ `EukDetect` / `EukCC`) | `--tier full` or `--enable_euk` |
-| **Tier 5** | **Long-Read & Hybrid Assembly** | `metaMDBG` (PacBio HiFi), `metaFlye` (ONT), `metaFlye + Polypolish` (Hybrid) | `--read_type hifi\|ont\|hybrid` |
+| **Tier 5** | **Long-Read & Hybrid Assembly** | `metaFlye` (PacBio HiFi or ONT), with paired short-read evidence via `strobealign` and `samtools` | `--read_type hifi\|ont\|hybrid` |
 | **Tier 6** | **Niche High-Impact Frontier** | `Macrel` (AMP mining + plasmid AMP rescue), `PhaseFinder` (DNA invertons), `MetaCHIP` (community HGT), `SpacePHARER` (CRISPR–phage host matching) | `--tier frontier` or `--enable_amp`, `--enable_invertons`, `--enable_hgt`, `--enable_spacepharer` |
 
 ### Why MetaUQ Goes Beyond Standard MAG Pipelines (e.g., TOFU-MAaPO, nf-core/mag)

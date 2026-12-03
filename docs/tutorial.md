@@ -51,8 +51,9 @@ are separate from the downloadable Sylph index. Both are needed in core mode.
 The geNomad path can be the directory containing `version.txt` or its
 parent with a `genomad_db/` child. The CheckM2 path accepts the downloaded
 database directory or the `.dmnd` file. This release uses CheckM2 1.1.0
-with [DIAMOND database v3](https://doi.org/10.5281/zenodo.14897628). For an
-existing CheckM2 1.0.x installation, download database v3 into a new directory.
+with the scikit-learn 1.6.1 model runtime and
+[DIAMOND database v3](https://doi.org/10.5281/zenodo.14897628). For an existing
+CheckM2 1.0.x installation, download database v3 into a new directory.
 
 ## 3. Prepare input files
 
@@ -135,7 +136,7 @@ nextflow run ETao0202/MetaUQ -r main -profile docker \
 | `05_cohort_audit/cohort_evidence_ledger.json` | Stage receipts and evidence |
 | `v1_qc/fastp/` and `v1_qc/multiqc/` | Trimming and aggregated QC |
 | `v1_reference_comparison/` | Paired reference comparisons or review decisions |
-| `v1_nrmag/` | Non-redundant MAG catalogue when enabled |
+| `v1_nrmag_catalog/` and `v1_nrmag_quant/` | Non-redundant MAG catalogue and abundance tables when enabled |
 | `pipeline_info/execution_trace.tsv` | Task-level completion, caching and resource evidence |
 
 Retain the commands, git revision, container digests, database versions,

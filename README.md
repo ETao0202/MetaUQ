@@ -6,7 +6,7 @@
 [![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A523.10.0-23aa62.svg)](https://www.nextflow.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**MetaUQ** is a resumable, scientifically self-auditing Nextflow DSL2 pipeline and zero-dependency Python calibration engine for short-read, long-read (PacBio HiFi / ONT), and hybrid shotgun metagenomics (WMS). It runs either as a **complete end-to-end 6-tier WMS stack (`--mode v1_stack`)** or as a **zero-invasion calibration & audit plugin (`--mode plugin_only`)** attached directly onto existing [`nf-core/mag`](https://nf-co.re/mag/5.3.0/) or [`TOFU-MAaPO`](https://github.com/ikmb/TOFU-MAaPO) outputs.
+**MetaUQ** is a resumable Nextflow DSL2 pipeline and a standalone Python calibration and audit CLI. `--mode v1_stack` runs the short-read core and can enable additional analysis modules. Long-read assembly with paired short-read evidence is available for PacBio HiFi, ONT, and hybrid inputs. `--mode plugin_only` accepts native [`nf-core/mag`](https://nf-co.re/mag/5.3.0/) assembly layouts or MetaUQ's documented normalized tables.
 
 ## Why MetaUQ? Comparison vs. nf-core/mag & TOFU-MAaPO (*Nat Commun* 2026)
 
@@ -19,7 +19,7 @@
 | **MAG Quality & Fast Dereplication** | CheckM2 + GUNC + dRep | CheckM1 + MAGScoT | **CheckM2 + `Binette` + `GUNC` + `skani` nrMAG** (custom ANI/AF) |
 | **Pre-Execution Scientific Guardrails (Manifest/Denominator/Leakage)** | Schema only | No | **Yes** (blocks group mismatch, mixed denominators & split leakage before compute) |
 | **Reference-Competition Pruning & `--compare_references` Audit** | No | No | **Yes** (`full` vs. `pruned` CoverM + JSON/HTML attribution-shift audit) |
-| **5-State Sample Terminal Statuses & Per-Stage SHA-256 Receipts** | No | No | **Yes** (`SUCCESS` / `UNDETECTED` / `NO_REFERENCE` / `INSUFFICIENT_EVIDENCE` / `STEP_FAILED`) |
+| **5-State Sample Terminal Statuses & Per-Stage SHA-256 Receipts** | No | No | **Yes** (`SUCCESS` / `NOT_DETECTED` / `MISSING_REF` / `INSUFFICIENT_EVIDENCE` / `STEP_FAILED`) |
 | **Classified Bounded Retries (`OOM/137/140`) & Recovery Audit** | Generic retries | Generic retries | **Yes** (`metauq inspect-recovery` + DB-version cache invalidation) |
 | **Zero-Invasion Cross-Workflow Attachment (`--mode plugin_only`)** | No | No | **Yes** (attaches directly to native `nf-core/mag` directory layouts) |
 | **Virome, Plasmidome, Unbinned AMR/AMP Rescue, GEMs & Frontier Modules** | Partial (prokaryotic) | No | **Yes** (`geNomad`, `CheckV`, `iPHoP`, `AMRFinderPlus`, `Macrel`, `MICOM`, `inStrain`, `Tiara`) |
@@ -120,7 +120,7 @@ See [`results/core_pipeline_acceptance_v110/`](results/core_pipeline_acceptance_
 
 ## Quick Start
 
-> New to MetaUQ? Follow the **[Step-by-Step User Tutorial](docs/tutorial.md)** (macOS / Linux / any SLURM HPC).
+> Follow the **[step-by-step tutorial](docs/tutorial.md)** for Docker, Apptainer, and site-configured Slurm.
 
 ### 1. Run the public smoke test without a clone or databases
 ```bash
