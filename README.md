@@ -15,7 +15,7 @@
 | **Root Nextflow DSL2 + Direct SRA/ENA Auto-Fetch (`--sra`)** | Samplesheet | Yes (63 processes) | **Yes** (`--input` or `--sra`) |
 | **Decoupled QC (`FastQC` + `fastp` + `MultiQC`) & Optional Host Removal** | Yes | Yes (`BBDuk`/`fastp`/`Bowtie2`) | **Yes** (`fastp` decoupled from `--host_index`; `minimap2`/`Hostile`) |
 | **One-Liner Dereplication & Quality CLI (`--derep_ani`, `--derep_af`, etc.)** | Partial | Fixed defaults | **Yes** (`--derep_ani 95 --derep_af 50 --mag_min_completeness 50`) |
-| **Assembly Modes (Single / Grouped / Co-Assembly)** | Short + Hybrid | Short-read only | **Short + Long (HiFi/ONT) + Hybrid** (`MEGAHIT`, `metaMDBG`, `metaFlye`, `Polypolish`) |
+| **Assembly Modes (Single / Grouped / Co-Assembly)** | Short + Hybrid | Short-read only | **Short-read MEGAHIT and long-read metaFlye** with paired short-read evidence |
 | **MAG Quality & Fast Dereplication** | CheckM2 + GUNC + dRep | CheckM1 + MAGScoT | **CheckM2 + `Binette` + `GUNC` + `skani` nrMAG** (custom ANI/AF) |
 | **Pre-Execution Scientific Guardrails (Manifest/Denominator/Leakage)** | Schema only | No | **Yes** (blocks group mismatch, mixed denominators & split leakage before compute) |
 | **Reference-Competition Pruning & `--compare_references` Audit** | No | No | **Yes** (`full` vs. `pruned` CoverM + JSON/HTML attribution-shift audit) |
@@ -46,7 +46,7 @@ database and reference inputs for the core examples.
 | **Tier 2** | Clinical, MGEs, Multi-Binner & Functional | `NCBI AMRFinderPlus`, `MOB-suite`, `COMEBin`, `MetaBAT2`, `Binette`, `GUNC`, `GTDB-Tk`, `DRAM`, `gutSMASH`, `dbCAN3`, `CheckV`, `iPHoP` | **PARTIAL** (`AMRFinderPlus` real on 20 PDAC; remaining wired & stub-verified) |
 | **Tier 3** | Metabolic Modeling, Strains & Pangenomics | `CarveMe`, `gapseq`, `MICOM`, `Bakta`, `Panaroo`, `inStrain`, `CoPTR`, `MetaPhlAn 4` | **STUB** |
 | **Tier 4** | Frontier Niche & Eukaryotic Modules | `Macrel` (unbinned-plasmid AMP rescue), `Tiara`, `PhaseFinder`, `MetaCHIP`, `SpacePHARER` | **PARTIAL** (`Macrel` real on 4/4 PDAC pilot; remaining wired & stub-verified) |
-| **Tier 5** | Long-Read & Hybrid Assembly | `metaMDBG` (PacBio HiFi), `metaFlye` (ONT), `Polypolish` (short-read polishing) | **STUB** |
+| **Tier 5** | Long-read assembly and paired short-read evidence | `metaFlye` (PacBio HiFi or ONT), `strobealign` and `samtools` for short-read evidence | **STUB** |
 
 ### One-Liner CLI Parameter Cheat-Sheet
 

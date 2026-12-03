@@ -139,5 +139,6 @@ nextflow run ETao0202/MetaUQ -r main -profile docker \
 Retain the commands, git revision, container digests, database versions,
 parameter file, and execution trace with each benchmark. Offline clusters
 need a shared cache of the images for the selected profile. Advanced tiers
-require their own databases and real-data verification. See [Usage](usage.md)
+require their own databases and real-data verification. PhaseFinder requires
+a custom runtime with `PhaseFinder.py`. See [Usage](usage.md)
 and the [reference benchmark](../benchmark/reference_comparison/README.md).

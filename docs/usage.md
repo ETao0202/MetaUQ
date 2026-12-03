@@ -47,7 +47,13 @@ nextflow run main.nf --mode v1_stack --tier core --enable_amr --enable_amp --ena
 
 ---
 
-## 3. Long-Read (HiFi / ONT) & Hybrid Assembly
+## 3. Long-read assembly with paired short-read evidence
+
+Provide `fastq_1` and `fastq_2` for profiling and binning and `long_reads`
+for metaFlye assembly for every sample. Choose `hifi` for PacBio HiFi or
+`ont` for high-quality ONT reads. `hybrid` uses the ONT assembly preset
+and the same paired short-read evidence stages. This route has stub coverage.
+
 ```bash
 nextflow run main.nf --mode v1_stack --read_type hifi --input lr_samplesheet.csv ...
 nextflow run main.nf --mode v1_stack --read_type hybrid --input hybrid_samplesheet.csv ...

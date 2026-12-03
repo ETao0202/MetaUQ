@@ -3,6 +3,23 @@ nextflow_pipeline {
     script 'main.nf'
     options '-stub-run'
 
+    test('Rejects missing long reads instead of dropping the sample') {
+        when {
+            params {
+                def samplesheet = new File("${outputDir}/missing_long.csv")
+                samplesheet.text = 'sample_id,fastq_1,fastq_2,long_reads\nS1,a.fq,b.fq,long.fq\nS2,c.fq,d.fq,\n'
+                mode = 'v1_stack'
+                input = samplesheet.toString()
+                read_type = 'hifi'
+                outdir = "${outputDir}/invalid_long"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join('\n').contains('Missing long_reads for sample(s): S2.')
+        }
+    }
+
     test('Compares both reference arms for every paired SRA input') {
         when {
             params {

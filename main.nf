@@ -65,6 +65,9 @@ workflow {
     if (!(params.assembly_mode in ['single', 'grouped', 'coassembly'])) {
         error "[CONFIG ERROR] Invalid --assembly_mode '${params.assembly_mode}'. Use single, grouped, or coassembly."
     }
+    if (!(params.read_type in ['short', 'hifi', 'ont', 'hybrid'])) {
+        error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, hifi, ont, or hybrid."
+    }
     def comparison_flag = params.compare_references.toString().toLowerCase()
     if (!(comparison_flag in ['true', 'false'])) {
         error "[CONFIG ERROR] --compare_references must be true or false."
@@ -166,6 +169,9 @@ workflow {
         if ([params.input, params.sra, params.sra_list].count { it } != 1) {
             error "[CONFIG ERROR] v1_stack requires exactly one input source: --input, --sra, or --sra_list."
         }
+        if (params.read_type != 'short' && !params.input) {
+            error "[CONFIG ERROR] Long-read modes require --input with paired FASTQs and a long_reads column."
+        }
         if (!workflow.stubRun && (!params.sylph_db || !params.reference_candidates || !params.ref_genome_dir || !params.genomad_db)) {
             error "[CONFIG ERROR] v1_stack mode requires --sylph_db, --reference_candidates, --ref_genome_dir, and --genomad_db (or run with -stub-run)."
         }
@@ -235,6 +241,14 @@ workflow {
                 def sample_ids = rows.collect { row -> row.sample_id?.trim() }
                 if (!sample_ids || sample_ids.any { !it } || sample_ids.toSet().size() != sample_ids.size()) {
                     error "[INPUT ERROR] Samplesheet must contain a unique, nonempty sample_id on every row."
+                }
+                if (params.read_type != 'short') {
+                    def missing_long = rows.findAll { row -> !row.long_reads?.trim() ||
+                        (!workflow.stubRun && !file(row.long_reads.trim()).isFile()) }
+                        .collect { row -> row.sample_id.trim() }
+                    if (missing_long) {
+                        error "[INPUT ERROR] Missing long_reads for sample(s): ${missing_long.join(', ')}."
+                    }
                 }
                 rows
             }

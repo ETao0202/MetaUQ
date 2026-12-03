@@ -62,7 +62,7 @@ if [ ! -s "${DB_DIR}/genomad_db/version.txt" ] && [ ! -s "${DB_DIR}/genomad_db/g
   if command -v genomad >/dev/null 2>&1; then
     genomad download-database "${DB_DIR}"
   else
-    run_with_container "quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0" genomad download-database "${DB_DIR}"
+    run_with_container "quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0" genomad download-database "${DB_DIR}"
   fi
 else
   echo "[2/4] geNomad database already exists."

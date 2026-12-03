@@ -346,7 +346,7 @@ PY
 process V1_GENOMAD_CLASSIFY {
     tag "$meta.id"
     label 'process_high'
-    container 'quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0'
+    container 'quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0'
     publishDir "${params.outdir}/v1_genomad", mode: 'copy'
 
     input:
@@ -629,7 +629,7 @@ workflow V1_REFERENCE_STACK {
     ch_asm_to_verify = Channel.empty()
 
     if (params.read_type in ['hifi', 'ont', 'hybrid']) {
-        ch_lr_join = ch_long_reads.join(ch_clean_reads)
+        ch_lr_join = ch_long_reads.join(ch_clean_reads, failOnMismatch: true, failOnDuplicate: true)
         V1_LONGREAD_HYBRID_ASSEMBLE(ch_lr_join)
         ch_contigs        = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
         ch_sample_contigs = ch_contigs
@@ -682,6 +682,7 @@ workflow V1_REFERENCE_STACK {
     }
 
     V1_GENOMAD_CLASSIFY(ch_sample_contigs, genomad_db)
+    def genomad_revision = workflow.stubRun ? 'stub' : genomad_db.resolve('version.txt').text.trim()
 
     // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani nrMAG Catalog
     ch_checkm2_to_verify = Channel.empty()
@@ -716,7 +717,7 @@ workflow V1_REFERENCE_STACK {
         .mix(V1_SYLPH_PROFILE.out.profile.map { meta, tsv -> tuple(meta, 'sylph_profile', tsv, 'tsv', 'Genome_file,Eff_cov,Adjusted_ANI', 0, "${meta.id}_clean_reads,${sylph_db.name}", 'quay.io/biocontainers/sylph:0.8.0--ha6fb395_0', params.db_version) })
         .mix(ch_asm_to_verify)
         .mix(V1_SEMIBIN2_BIN.out.contig2bin.map { meta, tsv -> tuple(meta, 'semibin2_binning', tsv, 'tsv', 'contig_id,bin_id', 0, "${meta.id}_contigs.fa,${meta.id}_mapped.sorted.bam", 'quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0', params.semibin_environment) })
-        .mix(V1_GENOMAD_CLASSIFY.out.plasmid_summary.map { meta, tsv -> tuple(meta, 'genomad_classify', tsv, 'tsv', 'seq_name,plasmid_score', 0, "${meta.id}_contigs.fa,${genomad_db.name}", 'quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0', genomad_db.name) })
+        .mix(V1_GENOMAD_CLASSIFY.out.plasmid_summary.map { meta, tsv -> tuple(meta, 'genomad_classify', tsv, 'tsv', 'seq_name,plasmid_score', 0, "${meta.id}_contigs.fa,${genomad_db.name}", 'quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0', genomad_revision) })
         .mix(ch_checkm2_to_verify)
     METAUQ_VERIFY_STAGE(ch_stage_verifications)
 
