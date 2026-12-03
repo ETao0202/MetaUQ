@@ -28,7 +28,8 @@ longer while the runtime downloads the public image. The fixture workflow
 writes `results_metauq_smoke/05_cohort_audit/metauq_report.html` and a
 `cohort_evidence_summary.tsv` containing `S01_gut` and `S02_lowbio`.
 See [GitHub Actions](https://github.com/ETao0202/MetaUQ/actions) for the published
-Docker check. Use a tested tag or commit with `-r` for reproducible research.
+Docker check. The default MetaUQ image is pinned to its verified multi-platform
+digest. Use a tested Git tag or commit with `-r` for reproducible research.
 
 ## 2. Prepare the core databases and references
 
