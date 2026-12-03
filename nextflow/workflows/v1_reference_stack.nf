@@ -463,6 +463,10 @@ PY
     """
 }
 
+def asBool(v) {
+    return (v instanceof Boolean) ? v : (v != null && v.toString().trim().toLowerCase() in ['true', '1', 'yes'])
+}
+
 workflow V1_REFERENCE_STACK {
     take:
     ch_reads       // [ meta, r1, r2 ]
@@ -497,7 +501,6 @@ workflow V1_REFERENCE_STACK {
     }
 
     // Resolve tier presets + explicit feature flags (coerce string booleans safely for Nextflow 26 CLI)
-    def asBool      = { v -> (v instanceof Boolean) ? v : (v != null && v.toString().trim().toLowerCase() in ['true', '1', 'yes']) }
     def is_clinical = params.tier in ['clinical', 'full']
     def is_gem      = params.tier in ['gem_strain', 'full']
     def is_frontier = params.tier in ['frontier', 'full']
