@@ -32,15 +32,15 @@ echo "[MetaUQ DB Setup] Target directory: ${DB_DIR} | Tier: ${TIER}"
 
 run_with_container() {
   local image="$1"; shift
-  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    docker run --rm --user "$(id -u):$(id -g)" -e PYTHONNOUSERSITE=1 \
-      -v "${DB_DIR}:${DB_DIR}" -w "${DB_DIR}" "${image}" "$@"
-  elif command -v apptainer >/dev/null 2>&1; then
+  if command -v apptainer >/dev/null 2>&1; then
     apptainer exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
       --pwd "${DB_DIR}" "docker://${image}" "$@"
   elif command -v singularity >/dev/null 2>&1; then
     singularity exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
       --pwd "${DB_DIR}" "docker://${image}" "$@"
+  elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    docker run --rm --user "$(id -u):$(id -g)" -e PYTHONNOUSERSITE=1 \
+      -v "${DB_DIR}:${DB_DIR}" -w "${DB_DIR}" "${image}" "$@"
   else
     echo "No usable container runtime found for: $*" >&2
     return 1

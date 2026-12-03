@@ -127,7 +127,7 @@ process V1_COMEBIN_BIN {
 process V1_BINETTE_REFINE {
     tag "$meta.id"
     label 'process_high'
-    container 'quay.io/biocontainers/binette:1.0.5--pyh7e72e81_0'
+    container 'quay.io/biocontainers/binette:1.2.0--pyh7e72e81_0'
     publishDir "${params.outdir}/v1_binette", mode: 'copy'
 
     input:
