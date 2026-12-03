@@ -484,6 +484,7 @@ workflow V1_REFERENCE_STACK {
     candidate_list
     ref_genome_dir
     genomad_db
+    genomad_revision
     checkm2_db
     gunc_db
     gtdbtk_db
@@ -682,7 +683,6 @@ workflow V1_REFERENCE_STACK {
     }
 
     V1_GENOMAD_CLASSIFY(ch_sample_contigs, genomad_db)
-    def genomad_revision = workflow.stubRun ? 'stub' : genomad_db.resolve('version.txt').text.trim()
 
     // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani nrMAG Catalog
     ch_checkm2_to_verify = Channel.empty()

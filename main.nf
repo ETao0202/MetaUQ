@@ -180,11 +180,13 @@ workflow {
         def references_path = params.ref_genome_dir ? file(params.ref_genome_dir, checkIfExists: !workflow.stubRun) : no_feat
         def genome_db = params.genomad_db ? file(params.genomad_db) : no_feat
         def checkm_db = params.checkm2_db ? file(params.checkm2_db) : no_feat
+        def genome_db_version = 'stub'
         if (!workflow.stubRun) {
             if (!sylph_path.isFile() || !candidates_path.isFile() || !references_path.isDirectory()) {
                 error "[INPUT ERROR] Supply a Sylph database file, reference accessions file and reference FASTA directory."
             }
             genome_db = resolveGenomeDatabase(genome_db)
+            genome_db_version = genome_db.resolve('version.txt').text.trim()
             if (params.checkm2_db) {
                 checkm_db = resolveCheckM2Database(checkm_db)
             }
@@ -272,6 +274,7 @@ workflow {
             candidates_path,
             references_path,
             genome_db,
+            genome_db_version,
             checkm_db,
             params.gunc_db              ? file(params.gunc_db)              : no_feat,
             params.gtdbtk_db            ? file(params.gtdbtk_db)            : no_feat,

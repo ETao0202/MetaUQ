@@ -56,6 +56,8 @@ Override ANI/AF dereplication, QC trimming, host removal, MAG thresholds, binnin
 # Example 1: Non-clinical environmental/marine dataset (fastp QC ON, no host genome needed, 98% ANI / 30% AF nrMAG)
 nextflow run main.nf -profile docker --mode v1_stack --tier core \
     --input samplesheet.csv --outdir results_marine \
+    --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb --genomad_db ./metauq_dbs/genomad_db \
+    --reference_candidates ./accessions.txt --ref_genome_dir ./ref_genomes --checkm2_db ./metauq_dbs/checkm2_db \
     --skip_host_removal true --fastp_q 25 --fastp_min_len 75 --save_clean_reads true \
     --semibin_environment ocean --min_contig_len 1500 \
     --derep_ani 98 --derep_af 30 \
@@ -65,6 +67,8 @@ nextflow run main.nf -profile docker --mode v1_stack --tier core \
 # Example 2: Species-level 95% ANI / 50% AF dereplication + custom decoy-pruning & CoverM thresholds
 nextflow run main.nf -profile docker --mode v1_stack --tier core \
     --input samplesheet.csv --outdir results_95ani \
+    --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb --genomad_db ./metauq_dbs/genomad_db \
+    --reference_candidates ./accessions.txt --ref_genome_dir ./ref_genomes --checkm2_db ./metauq_dbs/checkm2_db \
     --derep_ani 95 --derep_af 50 \
     --coverm_min_covered_fraction 10 \
     --prune_min_ani 95.0 --prune_min_eff_cov 0.5 --prune_min_containment_frac 0.15 \
@@ -118,27 +122,29 @@ See [`results/core_pipeline_acceptance_v110/`](results/core_pipeline_acceptance_
 
 > New to MetaUQ? Follow the **[Step-by-Step User Tutorial](docs/tutorial.md)** (macOS / Linux / any SLURM HPC).
 
-### 1. Run the <1-Minute Smoke Test Anywhere (No Clone or Databases Required)
+### 1. Run the public smoke test without a clone or databases
 ```bash
 # Laptop / server with Docker (or replace docker with apptainer / singularity on HPC)
 nextflow run ETao0202/MetaUQ -r main -profile test,docker
 ```
 
-### 2. Run End-to-End directly from SRA/ENA (`--sra`) or Local Samplesheet (`--input`)
+### 2. Run the core pipeline from paired FASTQs
 ```bash
-# Download core databases (~19 GB: Sylph GTDB-R220, geNomad, CheckM2; auto-uses Docker/Apptainer)
+# Run from a clone. Prepare the reference FASTAs and sample sheet using the tutorial.
 bash scripts/metauq_download_dbs.sh --db-dir ./metauq_dbs --tier core
 
-# Run Clinical + AMP Frontier Stack on SRA accessions with Docker/Apptainer
-nextflow run ETao0202/MetaUQ -r main -profile docker,v1_gut \
-    --sra ERR9190637,ERR9190638 \
+nextflow run ETao0202/MetaUQ -r main -profile docker \
+    --mode v1_stack --tier core --input samplesheet.csv \
     --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
     --genomad_db ./metauq_dbs/genomad_db \
     --checkm2_db ./metauq_dbs/checkm2_db \
-    --reference_candidates ./candidates.txt \
+    --reference_candidates ./accessions.txt \
     --ref_genome_dir ./ref_genomes \
-    --outdir ./results_pdac -resume
+    --outdir ./results_core -resume
 ```
+
+For a public paired run, replace `--input samplesheet.csv` with
+`--sra <run_accession>` or `--sra_list <file>`.
 
 ### 3. Select Any Modular Tier (`--tier`)
 - `--tier core`: FastQC/MultiQC, Host Clean, Sylph, Forecast, Decoy Pruning, CoverM, MEGAHIT, strobealign, SemiBin2, geNomad, CheckM2, `skani` nrMAG, Replicon Rescue, Cohort HTML Audit
