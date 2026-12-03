@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MetaUQ v1.0.0 Pipeline Parameters",
+  "description": "Evidence-calibrated, 6-tier modular Nextflow DSL2 shotgun metagenomics platform.",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "default": "plugin_only",
+      "enum": ["v1_stack", "plugin_only"],
+      "description": "Run end-to-end 6-tier WMS pipeline ('v1_stack') or attach MetaUQ calibration to existing nf-core/mag or TOFU-MAaPO outputs ('plugin_only')."
+    },
+    "tier": {
+      "type": "string",
+      "default": "core",
+      "enum": ["core", "clinical", "gem_strain", "frontier", "full"],
+      "description": "Modular feature tier preset controlling which downstream modules execute."
+    },
+    "assembly_mode": {
+      "type": "string",
+      "default": "single",
+      "enum": ["single", "grouped", "coassembly"],
+      "description": "Short-read assembly strategy."
+    },
+    "read_type": {
+      "type": "string",
+      "default": "short",
+      "enum": ["short", "hifi", "ont", "hybrid"],
+      "description": "Sequencing technology (selects MEGAHIT vs metaMDBG / metaFlye / Polypolish)."
+    },
+    "input": {
+      "type": ["string", "null"],
+      "description": "Path to samplesheet CSV (v1_stack) or cohort directory (plugin_only)."
+    },
+    "sra": {
+      "type": ["string", "null"],
+      "description": "Comma-separated SRA/ENA run accessions to fetch automatically."
+    },
+    "sra_list": {
+      "type": ["string", "null"],
+      "description": "Text file with one SRA/ENA accession per line."
+    },
+    "outdir": {
+      "type": "string",
+      "default": "./results_metauq",
+      "description": "Output directory for all published results, reports, and SHA-256 receipts."
+    },
+    "fp_budget": {
+      "type": "number",
+      "default": 0.01,
+      "description": "Target false-positive budget for pathway completeness calibration (0.00, 0.01, 0.05)."
+    },
+    "pathway_tau": {
+      "type": "number",
+      "default": 0.30,
+      "description": "Empirical Bayes pathway calibration threshold."
+    },
+    "plasmid_threshold": {
+      "type": "number",
+      "default": 0.70,
+      "description": "geNomad plasmid score threshold for replicon-aware binning-cliff rescue."
+    }
+  }
+}

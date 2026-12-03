@@ -29,21 +29,21 @@ cd "${ESS}"
 
 case "${MODE}" in
   test)
-    nextflow run nextflow/main.nf -profile test -resume \
+    nextflow run main.nf -profile test -resume \
       -work-dir "${SCRATCH}/nf_work_test" \
       --outdir "${SCRATCH}/nf_test_out"
     echo "Done! Open: ${SCRATCH}/nf_test_out/05_cohort_audit/metauq_report.html"
     ;;
   plugin)
     [ -z "${INPUT}" ] && { echo "Usage: $0 plugin <nfcore_or_staged_dir> [outdir]"; exit 1; }
-    nextflow run nextflow/main.nf -profile osc_mamba,plugin_nfcore -resume \
+    nextflow run main.nf -profile osc_mamba,plugin_nfcore -resume \
       --input "${INPUT}" --outdir "${OUTDIR}" \
       -work-dir "${SCRATCH}/nf_work_plugin"
     echo "Done! Report: ${OUTDIR}/05_cohort_audit/metauq_report.html"
     ;;
   gut)
     [ -z "${INPUT}" ] && { echo "Usage: $0 gut <samplesheet.csv> [outdir]"; exit 1; }
-    nextflow run nextflow/main.nf -profile osc_mamba,v1_gut -resume \
+    nextflow run main.nf -profile osc_mamba,v1_gut -resume \
       --input "${INPUT}" --outdir "${OUTDIR}" \
       --genomad_db "${SCRATCH}/db/genomad_db/genomad_db" \
       --checkm2_db "${SCRATCH}/db/checkm2/CheckM2_database" \
@@ -52,7 +52,7 @@ case "${MODE}" in
     ;;
   lowbio)
     [ -z "${INPUT}" ] && { echo "Usage: $0 lowbio <samplesheet.csv> [outdir]"; exit 1; }
-    nextflow run nextflow/main.nf -profile osc_mamba,v1_lowbiomass -resume \
+    nextflow run main.nf -profile osc_mamba,v1_lowbiomass -resume \
       --input "${INPUT}" --outdir "${OUTDIR}" \
       --genomad_db "${SCRATCH}/db/genomad_db/genomad_db" \
       --checkm2_db "${SCRATCH}/db/checkm2/CheckM2_database" \

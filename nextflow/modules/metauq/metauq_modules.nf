@@ -1,9 +1,10 @@
-// Atomic MetaUQ DSL2 Modules (all 5 calibration commands)
-// Ready to `include` directly inside nf-core/mag, MetaFlowX, or MetaUQ V1 Stack.
+// Atomic MetaUQ v1.0.0 DSL2 Modules (all 5 calibration & audit commands)
+// Portable across Docker, Apptainer/Singularity, Conda, and OSC Micromamba.
 
 process METAUQ_PRUNE_DECOYS {
     tag "$meta.id"
     label 'process_single'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/01_prune_decoys", mode: 'copy'
 
     input:
@@ -19,11 +20,17 @@ process METAUQ_PRUNE_DECOYS {
         --candidates ${candidate_list} \\
         --output ${meta.id}_pruned_references.tsv
     """
+
+    stub:
+    """
+    printf 'accession\\tstatus\\treason\\nGCF_000001\\tretained\\tstub\\n' > ${meta.id}_pruned_references.tsv
+    """
 }
 
 process METAUQ_FORECAST_RECOVERY {
     tag "$meta.id"
     label 'process_single'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/02_forecast_recovery", mode: 'copy'
 
     input:
@@ -38,11 +45,17 @@ process METAUQ_FORECAST_RECOVERY {
         --sylph-profile ${sylph_profile} \\
         --output ${meta.id}_ko_recovery_forecast.tsv
     """
+
+    stub:
+    """
+    printf 'sample_id\\tgenome\\teff_cov\\tpred_ko_recall\\n${meta.id}\\tGCF_000001\\t15.0\\t0.92\\n' > ${meta.id}_ko_recovery_forecast.tsv
+    """
 }
 
 process METAUQ_CALIBRATE_REPLICON {
     tag "$meta.id"
     label 'process_single'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/03_calibrate_replicon", mode: 'copy'
 
     input:
@@ -62,11 +75,18 @@ process METAUQ_CALIBRATE_REPLICON {
         --plasmid-threshold ${params.plasmid_threshold} \\
         ${feat_arg}
     """
+
+    stub:
+    """
+    printf 'contig_id\\tlength_bp\\treplicon_class\\trescued\\ncontig_p1\\t5000\\tplasmid\\ttrue\\n' > ${meta.id}_replicon_contigs.tsv
+    printf 'sample_id\\tplasmid_rescued_count\\n${meta.id}\\t1\\n' > ${meta.id}_replicon_summary.tsv
+    """
 }
 
 process METAUQ_CALIBRATE_PATHWAYS {
     tag "$meta.id"
     label 'process_single'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/04_calibrate_pathways", mode: 'copy'
 
     input:
@@ -84,11 +104,17 @@ process METAUQ_CALIBRATE_PATHWAYS {
         --tau ${params.pathway_tau} \\
         ${focus_arg}
     """
+
+    stub:
+    """
+    printf 'module_id\\tcalibrated_completeness\\nM00176\\t0.95\\n' > ${meta.id}_calibrated_pathways.tsv
+    """
 }
 
 process METAUQ_AUDIT {
     tag "cohort_audit"
     label 'process_single'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/05_cohort_audit", mode: 'copy'
 
     input:
@@ -111,5 +137,13 @@ process METAUQ_AUDIT {
         --fp-budget ${params.fp_budget} \\
         --stack "${params.stack_label}" \\
         ${parslet_arg}
+    """
+
+    stub:
+    """
+    mkdir -p exports
+    echo '{"version":"1.0.0","status":"stub"}' > cohort_evidence_ledger.json
+    printf 'sample_id\\tassembly_grade\\nS01\\tA\\n' > cohort_evidence_summary.tsv
+    echo '<html><body>MetaUQ Audit Stub</body></html>' > metauq_report.html
     """
 }

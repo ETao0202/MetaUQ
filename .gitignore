@@ -47,3 +47,13 @@ results/pdac_kartal_2022/v1_sylph/*_sylph.tsv
 results/pdac_kartal_2022/v1_amrfinder/*_amrfinder.tsv
 results/pdac_kartal_2022/v1_amrfinder/*_amr_features.tsv
 logs/
+
+# macOS & Nextflow runtime
+.DS_Store
+__pycache__/
+*.pyc
+.nextflow/
+.nextflow.log*
+work/
+results_metauq/
+ci_smoke/

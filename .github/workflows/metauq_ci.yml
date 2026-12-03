@@ -1,12 +1,13 @@
-name: MetaUQ CI (Unit Tests, Stage 3 Guardrails & Smoke Pipeline)
+name: MetaUQ v1.0.0 CI (Python Unit Tests + Nextflow DSL2 Smoke & Stub Validation)
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
 
 jobs:
-  unit-and-smoke:
+  python-unit-and-cli:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +17,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install MetaUQ (zero heavy dependencies)
+      - name: Install MetaUQ v1.0.0 (zero heavy dependencies)
         run: pip install --no-cache-dir -e .
 
       - name: Run all unit, Stage 3 guardrail & verification tests
@@ -28,7 +29,7 @@ jobs:
             tests/test_metauq_guards.py \
             tests/test_metauq_verify.py -v
 
-      - name: Run end-to-end 5-command smoke audit + verify-stage
+      - name: Run end-to-end 5-command CLI smoke audit + verify-stage
         run: |
           mkdir -p ci_smoke/staged ci_smoke/audit
           for SID in S01_gut S02_lowbio; do
@@ -52,3 +53,30 @@ jobs:
           metauq audit --input-dir ci_smoke/staged --output-dir ci_smoke/audit --export-parslet
           metauq verify-stage --stage ci_ledger --path ci_smoke/audit/cohort_evidence_ledger.json --kind json
           metauq verify-stage --stage ci_summary --path ci_smoke/audit/cohort_evidence_summary.tsv --kind tsv --required-cols sample_id,assembly_grade --min-records 2
+
+  nextflow-dsl2-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 & install MetaUQ
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install --no-cache-dir -e .
+
+      - name: Set up Nextflow
+        uses: nf-core/setup-nextflow@v2
+        with:
+          version: '24.04.4'
+
+      - name: Validate real plugin_only smoke test (-profile test)
+        run: nextflow run main.nf -profile test
+
+      - name: Validate full 6-tier V1 stack wiring (-stub-run --tier full --sra)
+        run: |
+          nextflow run main.nf -stub-run \
+            --mode v1_stack --tier full \
+            --sra ERR9190637,ERR9190638 \
+            --outdir ci_stub_full

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metauq"
-version = "0.1.0"
-description = "Evidence-calibrated shotgun metagenomics: replicon-aware binning-cliff calibration, FP-budgeted pathway calibration, and Sylph-gated strain-decoy pruning."
+version = "1.0.0"
+description = "MetaUQ v1.0.0: Evidence-calibrated, 6-tier modular Nextflow DSL2 shotgun metagenomics platform with replicon-aware plasmid/AMR/AMP rescue, FP-budgeted pathway calibration, and Sylph-gated decoy pruning."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

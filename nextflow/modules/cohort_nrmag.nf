@@ -1,18 +1,18 @@
 // Cohort-Level Assembly Modes (grouped / co-assembly) & Species-Level nrMAG Catalog
-// Closes the final engineering gaps vs TOFU-MAaPO while using modern `skani` (10x faster than FastANI)
-// and CheckM2-native quality scoring (`Completeness - 5 * Contamination`).
+// Uses modern `skani` (10x faster than FastANI) + CheckM2 quality scoring (Completeness - 5*Contamination).
 
 process V1_MEGAHIT_COASSEMBLE {
     tag "$group_id"
     label 'process_high'
+    container 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5'
     publishDir "${params.outdir}/v1_coassembly", mode: 'copy', pattern: "*_{contigs.fa,assembly.verified.json}"
 
     input:
     tuple val(group_id), path(r1_list), path(r2_list)
 
     output:
-    tuple val(group_id), path("${group_id}_contigs.fa"),             emit: contigs
-    tuple val(group_id), path("${group_id}_assembly.verified.json"), emit: receipt
+    tuple val([id: group_id]), path("${group_id}_contigs.fa"),             emit: contigs
+    tuple val([id: group_id]), path("${group_id}_assembly.verified.json"), emit: receipt
 
     script:
     def r1_csv = r1_list.collect { it.name }.join(',')
@@ -24,12 +24,19 @@ process V1_MEGAHIT_COASSEMBLE {
     metauq verify-stage --stage megahit_coassembly --path ${group_id}_contigs.fa --kind fasta \\
         --min-records 1 --receipt ${group_id}_assembly.verified.json
     """
+
+    stub:
+    """
+    printf '>contig_1\\nACGTACGTACGT\\n' > ${group_id}_contigs.fa
+    echo '{"stage":"megahit_coassembly","status":"stub"}' > ${group_id}_assembly.verified.json
+    """
 }
 
 // Species-level (95% ANI) cohort nrMAG dereplication using `skani` + CheckM2 quality score
 process V1_DEREP_NRMAG_SKANI {
     tag "cohort_nrmag_derep"
     label 'process_high'
+    container 'quay.io/biocontainers/skani:0.2.2--ha6fb395_2'
     publishDir "${params.outdir}/v1_nrmag_catalog", mode: 'copy'
 
     input:
@@ -48,7 +55,6 @@ process V1_DEREP_NRMAG_SKANI {
 import csv, gzip, shutil
 from pathlib import Path
 
-# 1. Load CheckM2 scores (MIMAG Medium+ quality: Comp >= 50, Cont <= 10)
 qual = {}
 for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
     sid = tsv.name.replace("_checkm2_quality.tsv", "")
@@ -59,7 +65,6 @@ for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
             if comp >= 50.0 and cont <= 10.0:
                 qual[f"{sid}__{r['Name']}"] = (comp - 5.0 * cont, comp, cont)
 
-# 2. Stage passing MAGs as uncompressed .fa for skani
 staged = []
 for bdir in sorted(Path(".").glob("*_bins")):
     sid = bdir.name.replace("_bins", "")
@@ -142,12 +147,21 @@ PY
         --required-cols cluster_id,representative_mag,member_mag --min-records 0 \\
         --receipt nrmag_derep.verified.json
     """
+
+    stub:
+    """
+    mkdir -p nrmag_catalog
+    printf '>contig_1\\nACGTACGTACGT\\n' > nrmag_catalog/S01__bin.0.fa
+    printf 'cluster_id\\trepresentative_mag\\tmember_mag\\tquality_score\\tcompleteness\\tcontamination\\tcluster_size\\nSGB_00001\\tS01__bin.0\\tS01__bin.0\\t92.50\\t95.00\\t0.50\\t1\\n' > nrmag_clusters.tsv
+    echo '{"stage":"nrmag_derep","status":"stub"}' > nrmag_derep.verified.json
+    """
 }
 
 // Quantify all cohort samples against the dereplicated nrMAG catalog -> ML/ParSlet-ready matrix
 process V1_QUANTIFY_NRMAG_MATRIX {
     tag "$meta.id"
     label 'process_medium'
+    container 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2'
     publishDir "${params.outdir}/v1_nrmag_quant", mode: 'copy'
 
     input:
@@ -168,5 +182,10 @@ process V1_QUANTIFY_NRMAG_MATRIX {
     else
         echo -e "Genome\\tRelative Abundance (%)\\tMean\\tCovered Fraction" > ${meta.id}_nrmag_abundance.tsv
     fi
+    """
+
+    stub:
+    """
+    echo -e 'Genome\\tRelative Abundance (%)\\tMean\\tCovered Fraction\\nS01__bin.0\\t45.2\\t18.4\\t0.91\\n' > ${meta.id}_nrmag_abundance.tsv
     """
 }

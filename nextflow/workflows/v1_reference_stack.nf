@@ -1,8 +1,6 @@
-// MetaUQ V1 Streamlined End-to-End Reference Stack (Resumable Atomic DSL2 Processes)
-// Every heavy stage (QC/Host-Clean, Sylph, Pruned Competitive Mapping, MEGAHIT Assembly,
-// Contig Alignment, SemiBin2 Binning, geNomad Classification, Replicon Audit, Cohort Audit)
-// is isolated into its own Nextflow process with `metauq verify-stage` gates so `-resume`
-// reuses completed upstream work cleanly and OOM retries only re-run the failing task.
+// MetaUQ v1.0.0 — Complete 6-Tier Resumable Nextflow DSL2 End-to-End Stack
+// Every heavy stage is an isolated atomic process with portable containers, `stub:` blocks,
+// and `metauq verify-stage` SHA-256 receipts so `-resume` reuses all completed upstream work.
 
 include {
     METAUQ_PRUNE_DECOYS;
@@ -12,10 +10,49 @@ include {
     METAUQ_AUDIT
 } from '../modules/metauq/metauq_modules'
 
+include {
+    V1_FASTQC;
+    V1_MULTIQC;
+    V1_EXTRACT_REPLICON_FASTAS;
+    V1_MERGE_CONTIG_FEATURES;
+    V1_EXTRACT_CRISPR_SPACERS
+} from '../modules/qc_sra'
+
+include {
+    V1_MEGAHIT_COASSEMBLE;
+    V1_DEREP_NRMAG_SKANI;
+    V1_QUANTIFY_NRMAG_MATRIX
+} from '../modules/cohort_nrmag'
+
+include {
+    V1_HOSTILE_DEHOST;
+    V1_AMRFINDERPLUS;
+    V1_MOBSUITE_PLASMID_TYPE;
+    V1_COMEBIN_BIN;
+    V1_BINETTE_REFINE;
+    V1_GUNC_CHIMERA;
+    V1_GTDBTK_CLASSIFY;
+    V1_DRAM_METABOLISM;
+    V1_GUTSMASH_ANTISMASH_DBCAN;
+    V1_CHECKV_IPHOP_VIRAL;
+    V1_CARVEME_OR_GAPSEQ_GEM;
+    V1_MICOM_COMMUNITY_FBA;
+    V1_BAKTA_PANAROO_PANGENOME;
+    V1_INSTRAIN_COPTR_STRAINS;
+    V1_METAPHLAN4_ORTHOGONAL;
+    V1_EUK_TIARA_EUKDETECT_EUKCC;
+    V1_LONGREAD_HYBRID_ASSEMBLE;
+    V1_MACREL_AMP_MINING;
+    V1_PHASEFINDER_INVERTONS;
+    V1_METACHIP_HGT;
+    V1_SPACEPHARER_CRISPR_HOST
+} from '../modules/pro_modules'
+
 process V1_FASTP_HOST_CLEAN {
     tag "$meta.id"
     label 'process_medium'
-    publishDir "${params.outdir}/v1_qc", mode: 'copy', pattern: "*_fastp.{json,html}"
+    container 'quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:1679e915ddb9d6b4abda91880c4b48857d471bd8-0'
+    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: "*_fastp.{json,html}"
 
     input:
     tuple val(meta), path(r1), path(r2)
@@ -35,11 +72,20 @@ process V1_FASTP_HOST_CLEAN {
             -0 /dev/null -s /dev/null -n
     rm -f qc_R1.fq.gz qc_R2.fq.gz
     """
+
+    stub:
+    """
+    cp ${r1} ${meta.id}_clean_R1.fastq.gz
+    cp ${r2} ${meta.id}_clean_R2.fastq.gz
+    echo '{"summary":{"before_filtering":{"total_reads":100}}}' > ${meta.id}_fastp.json
+    echo '<html>fastp stub</html>' > ${meta.id}_fastp.html
+    """
 }
 
 process V1_SYLPH_PROFILE {
     tag "$meta.id"
     label 'process_medium'
+    container 'quay.io/biocontainers/sylph:0.8.0--ha6fb395_0'
     publishDir "${params.outdir}/v1_sylph", mode: 'copy'
 
     input:
@@ -57,13 +103,18 @@ process V1_SYLPH_PROFILE {
         --required-cols Genome_file,Eff_cov,Adjusted_ANI --min-records 0 \\
         --receipt ${meta.id}_sylph.verified.json
     """
+
+    stub:
+    """
+    printf 'Sample_file\\tGenome_file\\tTaxonomic_abundance\\tSequence_abundance\\tAdjusted_ANI\\tEff_cov\\n${meta.id}\\tGCF_000001.fna\\t55.0\\t55.0\\t99.1\\t18.5\\n' > ${meta.id}_sylph.tsv
+    echo '{"stage":"sylph_profile","status":"stub"}' > ${meta.id}_sylph.verified.json
+    """
 }
 
-// Consumes `pruned_references.tsv` from METAUQ_PRUNE_DECOYS to build a decoy-free
-// reference subset and run competitive CoverM quantification.
 process V1_PRUNED_COMPETITIVE_MAP {
     tag "$meta.id"
     label 'process_medium'
+    container 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2'
     publishDir "${params.outdir}/v1_competitive_map", mode: 'copy'
 
     input:
@@ -99,12 +150,19 @@ process V1_PRUNED_COMPETITIVE_MAP {
         --required-cols Genome --min-records 0 \\
         --receipt ${meta.id}_pruned_map.verified.json
     """
+
+    stub:
+    """
+    echo "GCF_000001" > ${meta.id}_retained_refs.txt
+    printf 'Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength\\nGCF_000001\\t18.5\\t12000\\t0.94\\t3200000\\n' > ${meta.id}_pruned_abundance.tsv
+    echo '{"stage":"pruned_competitive_map","status":"stub"}' > ${meta.id}_pruned_map.verified.json
+    """
 }
 
-// Stage 2A: Independent Assembly (cached cleanly across `-resume` even if binning fails)
 process V1_MEGAHIT_ASSEMBLE {
     tag "$meta.id"
     label 'process_high'
+    container 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5'
     publishDir "${params.outdir}/v1_assembly", mode: 'copy', pattern: "*_{contigs.fa,assembly.verified.json}"
 
     input:
@@ -122,12 +180,18 @@ process V1_MEGAHIT_ASSEMBLE {
     metauq verify-stage --stage megahit_assembly --path ${meta.id}_contigs.fa --kind fasta \\
         --min-records 1 --receipt ${meta.id}_assembly.verified.json
     """
+
+    stub:
+    """
+    printf '>contig_1\\nACGTACGTACGT\\n>contig_p1\\nTGCATGCATGCA\\n>contig_v1\\nGGCCAATTGGCC\\n' > ${meta.id}_contigs.fa
+    echo '{"stage":"megahit_assembly","status":"stub"}' > ${meta.id}_assembly.verified.json
+    """
 }
 
-// Stage 2B: Independent Contig Read Alignment (uses local scratch `$TMPDIR` + samtools quickcheck)
 process V1_CONTIG_MAP_STROBEALIGN {
     tag "$meta.id"
     label 'process_medium'
+    container 'quay.io/biocontainers/mulled-v2-2b8a3919c85e1650f67924f500f88c21963a4902:latest'
 
     input:
     tuple val(meta), path(contigs), path(r1), path(r2)
@@ -142,12 +206,17 @@ process V1_CONTIG_MAP_STROBEALIGN {
     samtools quickcheck ${meta.id}_mapped.sorted.bam
     samtools index -@ 4 ${meta.id}_mapped.sorted.bam
     """
+
+    stub:
+    """
+    touch ${meta.id}_mapped.sorted.bam ${meta.id}_mapped.sorted.bam.bai
+    """
 }
 
-// Stage 2C: Independent SemiBin2 Binning (OOM retry only re-runs binning, reusing assembly & BAM)
 process V1_SEMIBIN2_BIN {
     tag "$meta.id"
     label 'process_high'
+    container 'quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0'
     publishDir "${params.outdir}/v1_bins", mode: 'copy'
 
     input:
@@ -188,12 +257,20 @@ PY
         --required-cols contig_id,bin_id --min-records 0 \\
         --receipt ${meta.id}_semibin2.verified.json
     """
+
+    stub:
+    """
+    mkdir -p ${meta.id}_bins
+    printf '>contig_1\\nACGTACGTACGT\\n' > ${meta.id}_bins/bin.0.fa
+    printf 'contig_id\\tbin_id\\ncontig_1\\tbin.0.fa\\n' > ${meta.id}_contig2bin.tsv
+    echo '{"stage":"semibin2_binning","status":"stub"}' > ${meta.id}_semibin2.verified.json
+    """
 }
 
-// Stage 2D: Independent geNomad Plasmid & Virus Classification (pre-filtered >=1 kb to cut runtime/RAM ~40-50%)
 process V1_GENOMAD_CLASSIFY {
     tag "$meta.id"
     label 'process_high'
+    container 'quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0'
     publishDir "${params.outdir}/v1_genomad", mode: 'copy'
 
     input:
@@ -234,12 +311,19 @@ PY
         --required-cols seq_name,plasmid_score --min-records 0 \\
         --receipt ${meta.id}_genomad.verified.json
     """
+
+    stub:
+    """
+    printf 'seq_name\\tplasmid_score\\ncontig_p1\\t0.92\\n' > ${meta.id}_plasmid_summary.tsv
+    printf 'seq_name\\tvirus_score\\ncontig_v1\\t0.95\\n' > ${meta.id}_virus_summary.tsv
+    echo '{"stage":"genomad_classify","status":"stub"}' > ${meta.id}_genomad.verified.json
+    """
 }
 
-// Stage 2F: Independent CheckM2 MAG Quality Assessment (isolated checkm2 env)
 process V1_CHECKM2_QUALITY {
     tag "$meta.id"
     label 'process_medium'
+    container 'quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0'
     publishDir "${params.outdir}/v1_checkm2", mode: 'copy'
 
     input:
@@ -269,12 +353,18 @@ process V1_CHECKM2_QUALITY {
         --required-cols Name,Completeness,Contamination --min-records 0 \\
         --receipt ${meta.id}_checkm2.verified.json
     """
+
+    stub:
+    """
+    printf 'Name\\tCompleteness\\tContamination\\nbin.0\\t95.0\\t0.5\\n' > ${meta.id}_checkm2_quality.tsv
+    echo '{"stage":"checkm2_quality","status":"stub"}' > ${meta.id}_checkm2.verified.json
+    """
 }
 
-// Stage 2E: Join Contig Lengths + Bin Membership + geNomad Plasmid Scores -> Replicon Audit Input
 process V1_BUILD_REPLICON_TABLE {
     tag "$meta.id"
     label 'process_single'
+    container "${params.metauq_container}"
 
     input:
     tuple val(meta), path(contigs), path(contig2bin), path(plasmid_summary)
@@ -286,7 +376,6 @@ process V1_BUILD_REPLICON_TABLE {
     """
     python3 - <<'PY'
 import csv
-from pathlib import Path
 
 c2b = {}
 with open("${contig2bin}") as fh:
@@ -314,58 +403,237 @@ with open("${contigs}") as fh, open("${meta.id}_contigs.tsv", "w", newline="") a
         w.writerow([cid, clen, c2b.get(cid, "unbinned"), f"{pscore.get(cid, 0.0):.4f}"])
 PY
     """
+
+    stub:
+    """
+    printf 'contig_id\\tlength_bp\\tbin_id\\tplasmid_score\\ncontig_1\\t50000\\tbin.0.fa\\t0.0100\\ncontig_p1\\t8000\\tunbinned\\t0.9200\\n' > ${meta.id}_contigs.tsv
+    """
 }
 
 workflow V1_REFERENCE_STACK {
     take:
     ch_reads       // [ meta, r1, r2 ]
+    ch_long_reads  // [ meta, long_reads ] (empty for short-read)
     host_index
     sylph_db
     candidate_list
     ref_genome_dir
     genomad_db
+    checkm2_db
+    gunc_db
+    gtdbtk_db
+    checkv_db
+    iphop_db
+    bakta_db
     no_feat
 
     main:
-    // 1. Optional QC & Host Removal (skipped cleanly when --host_index is omitted, e.g. mock communities)
-    ch_clean_reads = (host_index.name == 'NO_FEATURES')
-        ? ch_reads
-        : V1_FASTP_HOST_CLEAN(ch_reads, host_index).clean_reads
+    // Resolve tier presets + explicit feature flags
+    def is_clinical = params.tier in ['clinical', 'full']
+    def is_gem      = params.tier in ['gem_strain', 'full']
+    def is_frontier = params.tier in ['frontier', 'full']
+    def is_full     = params.tier == 'full'
 
-    // 2. Pre-assembly Profiling -> Recovery Forecast & Decoy Pruning
+    def do_fastqc      = params.enable_fastqc
+    def do_checkm2     = params.enable_checkm2 && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_nrmag       = params.enable_nrmag_derep && do_checkm2
+    def do_amr         = params.enable_amr || is_clinical
+    def do_mobsuite    = params.enable_mobsuite || is_clinical
+    def do_bin_refine  = (params.enable_bin_refine || is_clinical) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gunc        = (params.enable_gunc || is_clinical) && (gunc_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gtdbtk      = (params.enable_gtdbtk || is_clinical) && (gtdbtk_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_dram        = params.enable_dram || is_clinical
+    def do_bgc         = params.enable_bgc || is_clinical
+    def do_virome_host = (params.enable_virome_host || is_clinical) && (checkv_db.name != 'NO_FEATURES' || workflow.stubRun) && (iphop_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gem         = params.enable_gem || is_gem
+    def do_pangenome   = (params.enable_pangenome || is_gem) && do_nrmag && (bakta_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_strains     = params.enable_strains || is_gem
+    def do_metaphlan4  = params.enable_metaphlan4 || is_gem
+    def do_euk         = params.enable_euk || is_full
+    def do_amp         = params.enable_amp || is_frontier
+    def do_invertons   = params.enable_invertons || is_frontier
+    def do_hgt         = (params.enable_hgt || is_frontier) && do_nrmag && do_gtdbtk
+    def do_spacepharer = params.enable_spacepharer || is_frontier
+
+    // 1. Pre-QC (FastQC) & Host Decontamination (fastp+minimap2 or Hostile)
+    ch_qc_collect = Channel.empty()
+    if (do_fastqc) {
+        V1_FASTQC(ch_reads)
+        ch_qc_collect = ch_qc_collect.mix(V1_FASTQC.out.zip.map { it[1] })
+    }
+
+    if (params.dehoster == 'hostile') {
+        V1_HOSTILE_DEHOST(ch_reads)
+        ch_clean_reads = V1_HOSTILE_DEHOST.out.clean_reads
+        ch_qc_collect  = ch_qc_collect.mix(V1_HOSTILE_DEHOST.out.stats.map { it[1] })
+    } else if (host_index.name != 'NO_FEATURES') {
+        V1_FASTP_HOST_CLEAN(ch_reads, host_index)
+        ch_clean_reads = V1_FASTP_HOST_CLEAN.out.clean_reads
+        ch_qc_collect  = ch_qc_collect.mix(V1_FASTP_HOST_CLEAN.out.qc_reports.map { it[1] })
+    } else {
+        ch_clean_reads = ch_reads
+    }
+
+    if (do_fastqc || params.dehoster == 'hostile' || host_index.name != 'NO_FEATURES') {
+        V1_MULTIQC(ch_qc_collect.collect())
+    }
+
+    // 2. Pre-Assembly Profiling -> Zero-Shot Forecast & Decoy Pruning -> Competitive Mapping
     V1_SYLPH_PROFILE(ch_clean_reads, sylph_db)
     METAUQ_FORECAST_RECOVERY(V1_SYLPH_PROFILE.out.profile)
     METAUQ_PRUNE_DECOYS(
         V1_SYLPH_PROFILE.out.profile.map { meta, prof -> tuple(meta, prof, candidate_list) }
     )
 
-    // 3. Downstream Competitive Mapping ACTUALLY consuming `pruned_references.tsv`
-    ch_for_pruned_map = ch_clean_reads
-        .join(METAUQ_PRUNE_DECOYS.out.pruned_table)
+    ch_for_pruned_map = ch_clean_reads.join(METAUQ_PRUNE_DECOYS.out.pruned_table)
     V1_PRUNED_COMPETITIVE_MAP(ch_for_pruned_map, ref_genome_dir)
 
-    // 4. Decoupled Assembly -> Alignment -> SemiBin2 || geNomad (fully `-resume` safe!)
-    V1_MEGAHIT_ASSEMBLE(ch_clean_reads)
+    if (do_metaphlan4) {
+        V1_METAPHLAN4_ORTHOGONAL(ch_clean_reads)
+    }
 
-    ch_for_align = V1_MEGAHIT_ASSEMBLE.out.contigs
-        .join(ch_clean_reads)
+    // 3. Assembly (Short-Read Single / Grouped / Co-Assembly OR Tier 5 Long-Read / Hybrid)
+    if (params.read_type in ['hifi', 'ont', 'hybrid']) {
+        ch_lr_join = ch_long_reads.join(ch_clean_reads)
+        V1_LONGREAD_HYBRID_ASSEMBLE(ch_lr_join)
+        ch_contigs = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
+    } else if (params.assembly_mode in ['grouped', 'coassembly']) {
+        ch_grouped_reads = ch_clean_reads
+            .map { meta, r1, r2 ->
+                def grp = (params.assembly_mode == 'coassembly') ? 'cohort_coasm' : (meta.group ?: 'group_all')
+                tuple(grp, r1, r2)
+            }
+            .groupTuple()
+        V1_MEGAHIT_COASSEMBLE(ch_grouped_reads)
+        ch_contigs = V1_MEGAHIT_COASSEMBLE.out.contigs
+    } else {
+        V1_MEGAHIT_ASSEMBLE(ch_clean_reads)
+        ch_contigs = V1_MEGAHIT_ASSEMBLE.out.contigs
+    }
+
+    // 4. Alignment -> Deep Binning (SemiBin2 + optional COMEBin & Binette) + geNomad Virome/Plasmidome
+    ch_for_align = ch_contigs.join(ch_clean_reads)
     V1_CONTIG_MAP_STROBEALIGN(ch_for_align)
 
-    ch_for_bin = V1_MEGAHIT_ASSEMBLE.out.contigs
-        .join(V1_CONTIG_MAP_STROBEALIGN.out.bam)
+    ch_for_bin = ch_contigs.join(V1_CONTIG_MAP_STROBEALIGN.out.bam)
     V1_SEMIBIN2_BIN(ch_for_bin)
-    V1_GENOMAD_CLASSIFY(V1_MEGAHIT_ASSEMBLE.out.contigs, genomad_db)
 
-    // 5. Replicon-Aware Binning Cliff Audit
-    ch_for_rep_tbl = V1_MEGAHIT_ASSEMBLE.out.contigs
+    if (do_bin_refine) {
+        V1_COMEBIN_BIN(ch_for_bin)
+        ch_for_refine = ch_contigs
+            .join(V1_SEMIBIN2_BIN.out.bin_dir)
+            .join(V1_COMEBIN_BIN.out.bin_dir)
+        V1_BINETTE_REFINE(ch_for_refine, checkm2_db)
+        ch_final_bins = V1_BINETTE_REFINE.out.bin_dir
+    } else {
+        ch_final_bins = V1_SEMIBIN2_BIN.out.bin_dir
+    }
+
+    V1_GENOMAD_CLASSIFY(ch_contigs, genomad_db)
+
+    // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani 95% ANI nrMAG Catalog
+    if (do_checkm2) {
+        V1_CHECKM2_QUALITY(ch_final_bins, checkm2_db)
+    }
+    if (do_gunc) {
+        V1_GUNC_CHIMERA(ch_final_bins, gunc_db)
+    }
+    if (do_gtdbtk) {
+        V1_GTDBTK_CLASSIFY(ch_final_bins, gtdbtk_db)
+    }
+    if (do_nrmag) {
+        V1_DEREP_NRMAG_SKANI(
+            ch_final_bins.map { it[1] }.collect(),
+            V1_CHECKM2_QUALITY.out.quality_report.map { it[1] }.collect()
+        )
+        V1_QUANTIFY_NRMAG_MATRIX(ch_clean_reads, V1_DEREP_NRMAG_SKANI.out.nrmag_dir)
+    }
+
+    // 6. Tier 2 & Tier 6 Contig-Level Clinical & Frontier Rescue (AMRFinderPlus + Macrel AMPs -> Replicon Audit)
+    ch_feature_streams = Channel.empty()
+    if (do_amr) {
+        V1_AMRFINDERPLUS(ch_contigs)
+        ch_feature_streams = ch_feature_streams.mix(V1_AMRFINDERPLUS.out.feature_table)
+    }
+    if (do_amp) {
+        V1_MACREL_AMP_MINING(ch_contigs)
+        ch_feature_streams = ch_feature_streams.mix(V1_MACREL_AMP_MINING.out.feature_table)
+    }
+
+    ch_for_rep_tbl = ch_contigs
         .join(V1_SEMIBIN2_BIN.out.contig2bin)
         .join(V1_GENOMAD_CLASSIFY.out.plasmid_summary)
     V1_BUILD_REPLICON_TABLE(ch_for_rep_tbl)
-    METAUQ_CALIBRATE_REPLICON(
-        V1_BUILD_REPLICON_TABLE.out.replicon_input.map { meta, tbl -> tuple(meta, tbl, no_feat) }
-    )
 
-    // 6. Unified Cohort Evidence Ledger & HTML Audit Report
+    if (do_amr || do_amp) {
+        V1_MERGE_CONTIG_FEATURES(ch_feature_streams.groupTuple())
+        ch_for_cal_rep = V1_BUILD_REPLICON_TABLE.out.replicon_input
+            .join(V1_MERGE_CONTIG_FEATURES.out.merged_features)
+        METAUQ_CALIBRATE_REPLICON(ch_for_cal_rep)
+    } else {
+        METAUQ_CALIBRATE_REPLICON(
+            V1_BUILD_REPLICON_TABLE.out.replicon_input.map { meta, tbl -> tuple(meta, tbl, no_feat) }
+        )
+    }
+
+    // 7. Replicon-Extracted Plasmid & Viral Downstream (MOB-suite, CheckV+iPHoP, SpacePHARER)
+    if (do_mobsuite || do_virome_host || do_spacepharer) {
+        ch_rep_extract = ch_contigs
+            .join(V1_GENOMAD_CLASSIFY.out.plasmid_summary)
+            .join(V1_GENOMAD_CLASSIFY.out.virus_summary)
+        V1_EXTRACT_REPLICON_FASTAS(ch_rep_extract)
+
+        if (do_mobsuite) {
+            V1_MOBSUITE_PLASMID_TYPE(V1_EXTRACT_REPLICON_FASTAS.out.plasmid_fasta)
+        }
+        if (do_virome_host) {
+            V1_CHECKV_IPHOP_VIRAL(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, checkv_db, iphop_db)
+        }
+        if (do_spacepharer) {
+            V1_EXTRACT_CRISPR_SPACERS(ch_contigs)
+            ch_sp_in = V1_EXTRACT_CRISPR_SPACERS.out.spacers
+                .join(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta)
+            V1_SPACEPHARER_CRISPR_HOST(ch_sp_in)
+        }
+    }
+
+    // 8. Metabolism, GEMs/MICOM, Pangenome, Strains, Eukaryotes & Frontier HGT/Invertons
+    if (do_dram) {
+        V1_DRAM_METABOLISM(ch_final_bins)
+    }
+    if (do_bgc) {
+        V1_GUTSMASH_ANTISMASH_DBCAN(ch_final_bins)
+    }
+    if (do_gem) {
+        V1_CARVEME_OR_GAPSEQ_GEM(ch_final_bins)
+        V1_MICOM_COMMUNITY_FBA(
+            V1_PRUNED_COMPETITIVE_MAP.out.pruned_abundance.map { it[1] }.collect(),
+            V1_CARVEME_OR_GAPSEQ_GEM.out.gem_dir.map { it[1] }.collect()
+        )
+    }
+    if (do_pangenome) {
+        V1_BAKTA_PANAROO_PANGENOME(V1_DEREP_NRMAG_SKANI.out.nrmag_dir, bakta_db)
+    }
+    if (do_strains) {
+        ch_strain_in = V1_CONTIG_MAP_STROBEALIGN.out.bam
+            .join(ch_contigs)
+            .join(V1_SEMIBIN2_BIN.out.contig2bin)
+        V1_INSTRAIN_COPTR_STRAINS(ch_strain_in)
+    }
+    if (do_euk) {
+        V1_EUK_TIARA_EUKDETECT_EUKCC(ch_contigs.join(ch_clean_reads))
+    }
+    if (do_invertons) {
+        V1_PHASEFINDER_INVERTONS(ch_contigs.join(ch_clean_reads))
+    }
+    if (do_hgt) {
+        V1_METACHIP_HGT(
+            V1_DEREP_NRMAG_SKANI.out.nrmag_dir,
+            V1_GTDBTK_CLASSIFY.out.summary.map { it[1] }.collect()
+        )
+    }
+
+    // 9. Unified Cohort Evidence Ledger & Interactive HTML Audit Report
     ch_all = Channel.empty()
         .mix(METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] })
         .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
