@@ -108,9 +108,9 @@ workflow {
         // Detect native nf-core/mag output layout (Assembly/ or GenomeBinning/)
         def is_nfcore = new File(root.toString(), 'Assembly').isDirectory() || new File(root.toString(), 'GenomeBinning').isDirectory()
 
-        def existing_sylph    = file("${root}/*_sylph.tsv")    + file("${root}/**/*_sylph.tsv")
-        def existing_contigs  = file("${root}/*_contigs.tsv")  + file("${root}/**/*_contigs.tsv")
-        def existing_pathways = file("${root}/*_pathways.tsv") + file("${root}/**/*_pathways.tsv")
+        def existing_sylph    = files("${root}/*_sylph.tsv")    + files("${root}/**/*_sylph.tsv")
+        def existing_contigs  = files("${root}/*_contigs.tsv")  + files("${root}/**/*_contigs.tsv")
+        def existing_pathways = files("${root}/*_pathways.tsv") + files("${root}/**/*_pathways.tsv")
         def has_direct_tsvs   = !(existing_sylph.isEmpty() && existing_contigs.isEmpty() && existing_pathways.isEmpty())
 
         // Fix Bug 4: never exit 0 silently on empty plugin_only input

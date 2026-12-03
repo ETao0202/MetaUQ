@@ -138,13 +138,14 @@ jobs:
           PY
 
           nextflow -c tests/nextflow.config run main.nf -stub-run --mode v1_stack --tier full \
-            --sra ERR9190637,ERR9190638 --outdir ci_stub_full
+            --sra ERR9190637,ERR9190638 --dehoster hostile --outdir ci_stub_full
           python3 - <<'PY'
           import csv
           from pathlib import Path
           trows = list(csv.DictReader(Path("ci_stub_full/pipeline_info/execution_trace.tsv").open(), delimiter="\t"))
           completed = [r["name"] for r in trows if r.get("status") == "COMPLETED"]
-          assert any("V1_CHECKV_IPHOP_VIRAL" in n for n in completed), "V1_CHECKV_IPHOP_VIRAL did not complete"
+          for stage in ("V1_HOSTILE_DEHOST", "V1_CHECKV_QUALITY", "V1_IPHOP_HOST"):
+              assert sum(stage in name for name in completed) == 2, f"{stage} did not run for both samples"
           assert any("METAUQ_AUDIT" in n for n in completed), "METAUQ_AUDIT did not complete"
           print(f"[CI STUB FULL PASS] completed_tasks={len(completed)}")
           PY
