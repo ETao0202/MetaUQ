@@ -1,0 +1,66 @@
+2026-12-01 11:13:06 - MEGAHIT v1.2.9
+2026-12-01 11:13:06 - Using megahit_core with POPCNT and BMI2 support
+2026-12-01 11:13:06 - Convert reads to binary library
+2026-12-01 11:13:13 - b'INFO  sequence/io/sequence_lib.cpp  :   75 - Lib 0 (/fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R1.fastq,/fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R2.fastq): pe, 12000000 reads, 126 max length'
+2026-12-01 11:13:13 - b'INFO  utils/utils.h                 :  152 - Real: 7.5510\tuser: 6.7586\tsys: 1.2062\tmaxrss: 231840'
+2026-12-01 11:13:13 - k-max reset to: 141 
+2026-12-01 11:13:13 - Start assembly. Number of CPU threads 17 
+2026-12-01 11:13:13 - k list: 21,29,39,59,79,99,119,141 
+2026-12-01 11:13:13 - Memory used: 486523562803
+2026-12-01 11:13:13 - Extract solid (k+1)-mers for k = 21 
+2026-12-01 11:13:39 - Build graph for k = 21 
+2026-12-01 11:13:44 - Assemble contigs from SdBG for k = 21
+2026-12-01 11:14:05 - Local assembly for k = 21
+2026-12-01 11:14:36 - Extract iterative edges from k = 21 to 29 
+2026-12-01 11:14:42 - Build graph for k = 29 
+2026-12-01 11:14:53 - Assemble contigs from SdBG for k = 29
+2026-12-01 11:15:13 - Local assembly for k = 29
+2026-12-01 11:15:42 - Extract iterative edges from k = 29 to 39 
+2026-12-01 11:15:47 - Build graph for k = 39 
+2026-12-01 11:15:54 - Assemble contigs from SdBG for k = 39
+2026-12-01 11:16:12 - Local assembly for k = 39
+2026-12-01 11:16:49 - Extract iterative edges from k = 39 to 59 
+2026-12-01 11:16:53 - Build graph for k = 59 
+2026-12-01 11:16:59 - Assemble contigs from SdBG for k = 59
+2026-12-01 11:17:22 - Local assembly for k = 59
+2026-12-01 11:17:59 - Extract iterative edges from k = 59 to 79 
+2026-12-01 11:18:01 - Build graph for k = 79 
+2026-12-01 11:18:06 - Assemble contigs from SdBG for k = 79
+2026-12-01 11:18:25 - Local assembly for k = 79
+2026-12-01 11:18:59 - Extract iterative edges from k = 79 to 99 
+2026-12-01 11:19:02 - Build graph for k = 99 
+2026-12-01 11:19:07 - Assemble contigs from SdBG for k = 99
+2026-12-01 11:19:23 - Local assembly for k = 99
+2026-12-01 11:19:57 - Extract iterative edges from k = 99 to 119 
+2026-12-01 11:19:59 - Build graph for k = 119 
+2026-12-01 11:20:02 - Assemble contigs from SdBG for k = 119
+2026-12-01 11:20:19 - Local assembly for k = 119
+2026-12-01 11:20:50 - Extract iterative edges from k = 119 to 141 
+2026-12-01 11:20:50 - Build graph for k = 141 
+2026-12-01 11:20:53 - Assemble contigs from SdBG for k = 141
+2026-12-01 11:21:07 - Merging to output final contigs 
+2026-12-01 11:21:07 - 19743 contigs, total 54216882 bp, min 200 bp, max 578000 bp, avg 2746 bp, N50 33237 bp
+2026-12-01 11:21:07 - ALL DONE. Time elapsed: 481.242572 seconds 
+	Command being timed: "megahit -1 /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R1.fastq -2 /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R2.fastq -t 17 -o /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/megahit"
+	User time (seconds): 6457.80
+	System time (seconds): 14.13
+	Percent of CPU this job got: 1344%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:01.30
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1197600
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1067813
+	Voluntary context switches: 113241
+	Involuntary context switches: 44116
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

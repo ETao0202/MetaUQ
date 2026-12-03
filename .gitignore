@@ -1,0 +1,49 @@
+# OS & Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Nextflow & Container Runtime
+work/
+.nextflow/
+.nextflow.log*
+*.sif
+*.img
+
+# Bioinformatics Heavy Intermediate / Raw Files (never commit raw reads or large alignments)
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bam.bai
+*.sam
+*.cram
+*.fa
+*.fna
+*.fasta
+*.faa
+*.syldb
+*.dmnd
+*.parquet
+*.blast6.tsv
+results/ref_structural_features/ref_gene_features.tsv
+results/pdac_kartal_2022/v1_macrel_amp/*_macrel_amps.tsv
+results/pdac_kartal_2022/03_calibrate_replicon/*_replicon_contigs.tsv
+results/pdac_kartal_2022/02_forecast_recovery/*_forecast.tsv
+results/pdac_kartal_2022/v1_sylph/*_sylph.tsv
+results/pdac_kartal_2022/v1_amrfinder/*_amrfinder.tsv
+results/pdac_kartal_2022/v1_amrfinder/*_amr_features.tsv
+logs/

@@ -1,0 +1,12 @@
+community_id	rng_seed	n_read_pairs	depth_tier	strain_mode	abund_mode	mge_mode	n_genomes	n_plasmids
+COMM_00_SMOKE	1000	1000000	smoke	single_strain	uniform	mixed	5	5
+COMM_01_LOW_SINGLE_STAG	1001	2000000	low	single_strain	staggered_lognormal	mixed	25	21
+COMM_02_MED_SINGLE_STAG	1002	6000000	medium	single_strain	staggered_lognormal	mixed	25	21
+COMM_03_HIGH_SINGLE_STAG	1003	15000000	high	single_strain	staggered_lognormal	mixed	25	21
+COMM_04_LOW_MULTI_STAG	1004	2000000	low	multi_strain	staggered_lognormal	mixed	46	35
+COMM_05_MED_MULTI_STAG	1005	6000000	medium	multi_strain	staggered_lognormal	mixed	46	35
+COMM_06_HIGH_MULTI_STAG	1006	15000000	high	multi_strain	staggered_lognormal	mixed	46	35
+COMM_07_MED_SINGLE_UNIF	1007	6000000	medium	single_strain	uniform	mixed	25	21
+COMM_08_MED_MULTI_UNIF	1008	6000000	medium	multi_strain	uniform	mixed	46	35
+COMM_09_MED_PLASMID_HIGH	1009	6000000	medium	multi_strain	staggered_lognormal	plasmid_enriched	26	35
+COMM_10_MED_PLASMID_LOW	1010	6000000	medium	multi_strain	staggered_lognormal	plasmid_depleted	20	0

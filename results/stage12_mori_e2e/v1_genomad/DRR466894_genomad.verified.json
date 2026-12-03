@@ -1,0 +1,10 @@
+{
+  "stage": "genomad_classify",
+  "path": "DRR466894_plasmid_summary.tsv",
+  "kind": "tsv",
+  "passed": true,
+  "size_bytes": 6679,
+  "record_count": 93,
+  "sha256": "33194a636249187f9331bdf80972ce27bb3dc77578ce4d0540482051e3b2f591",
+  "reason": "ok"
+}

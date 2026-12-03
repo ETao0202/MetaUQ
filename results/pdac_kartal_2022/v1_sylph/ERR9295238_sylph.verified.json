@@ -1,0 +1,10 @@
+{
+  "stage": "sylph_profile",
+  "path": "/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ/results/pdac_kartal_2022/v1_sylph/ERR9295238_sylph.tsv",
+  "kind": "tsv",
+  "passed": true,
+  "size_bytes": 110339,
+  "record_count": 306,
+  "sha256": "47861a9f36f407f1b5bf17d28009025b12385a24227c27bd949098d7e5a0b51f",
+  "reason": "ok"
+}

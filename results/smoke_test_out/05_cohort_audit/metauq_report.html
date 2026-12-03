@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MetaUQ Cohort Evidence Audit Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 28px; color: #1b2430; background: #f8fafc; }
+  h1 { margin-bottom: 4px; color: #0f172a; }
+  .sub { color: #475569; margin-bottom: 20px; font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+  .card .k { font-size: 12px; text-transform: uppercase; color: #64748b; letter-spacing: 0.04em; }
+  .card .v { font-size: 26px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  tr:hover { background: #f8fafc; }
+</style>
+</head>
+<body>
+  <h1>MetaUQ Cohort Evidence Audit Report</h1>
+  <div class="sub">Version 0.1.0 | Stack: V1_Sylph_Strobealign_SemiBin2_geNomad_CheckM2 | FP Budget: 0.01 | Samples: 2</div>
+  <div class="cards">
+    <div class="card"><div class="k">Absent Decoys Pruned</div><div class="v">4</div></div>
+    <div class="card"><div class="k">Assembly Blindspots</div><div class="v">2</div></div>
+    <div class="card"><div class="k">Unbinned Plasmids Rescued</div><div class="v">2</div></div>
+    <div class="card"><div class="k">Pathway FPs Suppressed</div><div class="v">2</div></div>
+  </div>
+  <h2>Sample-Level Evidence Summary</h2>
+  <table>
+    <thead><tr><th>Sample</th><th>Grade</th><th>Decoys Pruned</th><th>Mean Pred KO Rec.</th><th>Chr bp Ret.</th><th>Plasmid bp Ret.</th><th>Rescued Plasmids</th><th>Pathway FP Guarded</th></tr></thead>
+    <tbody><tr><td>S01_gut</td><td>A</td><td>2/4 (50.0%)</td><td>0.86871</td><td>1.0</td><td>0.32973</td><td>1 (feat: 2)</td><td>1 / 3</td></tr><tr><td>S02_lowbio</td><td>Skip-MAG</td><td>2/3 (66.7%)</td><td>0.0</td><td>0.55</td><td>0.0</td><td>1 (feat: 2)</td><td>1 / 2</td></tr></tbody>
+  </table>
+  <h2>Unbinned Plasmid Rescue Queue (Top 100)</h2>
+  <table>
+    <thead><tr><th>Sample</th><th>Contig</th><th>Length (bp)</th><th>Plasmid Score</th><th>Rescued Features (AMR/VF/AMP)</th></tr></thead>
+    <tbody><tr><td>S01_gut</td><td>k141_9821</td><td>12400</td><td>0.940</td><td>AMR:blaTEM-1, AMP:smORF_412</td></tr><tr><td>S02_lowbio</td><td>k141_501</td><td>9400</td><td>0.970</td><td>AMR:blaCTX-M-15, VF:iucA</td></tr></tbody>
+  </table>
+</body>
+</html>

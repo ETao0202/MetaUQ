@@ -1,0 +1,10 @@
+Name	Completeness	Contamination	Completeness_Model_Used	Translation_Table_Used	Coding_Density	Contig_N50	Average_Gene_Length	Genome_Size	GC_Content	Total_Coding_Sequences	Total_Contigs	Max_Contig_Length	Additional_Notes
+SemiBin_0.fa	17.38	0.0	Neural Network (Specific Model)	11	0.888	3830	293.86348122866895	580539	0.45	586	152	10839	None
+SemiBin_1.fa	77.2	0.33	Gradient Boost (General Model)	11	0.892	6808	299.821645021645	2326678	0.44	2310	380	30573	None
+SemiBin_11.fa	20.39	3.11	Neural Network (Specific Model)	11	0.896	11102	259.8102605863192	1063603	0.51	1228	143	44518	None
+SemiBin_13.fa	8.06	0.13	Neural Network (Specific Model)	11	0.846	13796	255.328125	462423	0.47	512	49	51048	None
+SemiBin_2.fa	16.03	0.74	Neural Network (Specific Model)	11	0.864	5538	232.83043922369765	788657	0.38	979	154	20384	None
+SemiBin_3.fa	79.75	0.45	Gradient Boost (General Model)	11	0.876	7561	275.1715976331361	1590120	0.58	1690	237	42731	None
+SemiBin_4.fa	99.83	2.36	Neural Network (Specific Model)	11	0.912	55937	358.0386363636364	4658067	0.46	3960	139	186777	None
+SemiBin_6.fa	14.6	1.33	Neural Network (Specific Model)	11	0.891	5133	268.2516483516483	818860	0.4	910	173	24584	None
+SemiBin_8.fa	20.14	0.12	Neural Network (Specific Model)	11	0.912	4422	305.09726962457336	586930	0.47	586	138	18098	None

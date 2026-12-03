@@ -1,0 +1,8 @@
+community_id	stage	tool	tool_version	exit_code	runtime_sec	peak_rss_kb
+COMM_07_MED_SINGLE_UNIF	simulation	InSilicoSeq	iss version 2.0.1	0	438	233560
+COMM_07_MED_SINGLE_UNIF	assembly_megahit	MEGAHIT	MEGAHIT v1.2.9	0	937	1278436
+COMM_07_MED_SINGLE_UNIF	mapping_contigs	minimap2	2.31-r1302	0	49	4744156
+COMM_07_MED_SINGLE_UNIF	mapping_ref_truth	minimap2	2.31-r1302	0	35	4666788
+COMM_07_MED_SINGLE_UNIF	binning_metabat2	MetaBAT2	MetaBAT: Metagenome Binning based on Abundance and Tetranucleotide frequency (version 2.12.1; Aug 31 2017 21:02:54)	0	8	112360
+COMM_07_MED_SINGLE_UNIF	ground_truth_blast	BLAST+	blastn: 2.17.0+	0	11	2418028
+COMM_07_MED_SINGLE_UNIF	qc_checkm2	CheckM2	1.1.0	0	316	9248032

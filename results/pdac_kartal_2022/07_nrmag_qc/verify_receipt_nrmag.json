@@ -1,0 +1,10 @@
+{
+  "stage": "pdac_20_nrmag_catalog",
+  "path": "/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ/results/pdac_kartal_2022/07_nrmag_qc/pdac_20_nrmag_catalog.tsv",
+  "kind": "tsv",
+  "passed": true,
+  "size_bytes": 12671,
+  "record_count": 212,
+  "sha256": "c57f5947efb3a5a4f43416352703fd72b14e16d9999d6a8c7f568d314326e88d",
+  "reason": "ok"
+}

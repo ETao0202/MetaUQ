@@ -1,0 +1,3 @@
+run_accession	sample_accession	mix	read_pairs	r1_url	r1_md5	r2_url	r2_md5
+DRR466894	SAMD00611012	DNA	4053473	https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR466/DRR466894/DRR466894_1.fastq.gz	410c5370890778e3424ef4b239a52243	https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR466/DRR466894/DRR466894_2.fastq.gz	4b663061fe9fe74b71124f21b624826f
+DRR466876	SAMD00611011	Cell	3662615	https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR466/DRR466876/DRR466876_1.fastq.gz	a868fdcc15306a467209786c66beced1	https://ftp.sra.ebi.ac.uk/vol1/fastq/DRR466/DRR466876/DRR466876_2.fastq.gz	713af51c1bc9a87dd7746d9ef996c8c9

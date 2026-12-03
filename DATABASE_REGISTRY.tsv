@@ -1,0 +1,10 @@
+database_name	used_by	required_for_phase0	osc_status	verified_version	osc_path	size_gb	checksum_verified	notes
+RefSeq_Pilot_Complete_Gut	Simulation, GroundTruth, Gate0B	YES	PENDING_DOWNLOAD	2026-11-30	/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ/data/ref_genomes	<1	NO	Built from benchmark/reference_genome_manifest.tsv
+CheckM2_Diamond_DB	CheckM2, Binette	YES	PENDING_OSC_AUDIT	NA	NA	~3.5	NO	Check existing lab installation on OSC first
+GUNC_DB	GUNC	YES	PENDING_OSC_AUDIT	NA	NA	~12	NO	proGenomes 2.1 or GTDB 95
+geNomad_DB	geNomad	YES	PENDING_OSC_AUDIT	NA	NA	~3	NO	For prophage/plasmid classification
+Sylph_Custom_Pilot_DB	Sylph	YES	PENDING_BUILD	custom	/fs/scratch/PCON0721/MetaUQ/db/sylph_pilot	<1	NO	Built in 4 regimes: Complete, Strain-missing, Species-missing, Decoy
+MetaPhlAn_DB	MetaPhlAn4	CONDITIONAL	PENDING_OSC_AUDIT	NA	NA	~22	NO	Reuse lab shared DB if present on OSC
+Kraken2_Bracken_DB	Kraken2/Bracken	OPTIONAL	PENDING_OSC_AUDIT	NA	NA	~50-100	NO	Only run if already installed on OSC
+GTDB_Tk_DB	GTDB-Tk	DEFERRED_POST_SMOKE	PENDING_OSC_AUDIT	NA	NA	~110	NO	Reuse lab shared DB if present
+eggNOG_DB	eggNOG-mapper	OPTIONAL_PHASE0	PENDING_OSC_AUDIT	NA	NA	~50	NO	Reuse lab shared DB if present

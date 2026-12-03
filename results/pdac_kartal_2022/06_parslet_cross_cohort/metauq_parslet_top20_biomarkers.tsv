@@ -1,0 +1,21 @@
+accession	contig_label	es_prevalence	de_prevalence	es_auc_delta	de_auc_delta	es_log_fc	de_log_fc	parslet_score	sign_concordant
+GCF_000173975.1_genomic.fna	NZ_ACEP01000175.1 Anaerobutyricum hallii DSM 3353 E_hallii-1.0_Cont496.1, whole 	0.7368	0.4545	-0.2444	-0.5	-0.2523	-0.3461	0.2098	1
+GCF_013009555.1_genomic.fna	NZ_CP046176.1 Phocaeicola dorei strain DSM 17855 chromosome, complete genome	0.7368	0.9091	0.2417	-0.1	0.8157	-0.1481	0.2074	0
+GCF_010509575.1_genomic.fna	NZ_CP048437.1 Faecalibacterium duncaniae strain JCM 31915 chromosome, complete g	0.5526	0.7273	-0.2472	-0.1	-0.3826	-0.0579	0.1838	1
+GCF_025148125.1_genomic.fna	NZ_CP102267.1 Blautia wexlerae DSM 19850 chromosome, complete genome	0.8947	0.9091	-0.1889	0.0	-0.2019	0.0093	0.1787	0
+GCA_025757845.1_genomic.fna	CP107211.1 MAG: Oscillospiraceae bacterium isolate KR001_HAM_0066 chromosome, co	0.4737	0.5455	-0.2375	-0.2667	-0.2162	-0.2648	0.1635	1
+GCF_025150085.1_genomic.fna	NZ_CP102280.1 Dorea longicatena strain DSM 13814 chromosome, complete genome	0.6842	0.6364	-0.1958	-0.3333	-0.2217	-0.1728	0.162	1
+GCA_000432135.1_genomic.fna	HF990512.1 Firmicutes bacterium CAG:124 genomic scaffold, scf7, whole genome sho	0.5	0.0909	-0.2111	-0.1	-0.1754	-0.0221	0.1493	1
+GCF_000020605.1_genomic.fna	NC_012781.1 Agathobacter rectalis ATCC 33656, complete sequence	0.6053	0.8182	-0.1889	-0.1	-0.3631	-0.0298	0.147	1
+GCF_900167555.1_genomic.fna	NZ_FUYF01000092.1 Gemmiger formicilis strain ATCC 27749, whole genome shotgun se	0.5526	0.4545	-0.1944	-0.1333	-0.1765	-0.0833	0.1445	1
+GCF_000012825.1_genomic.fna	NC_009614.1 Phocaeicola vulgatus ATCC 8482, complete sequence	0.7632	0.7273	-0.1611	0.0667	-0.4326	0.3407	0.1407	0
+GCF_009695995.1_genomic.fna	NZ_VUMU01000001.1 Waltera intestinalis strain WCA3-601-WT-6H seq1, whole genome 	0.5	0.6364	-0.1972	-0.1833	-0.2773	-0.2282	0.1395	1
+GCF_000154465.1_genomic.fna	NZ_DS499581.1 Alistipes putredinis DSM 17216 Scfld_02_11, whole genome shotgun s	0.7895	0.8182	-0.1556	0.0167	-0.2884	-0.0159	0.1382	0
+GCF_025149785.1_genomic.fna	NZ_CP102277.1 Coprococcus comes ATCC 27758 chromosome, complete genome	0.7105	0.7273	-0.1611	-0.2333	-0.1489	-0.1391	0.1358	1
+GCF_000010425.1_genomic.fna	NC_008618.1 Bifidobacterium adolescentis ATCC 15703, complete sequence	0.3421	0.3636	-0.2306	-0.1	-0.4658	-0.2418	0.1349	1
+GCF_025150245.1_genomic.fna	NZ_CP102279.1 Dorea formicigenerans strain ATCC 27755 chromosome, complete genom	0.5789	0.6364	-0.1736	-0.3333	-0.0541	0.0295	0.1321	1
+GCF_023347255.1_genomic.fna	NZ_CP094466.1 Faecalibacterium sp. I4-3-84 chromosome, complete genome	0.4474	0.6364	-0.1944	-0.3667	-0.1874	-0.3174	0.1301	1
+GCF_020687435.1_genomic.fna	NZ_JAJEQQ010000010.1 Blautia sp. CLA-AA-H217 NODE_10_length_118329_cov_31.248562	0.7895	0.7273	-0.1458	-0.2333	-0.125	-0.1181	0.1296	1
+GCF_000701705.1_genomic.fna	NZ_JNJP01000001.1 Bilophila wadsworthia ATCC 49260 T370DRAFT_scaffold00001.1_C, 	0.4737	0.7273	-0.1819	0.0333	-0.0988	0.0479	0.1252	0
+GCF_003287495.1_genomic.fna	NZ_PRLE01000010.1 Faecalibacterium prausnitzii strain APC923/61-1 NODE_10_length	0.3947	0.5455	-0.1944	-0.3667	-0.0954	-0.13	0.1222	1
+GCF_009696065.1_genomic.fna	NZ_VUMS01000001.1 Oliverpabstia intestinalis strain BSM-380-WT-5A seq1, whole ge	0.3158	0.5455	-0.2139	-0.1667	-0.0985	0.0005	0.1202	1

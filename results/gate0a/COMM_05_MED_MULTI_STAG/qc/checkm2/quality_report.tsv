@@ -1,0 +1,23 @@
+Name	Completeness	Contamination	Completeness_Model_Used	Translation_Table_Used	Coding_Density	Contig_N50	Average_Gene_Length	Genome_Size	GC_Content	Total_Coding_Sequences	Total_Contigs	Max_Contig_Length	Additional_Notes
+bin.1	5.26	0.04	Neural Network (Specific Model)	11	0.849	38060	241.62928348909657	272938	0.39	321	17	100571	None
+bin.10	10.54	0.0	Neural Network (Specific Model)	11	0.855	4981	271.50581395348837	327284	0.45	344	69	16550	None
+bin.11	26.07	0.01	Neural Network (Specific Model)	11	0.9	5135	313.7606837606838	733284	0.47	702	150	11518	None
+bin.12	81.63	5.56	Neural Network (Specific Model)	11	0.876	16756	321.9372009569378	1840077	0.59	1672	164	57809	None
+bin.13	100.0	78.08	Neural Network (Specific Model)	11	0.85	16472	291.7157894736842	8699858	0.28	8455	806	101426	None
+bin.14	93.39	1.71	Neural Network (Specific Model)	11	0.902	40352	364.2247797669793	4256193	0.42	3519	182	136445	None
+bin.15	100.0	0.13	Neural Network (Specific Model)	11	0.886	63412	309.141545524101	2731270	0.38	2614	58	169377	None
+bin.16	99.96	0.28	Neural Network (Specific Model)	11	0.913	182338	371.1389578163772	4417734	0.46	3627	51	360903	None
+bin.17	100.0	0.23	Neural Network (Specific Model)	11	0.889	224301	348.60942906574394	2715966	0.56	2312	20	414934	None
+bin.18	99.96	1.54	Neural Network (Specific Model)	11	0.86	34799	282.0578455143748	2836517	0.38	2887	152	82052	None
+bin.19	8.28	0.0	Neural Network (Specific Model)	11	0.902	3185	266.1528662420382	277753	0.61	314	84	5612	None
+bin.2	17.63	0.0	Neural Network (Specific Model)	11	0.861	314129	304.5562372188139	517910	0.47	489	3	314129	None
+bin.20	7.23	0.0	Neural Network (Specific Model)	11	0.83	5234	241.76470588235293	237005	0.42	272	47	12723	None
+bin.21	92.07	0.11	Neural Network (Specific Model)	11	0.892	143019	319.7835497835498	2727393	0.41	2541	30	405341	None
+bin.22	82.7	0.12	Neural Network (Specific Model)	11	0.854	140093	306.1710350955131	2417166	0.47	2251	26	364151	None
+bin.3	67.88	2.51	Neural Network (Specific Model)	11	0.88	6883	308.63743551952837	1425888	0.6	1357	242	22146	None
+bin.4	99.9	0.17	Neural Network (Specific Model)	11	0.905	124970	310.42458736482644	1805509	0.31	1757	24	258052	None
+bin.5	84.53	7.81	Neural Network (Specific Model)	11	0.901	8625	336.6492189085007	5517715	0.42	4929	767	73142	None
+bin.6	90.2	1.19	Neural Network (Specific Model)	11	0.885	11879	291.6837037037037	3996747	0.51	4050	439	34326	None
+bin.7	88.58	0.36	Neural Network (Specific Model)	11	0.876	40883	333.8455843469064	2158105	0.6	1891	102	104637	None
+bin.8	99.92	0.68	Neural Network (Specific Model)	11	0.895	447422	360.3089217557252	5054631	0.43	4192	25	700629	None
+bin.9	100.0	0.66	Neural Network (Specific Model)	11	0.914	55491	321.725	2025344	0.27	1920	68	151178	None

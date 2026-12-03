@@ -1,0 +1,5 @@
+contig_id	length_bp	bin_id	plasmid_score
+k141_1	85000	bin.1	0.03
+k141_2	42000	bin.2	0.04
+k141_9821	12400	unbinned	0.94
+k141_9902	6100	bin.1	0.81

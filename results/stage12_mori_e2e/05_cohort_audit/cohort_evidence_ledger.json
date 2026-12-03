@@ -1,0 +1,760 @@
+{
+  "meta": {
+    "metauq_version": "0.1.0",
+    "fp_budget": 0.01,
+    "stack": "V1_Sylph_Strobealign_SemiBin2_geNomad_CheckM2",
+    "n_samples": 2
+  },
+  "sample_readiness": [
+    {
+      "sample_id": "DRR466876",
+      "candidates_total": 18,
+      "decoys_pruned": 0,
+      "decoy_prune_rate": 0.0,
+      "genomes_forecasted": 18,
+      "predicted_mean_ko_recovery": 0.838029,
+      "assembly_blindspots": 0,
+      "assembly_grade": "A",
+      "chromosome_bp_retention": 0.962397,
+      "plasmid_bp_retention": 0.697281,
+      "unbinned_plasmid_rescue": 35,
+      "rescued_feature_count": 0,
+      "pathways_total": 0,
+      "pathways_suppressed_fp_guard": 0,
+      "pathways_imputed_above_tau": 0,
+      "focus_modules_flagged": 0
+    },
+    {
+      "sample_id": "DRR466894",
+      "candidates_total": 18,
+      "decoys_pruned": 0,
+      "decoy_prune_rate": 0.0,
+      "genomes_forecasted": 18,
+      "predicted_mean_ko_recovery": 0.84658,
+      "assembly_blindspots": 0,
+      "assembly_grade": "A",
+      "chromosome_bp_retention": 0.965129,
+      "plasmid_bp_retention": 0.693284,
+      "unbinned_plasmid_rescue": 44,
+      "rescued_feature_count": 0,
+      "pathways_total": 0,
+      "pathways_suppressed_fp_guard": 0,
+      "pathways_imputed_above_tau": 0,
+      "focus_modules_flagged": 0
+    }
+  ],
+  "replicon_rescue": [
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2683",
+      "length_bp": 5118,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_35",
+      "length_bp": 3497,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2313",
+      "length_bp": 16808,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9451,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_807",
+      "length_bp": 45968,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1197",
+      "length_bp": 9632,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.7038,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2817",
+      "length_bp": 5718,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9955,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2441",
+      "length_bp": 22384,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9993,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2842",
+      "length_bp": 2294,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_552",
+      "length_bp": 12284,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9951,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2036",
+      "length_bp": 3121,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9802,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_290",
+      "length_bp": 8471,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_955",
+      "length_bp": 1611,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_347",
+      "length_bp": 20874,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2188",
+      "length_bp": 2628,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9972,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2580",
+      "length_bp": 918,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9455,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1729",
+      "length_bp": 3023,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9875,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_654",
+      "length_bp": 6553,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_659",
+      "length_bp": 1558,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_660",
+      "length_bp": 2503,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2948",
+      "length_bp": 4189,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.8885,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2960",
+      "length_bp": 12506,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1020",
+      "length_bp": 401,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9858,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2210",
+      "length_bp": 8301,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9635,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2218",
+      "length_bp": 2879,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9871,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2254",
+      "length_bp": 5115,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_2269",
+      "length_bp": 2902,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.985,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1784",
+      "length_bp": 2356,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1805",
+      "length_bp": 5207,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9388,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1090",
+      "length_bp": 12446,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.993,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_737",
+      "length_bp": 4357,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_739",
+      "length_bp": 2601,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_742",
+      "length_bp": 24997,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_745",
+      "length_bp": 5098,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_1118",
+      "length_bp": 3971,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466876",
+      "contig_id": "k141_3051",
+      "length_bp": 4207,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2456",
+      "length_bp": 1538,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9987,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_822",
+      "length_bp": 4695,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_842",
+      "length_bp": 378,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9961,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_848",
+      "length_bp": 24997,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2884",
+      "length_bp": 20805,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2898",
+      "length_bp": 8091,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.7809,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2904",
+      "length_bp": 312,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9955,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1245",
+      "length_bp": 1201,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9986,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2906",
+      "length_bp": 25396,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9988,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2056",
+      "length_bp": 8345,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9957,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_869",
+      "length_bp": 4677,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_889",
+      "length_bp": 4145,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9879,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1680",
+      "length_bp": 9496,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9851,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2965",
+      "length_bp": 8213,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9989,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_513",
+      "length_bp": 1720,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2556",
+      "length_bp": 2628,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.997,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1697",
+      "length_bp": 1338,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9961,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1713",
+      "length_bp": 2563,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.998,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_537",
+      "length_bp": 12283,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9938,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_545",
+      "length_bp": 6819,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_239",
+      "length_bp": 3497,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9988,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_249",
+      "length_bp": 795,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9983,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_552",
+      "length_bp": 25435,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3033",
+      "length_bp": 597,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9937,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2640",
+      "length_bp": 2879,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9855,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3050",
+      "length_bp": 557,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9916,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3058",
+      "length_bp": 12446,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9936,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1380",
+      "length_bp": 351,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9972,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2707",
+      "length_bp": 16808,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9446,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1030",
+      "length_bp": 1417,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1800",
+      "length_bp": 20874,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3134",
+      "length_bp": 3524,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9979,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2742",
+      "length_bp": 3848,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1843",
+      "length_bp": 4189,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.8937,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1074",
+      "length_bp": 2601,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9986,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1093",
+      "length_bp": 3971,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2329",
+      "length_bp": 439,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9984,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2819",
+      "length_bp": 2149,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9988,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3163",
+      "length_bp": 2030,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9992,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1918",
+      "length_bp": 2612,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9985,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_3263",
+      "length_bp": 4207,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.999,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_1598",
+      "length_bp": 6707,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9991,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2424",
+      "length_bp": 3190,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9981,
+      "binned": false,
+      "rescued_features": []
+    },
+    {
+      "sample_id": "DRR466894",
+      "contig_id": "k141_2039",
+      "length_bp": 4688,
+      "replicon_type": "plasmid",
+      "plasmid_score": 0.9982,
+      "binned": false,
+      "rescued_features": []
+    }
+  ],
+  "pathway_calibration": []
+}

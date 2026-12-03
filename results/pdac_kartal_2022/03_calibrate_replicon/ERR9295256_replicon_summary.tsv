@@ -1,0 +1,3 @@
+replicon_class	total_contigs	binned_contigs	contig_retention	total_bp	binned_bp	bp_retention	unbinned_rescue_contigs	rescued_feature_count
+chromosome	25557	6783	0.265407	79354281	49040196	0.617991	0	0
+plasmid	432	270	0.625000	2548134	1758965	0.690295	162	3

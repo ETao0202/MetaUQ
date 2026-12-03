@@ -1,0 +1,34 @@
+INFO:iss.app:Starting iss generate
+INFO:iss.generator:Using kde ErrorModel
+INFO:iss.generator:Setting random seed to 1006
+INFO:iss.util:Stitching input files together
+INFO:iss.generator:Using abundance file:/fs/scratch/PCON0721/MetaUQ/work/COMM_06_HIGH_MULTI_STAG/genomes/abund.tsv
+INFO:iss.app:Using 17 cpus for read generation
+INFO:iss.app:Generating 30000000 reads
+INFO:iss.util:Stitching input files together
+INFO:iss.util:Stitching input files together
+INFO:iss.util:Cleaning up
+INFO:iss.app:Read generation complete
+	Command being timed: "iss generate --genomes /fs/scratch/PCON0721/MetaUQ/work/COMM_06_HIGH_MULTI_STAG/genomes/refs.fna --abundance_file /fs/scratch/PCON0721/MetaUQ/work/COMM_06_HIGH_MULTI_STAG/genomes/abund.tsv --n_reads 30000000 --model HiSeq --seed 1006 --cpus 17 --output /fs/scratch/PCON0721/MetaUQ/work/COMM_06_HIGH_MULTI_STAG/sim/COMM_06_HIGH_MULTI_STAG"
+	User time (seconds): 17761.21
+	System time (seconds): 12.69
+	Percent of CPU this job got: 1641%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:03.01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 357848
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 461053
+	Voluntary context switches: 13244
+	Involuntary context switches: 16825
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

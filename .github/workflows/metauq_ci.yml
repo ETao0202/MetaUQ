@@ -1,0 +1,54 @@
+name: MetaUQ CI (Unit Tests, Stage 3 Guardrails & Smoke Pipeline)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  unit-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MetaUQ (zero heavy dependencies)
+        run: pip install --no-cache-dir -e .
+
+      - name: Run all unit, Stage 3 guardrail & verification tests
+        run: |
+          python3 -m unittest \
+            tests/test_math_invariants.py \
+            tests/test_sylph_decoy_pruner.py \
+            tests/test_metauq_cli.py \
+            tests/test_metauq_guards.py \
+            tests/test_metauq_verify.py -v
+
+      - name: Run end-to-end 5-command smoke audit + verify-stage
+        run: |
+          mkdir -p ci_smoke/staged ci_smoke/audit
+          for SID in S01_gut S02_lowbio; do
+            metauq prune-decoys \
+              --sylph-profile tests/fixtures/smoke_cohort/${SID}_sylph.tsv \
+              --candidates tests/fixtures/smoke_cohort/${SID}_candidates.txt \
+              --output ci_smoke/staged/${SID}_pruned_references.tsv
+            metauq forecast-recovery \
+              --sylph-profile tests/fixtures/smoke_cohort/${SID}_sylph.tsv \
+              --output ci_smoke/staged/${SID}_ko_recovery_forecast.tsv
+            metauq calibrate-replicon \
+              --input tests/fixtures/smoke_cohort/${SID}_contigs.tsv \
+              --feature-table tests/fixtures/smoke_cohort/${SID}_features.tsv \
+              --out-contigs ci_smoke/staged/${SID}_replicon_contigs.tsv \
+              --out-summary ci_smoke/staged/${SID}_replicon_summary.tsv
+            metauq calibrate-pathways \
+              --input tests/fixtures/smoke_cohort/${SID}_pathways.tsv \
+              --output ci_smoke/staged/${SID}_calibrated_pathways.tsv \
+              --tau 0.30 --focus-modules M00176
+          done
+          metauq audit --input-dir ci_smoke/staged --output-dir ci_smoke/audit --export-parslet
+          metauq verify-stage --stage ci_ledger --path ci_smoke/audit/cohort_evidence_ledger.json --kind json
+          metauq verify-stage --stage ci_summary --path ci_smoke/audit/cohort_evidence_summary.tsv --kind tsv --required-cols sample_id,assembly_grade --min-records 2

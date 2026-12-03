@@ -1,0 +1,39 @@
+{
+  "guardrail_status": "PASSED",
+  "spain_split": {
+    "n": 38,
+    "PC": 20,
+    "CTR": 18
+  },
+  "germany_split": {
+    "n": 11,
+    "PC": 6,
+    "CTR": 5
+  },
+  "arms": [
+    {
+      "pipeline_arm": "raw_uncalibrated_sylph",
+      "total_species_detected": 1999,
+      "spain_prevalent_species_ge15pct": 424,
+      "spain_discovery_n": 38,
+      "germany_validation_n": 11,
+      "top_k": 20,
+      "cross_cohort_sign_concordance": 0.75,
+      "top_k_mean_germany_prevalence": 0.6818,
+      "spain_discovery_auroc": 0.9361,
+      "germany_external_auroc": 0.7667
+    },
+    {
+      "pipeline_arm": "metauq_decoy_pruned_parslet",
+      "total_species_detected": 1260,
+      "spain_prevalent_species_ge15pct": 238,
+      "spain_discovery_n": 38,
+      "germany_validation_n": 11,
+      "top_k": 20,
+      "cross_cohort_sign_concordance": 0.75,
+      "top_k_mean_germany_prevalence": 0.6318,
+      "spain_discovery_auroc": 0.9083,
+      "germany_external_auroc": 0.7667
+    }
+  ]
+}

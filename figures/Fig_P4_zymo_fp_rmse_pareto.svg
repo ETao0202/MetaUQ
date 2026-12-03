@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="480" viewBox="0 0 860 480">
+  <title>Fig P4: Zymo FP-Budgeted Pathway Calibration Pareto Frontier (All Baselines)</title>
+  <rect width="860" height="480" fill="#ffffff"/>
+  <style>
+    .title { font: 700 15px Helvetica, Arial, sans-serif; fill: #111827; }
+    .sub { font: 400 11.5px Helvetica, Arial, sans-serif; fill: #4b5563; }
+    .axis { font: 400 11px Helvetica, Arial, sans-serif; fill: #374151; }
+    .axis-b { font: 600 11.5px Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .lbl { font: 600 10.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .note { font: 400 10px Helvetica, Arial, sans-serif; fill: #6b7280; }
+  </style>
+  <text x="28" y="32" class="title">Zymo 240 MAGs (46,800 KEGG Module Scores): Multi-Baseline FP–RMSE Pareto Frontier</text>
+  <text x="28" y="52" class="sub">MetaUQ FP-Budgeted Gate dominates Raw DRAM, CheckM2 Linear, MetaPOAP-style prior, and Eisenhofer (2023) on MAE with 5x–21x fewer FPs.</text>
+  <line x1="86.0" y1="88" x2="86.0" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="86.0" y="406" text-anchor="middle" class="axis">0%</text>
+  <line x1="212.8" y1="88" x2="212.8" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="212.8" y="406" text-anchor="middle" class="axis">5%</text>
+  <line x1="339.6" y1="88" x2="339.6" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="339.6" y="406" text-anchor="middle" class="axis">10%</text>
+  <line x1="466.4" y1="88" x2="466.4" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="466.4" y="406" text-anchor="middle" class="axis">15%</text>
+  <line x1="593.1" y1="88" x2="593.1" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="593.1" y="406" text-anchor="middle" class="axis">20%</text>
+  <line x1="719.9" y1="88" x2="719.9" y2="388" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="719.9" y="406" text-anchor="middle" class="axis">25%</text>
+  <line x1="86" y1="388.0" x2="796" y2="388.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="392.0" text-anchor="end" class="axis">0.14</text>
+  <line x1="86" y1="345.1" x2="796" y2="345.1" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="349.1" text-anchor="end" class="axis">0.15</text>
+  <line x1="86" y1="302.3" x2="796" y2="302.3" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="306.3" text-anchor="end" class="axis">0.16</text>
+  <line x1="86" y1="259.4" x2="796" y2="259.4" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="263.4" text-anchor="end" class="axis">0.17</text>
+  <line x1="86" y1="216.6" x2="796" y2="216.6" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="220.6" text-anchor="end" class="axis">0.18</text>
+  <line x1="86" y1="173.7" x2="796" y2="173.7" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="177.7" text-anchor="end" class="axis">0.19</text>
+  <line x1="86" y1="130.9" x2="796" y2="130.9" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="134.9" text-anchor="end" class="axis">0.20</text>
+  <line x1="86" y1="88.0" x2="796" y2="88.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="78" y="92.0" text-anchor="end" class="axis">0.21</text>
+  <line x1="86" y1="88" x2="86" y2="388" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="86" y1="388" x2="796" y2="388" stroke="#1f2937" stroke-width="1.2"/>
+  <text x="441.0" y="430" text-anchor="middle" class="axis-b">Absent-Module False-Positive Rate (%, lower is better)</text>
+  <text x="24" y="238.0" transform="rotate(-90 24 238.0)" text-anchor="middle" class="axis-b">Module Fullness RMSE (lower is better)</text>
+  <polyline fill="none" stroke="#2563eb" stroke-width="2.6" points="86.0,270.2 86.7,277.8 88.3,288.5 92.8,302.2 113.9,321.4 205.3,344.3 683.5,357.3"/>
+  <circle cx="86.0" cy="270.2" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="86.7" cy="277.8" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="88.3" cy="288.5" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="92.8" cy="302.2" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="113.9" cy="321.4" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="123.9" y="315.4" class="lbl" fill="#1d4ed8">MetaUQ τ=0.30 (FP 1.1%, MAE 0.0712)</text>
+  <circle cx="205.3" cy="344.3" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="215.3" y="338.3" class="lbl" fill="#1d4ed8">MetaUQ τ=0.20 (FP 4.7%, MAE 0.0715)</text>
+  <circle cx="683.5" cy="357.3" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <rect x="81.0" y="159.7" width="10" height="10" fill="#64748b" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="98.0" y="168.7" class="lbl" fill="#64748b">Raw DRAM (0% FP, MAE 0.0734)</text>
+  <rect x="81.0" y="221.5" width="10" height="10" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="98.0" y="230.5" class="lbl" fill="#0ea5e9">CheckM2 Linear (0% FP, MAE 0.0809)</text>
+  <rect x="678.5" y="352.3" width="10" height="10" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="448.5" y="347.3" class="lbl" fill="#dc2626">Eisenhofer 2023 (23.6% FP, MAE 0.0758)</text>
+  <text x="790.0" y="110" text-anchor="end" class="lbl" fill="#9333ea">MetaPOAP-style (1-c)^3: FP 100.0%, MAE 0.0853, RMSE 0.1744 (off-scale right)</text>
+  <text x="28" y="466" class="note">Source: results/external_zymo_module_fullness/pareto_frontier.tsv (zero-leakage GTDB phylum prior + FP budget gating).</text>
+</svg>

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metauq"
+version = "0.1.0"
+description = "Evidence-calibrated shotgun metagenomics: replicon-aware binning-cliff calibration, FP-budgeted pathway calibration, and Sylph-gated strain-decoy pruning."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "Elias (Yuxiang) Tao"}
+]
+dependencies = []
+
+[project.scripts]
+metauq = "src.metauq_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"src.metarecbias" = ["models/*.json"]

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440">
+  <title>Fig P3: Gate 0B Expanded-Reference Win & Strain-Decoy Vulnerability</title>
+  <rect width="920" height="440" fill="#ffffff"/>
+  <style>
+    .title { font: 700 16px Helvetica, Arial, sans-serif; fill: #111827; }
+    .subtitle { font: 400 11.5px Helvetica, Arial, sans-serif; fill: #4b5563; }
+    .panel { font: 700 14px Helvetica, Arial, sans-serif; fill: #111827; }
+    .axis { font: 400 11px Helvetica, Arial, sans-serif; fill: #374151; }
+    .axis-bold { font: 600 11.5px Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .val { font: 600 10.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .note { font: 400 10px Helvetica, Arial, sans-serif; fill: #6b7280; }
+  </style>
+  <text x="28" y="32" class="title">Gate 0B Audit: Expanded-Reference Competitive Mapping (Left) &amp; Strain-Decoy Leakage (Right)</text>
+  <text x="28" y="52" class="subtitle">Expanded-reference mapping cuts species L1 error by 73.5% over incomplete refs, but 12 absent strain decoys steal 7.2%–18.7% of mapped reads.</text>
+  <text x="78" y="86" class="panel">A. Mean Species Genome-Equivalent L1 Error (10 communities)</text>
+  <line x1="78" y1="342.0" x2="438" y2="342.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="70" y="346.0" text-anchor="end" class="axis">0.00</text>
+  <line x1="78" y1="282.0" x2="438" y2="282.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="70" y="286.0" text-anchor="end" class="axis">0.15</text>
+  <line x1="78" y1="222.0" x2="438" y2="222.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="70" y="226.0" text-anchor="end" class="axis">0.30</text>
+  <line x1="78" y1="162.0" x2="438" y2="162.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="70" y="166.0" text-anchor="end" class="axis">0.45</text>
+  <line x1="78" y1="102.0" x2="438" y2="102.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="70" y="106.0" text-anchor="end" class="axis">0.60</text>
+  <line x1="78" y1="102" x2="78" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="78" y1="342" x2="438" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <text x="24" y="222.0" transform="rotate(-90 24 222.0)" text-anchor="middle" class="axis-bold">Mean L1 Error (lower is better)</text>
+  <rect x="107.0" y="129.8" width="62" height="212.2" rx="3" fill="#ef4444"/>
+  <text x="138.0" y="122.8" text-anchor="middle" class="val">0.5305</text>
+  <text x="138.0" y="360" text-anchor="middle" class="axis-bold">MAGs Only</text>
+  <rect x="227.0" y="250.1" width="62" height="91.9" rx="3" fill="#f59e0b"/>
+  <text x="258.0" y="243.1" text-anchor="middle" class="val">0.2298</text>
+  <text x="258.0" y="360" text-anchor="middle" class="axis-bold">Incomplete Ref</text>
+  <rect x="347.0" y="317.6" width="62" height="24.4" rx="3" fill="#10b981"/>
+  <text x="378.0" y="310.6" text-anchor="middle" class="val">0.0609</text>
+  <text x="378.0" y="360" text-anchor="middle" class="axis-bold">Expanded Ref</text>
+  <text x="378.0" y="373" text-anchor="middle" class="axis-bold">(Ref + MAGs)</text>
+  <text x="526" y="86" class="panel">B. Reads Misassigned to 12 Absent Strain Decoys (%)</text>
+  <line x1="526" y1="342.0" x2="886" y2="342.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="518" y="346.0" text-anchor="end" class="axis">0%</text>
+  <line x1="526" y1="282.0" x2="886" y2="282.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="518" y="286.0" text-anchor="end" class="axis">5%</text>
+  <line x1="526" y1="222.0" x2="886" y2="222.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="518" y="226.0" text-anchor="end" class="axis">10%</text>
+  <line x1="526" y1="162.0" x2="886" y2="162.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="518" y="166.0" text-anchor="end" class="axis">15%</text>
+  <line x1="526" y1="102.0" x2="886" y2="102.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="518" y="106.0" text-anchor="end" class="axis">20%</text>
+  <line x1="526" y1="102" x2="526" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="526" y1="342" x2="886" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <text x="484" y="222.0" transform="rotate(-90 484 222.0)" text-anchor="middle" class="axis-bold">Decoy Read Share (%)</text>
+  <rect x="545.0" y="117.6" width="52" height="224.4" rx="3" fill="#7c3aed"/>
+  <text x="571.0" y="110.6" text-anchor="middle" class="val">18.70%</text>
+  <text x="571.0" y="360" text-anchor="middle" class="axis">COMM_01</text>
+  <text x="571.0" y="373" text-anchor="middle" class="axis">Low Stag</text>
+  <rect x="635.0" y="244.9" width="52" height="97.1" rx="3" fill="#7c3aed"/>
+  <text x="661.0" y="237.9" text-anchor="middle" class="val">8.09%</text>
+  <text x="661.0" y="360" text-anchor="middle" class="axis">COMM_02</text>
+  <text x="661.0" y="373" text-anchor="middle" class="axis">Med Stag</text>
+  <rect x="725.0" y="255.1" width="52" height="86.9" rx="3" fill="#7c3aed"/>
+  <text x="751.0" y="248.1" text-anchor="middle" class="val">7.24%</text>
+  <text x="751.0" y="360" text-anchor="middle" class="axis">COMM_03</text>
+  <text x="751.0" y="373" text-anchor="middle" class="axis">High Stag</text>
+  <rect x="815.0" y="232.3" width="52" height="109.7" rx="3" fill="#7c3aed"/>
+  <text x="841.0" y="225.3" text-anchor="middle" class="val">9.14%</text>
+  <text x="841.0" y="360" text-anchor="middle" class="axis">COMM_07</text>
+  <text x="841.0" y="373" text-anchor="middle" class="axis">Med Unif</text>
+  <text x="28" y="424" class="note">Sources: results/phase0_gate0b_baselines/paired_species_ge_metrics.tsv &amp; results/gate0b/strain_decoy/decoy_read_assignments.tsv.</text>
+</svg>

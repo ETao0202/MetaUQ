@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440">
+  <title>Fig P5: Sylph-Gated Strain-Decoy Pruning Impact (OSC Job 8839511)</title>
+  <rect width="920" height="440" fill="#ffffff"/>
+  <style>
+    .title { font: 700 15.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .sub { font: 400 11.5px Helvetica, Arial, sans-serif; fill: #4b5563; }
+    .panel { font: 700 13.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .axis { font: 400 11px Helvetica, Arial, sans-serif; fill: #374151; }
+    .axis-b { font: 600 11.5px Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .val { font: 600 10.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .note { font: 400 10px Helvetica, Arial, sans-serif; fill: #6b7280; }
+  </style>
+  <text x="28" y="32" class="title">Sylph-Gated Reference Pruning Eliminates Strain-Decoy Read Theft in Competitive Mapping</text>
+  <text x="28" y="52" class="sub">Verified CoverM competitive mapping (OSC Job 8839511): 100% decoy elimination in 3/4 communities, cutting L1 error to 0.000–0.022.</text>
+  <text x="74" y="86" class="panel">A. Reads Misassigned to Absent Strain Decoys (%)</text>
+  <line x1="74" y1="342.0" x2="439" y2="342.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="66" y="346.0" text-anchor="end" class="axis">0%</text>
+  <line x1="74" y1="282.0" x2="439" y2="282.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="66" y="286.0" text-anchor="end" class="axis">5%</text>
+  <line x1="74" y1="222.0" x2="439" y2="222.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="66" y="226.0" text-anchor="end" class="axis">10%</text>
+  <line x1="74" y1="162.0" x2="439" y2="162.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="66" y="166.0" text-anchor="end" class="axis">15%</text>
+  <line x1="74" y1="102.0" x2="439" y2="102.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="66" y="106.0" text-anchor="end" class="axis">20%</text>
+  <line x1="74" y1="102" x2="74" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="74" y1="342" x2="439" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <text x="22" y="222.0" transform="rotate(-90 22 222.0)" text-anchor="middle" class="axis-b">Decoy Read Share (%)</text>
+  <rect x="88.6" y="117.6" width="28" height="224.4" rx="2" fill="#dc2626"/>
+  <text x="102.6" y="112.6" text-anchor="middle" class="val">18.7%</text>
+  <rect x="122.6" y="340.5" width="28" height="1.5" rx="2" fill="#10b981"/>
+  <text x="136.6" y="335.5" text-anchor="middle" class="val">0.0%</text>
+  <text x="119.6" y="360" text-anchor="middle" class="axis">COMM_01</text>
+  <text x="119.6" y="373" text-anchor="middle" class="axis">Low Stag</text>
+  <rect x="179.9" y="244.9" width="28" height="97.1" rx="2" fill="#dc2626"/>
+  <text x="193.9" y="239.9" text-anchor="middle" class="val">8.1%</text>
+  <rect x="213.9" y="261.0" width="28" height="81.0" rx="2" fill="#10b981"/>
+  <text x="227.9" y="256.0" text-anchor="middle" class="val">6.8%</text>
+  <text x="210.9" y="360" text-anchor="middle" class="axis">COMM_02</text>
+  <text x="210.9" y="373" text-anchor="middle" class="axis">Med Stag</text>
+  <rect x="271.1" y="255.1" width="28" height="86.9" rx="2" fill="#dc2626"/>
+  <text x="285.1" y="250.1" text-anchor="middle" class="val">7.2%</text>
+  <rect x="305.1" y="340.5" width="28" height="1.5" rx="2" fill="#10b981"/>
+  <text x="319.1" y="335.5" text-anchor="middle" class="val">0.0%</text>
+  <text x="302.1" y="360" text-anchor="middle" class="axis">COMM_03</text>
+  <text x="302.1" y="373" text-anchor="middle" class="axis">High Stag</text>
+  <rect x="362.4" y="232.3" width="28" height="109.7" rx="2" fill="#dc2626"/>
+  <text x="376.4" y="227.3" text-anchor="middle" class="val">9.1%</text>
+  <rect x="396.4" y="340.5" width="28" height="1.5" rx="2" fill="#10b981"/>
+  <text x="410.4" y="335.5" text-anchor="middle" class="val">0.0%</text>
+  <text x="393.4" y="360" text-anchor="middle" class="axis">COMM_07</text>
+  <text x="393.4" y="373" text-anchor="middle" class="axis">Med Unif</text>
+  <text x="524" y="86" class="panel">B. Relative Abundance L1 Error vs. Oracle Present-Only</text>
+  <line x1="524" y1="342.0" x2="889" y2="342.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="516" y="346.0" text-anchor="end" class="axis">0.00</text>
+  <line x1="524" y1="282.0" x2="889" y2="282.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="516" y="286.0" text-anchor="end" class="axis">0.08</text>
+  <line x1="524" y1="222.0" x2="889" y2="222.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="516" y="226.0" text-anchor="end" class="axis">0.16</text>
+  <line x1="524" y1="162.0" x2="889" y2="162.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="516" y="166.0" text-anchor="end" class="axis">0.24</text>
+  <line x1="524" y1="102.0" x2="889" y2="102.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="516" y="106.0" text-anchor="end" class="axis">0.32</text>
+  <line x1="524" y1="102" x2="524" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="524" y1="342" x2="889" y2="342" stroke="#1f2937" stroke-width="1.2"/>
+  <text x="480" y="222.0" transform="rotate(-90 480 222.0)" text-anchor="middle" class="axis-b">L1 Error (lower is better)</text>
+  <rect x="538.6" y="120.8" width="28" height="221.2" rx="2" fill="#dc2626"/>
+  <text x="552.6" y="115.8" text-anchor="middle" class="val">0.295</text>
+  <rect x="572.6" y="325.2" width="28" height="16.8" rx="2" fill="#10b981"/>
+  <text x="586.6" y="320.2" text-anchor="middle" class="val">0.022</text>
+  <text x="569.6" y="360" text-anchor="middle" class="axis">COMM_01</text>
+  <text x="569.6" y="373" text-anchor="middle" class="axis">Low Stag</text>
+  <rect x="629.9" y="240.3" width="28" height="101.7" rx="2" fill="#dc2626"/>
+  <text x="643.9" y="235.3" text-anchor="middle" class="val">0.136</text>
+  <rect x="663.9" y="276.4" width="28" height="65.6" rx="2" fill="#10b981"/>
+  <text x="677.9" y="271.4" text-anchor="middle" class="val">0.088</text>
+  <text x="660.9" y="360" text-anchor="middle" class="axis">COMM_02</text>
+  <text x="660.9" y="373" text-anchor="middle" class="axis">Med Stag</text>
+  <rect x="721.1" y="218.7" width="28" height="123.3" rx="2" fill="#dc2626"/>
+  <text x="735.1" y="213.7" text-anchor="middle" class="val">0.164</text>
+  <rect x="755.1" y="340.5" width="28" height="1.5" rx="2" fill="#10b981"/>
+  <text x="769.1" y="335.5" text-anchor="middle" class="val">0.000</text>
+  <text x="752.1" y="360" text-anchor="middle" class="axis">COMM_03</text>
+  <text x="752.1" y="373" text-anchor="middle" class="axis">High Stag</text>
+  <rect x="812.4" y="216.7" width="28" height="125.3" rx="2" fill="#dc2626"/>
+  <text x="826.4" y="211.7" text-anchor="middle" class="val">0.167</text>
+  <rect x="846.4" y="340.5" width="28" height="1.5" rx="2" fill="#10b981"/>
+  <text x="860.4" y="335.5" text-anchor="middle" class="val">0.000</text>
+  <text x="843.4" y="360" text-anchor="middle" class="axis">COMM_07</text>
+  <text x="843.4" y="373" text-anchor="middle" class="axis">Med Unif</text>
+  <rect x="536" y="108" width="10" height="10" fill="#dc2626"/>
+  <text x="550" y="117" class="note">Unpruned Expanded Ref (+12 absent decoys)</text>
+  <rect x="536" y="124" width="10" height="10" fill="#10b981"/>
+  <text x="550" y="133" class="note">MetaUQ Sylph-Gated Pruned Ref</text>
+  <text x="28" y="424" class="note">Source: results/gate0b/strain_decoy_pruned/pruning_impact_summary.tsv (OSC Job 8839511, CoverM 0.8.0 + Sylph 1.0.0).</text>
+</svg>

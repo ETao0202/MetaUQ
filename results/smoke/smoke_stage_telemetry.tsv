@@ -1,0 +1,7 @@
+stage	tool	tool_version	exit_code	runtime_sec	peak_rss_kb	output_dir
+simulation	InSilicoSeq	iss version 2.0.1	0	86	148824	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/sim
+assembly	MEGAHIT	MEGAHIT v1.2.9	0	133	407808	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/megahit
+mapping	minimap2	2.31-r1302	0	10	825924	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/mapping
+binning_metabat2	MetaBAT2	MetaBAT: Metagenome Binning based on Abundance and Tetranucleotide frequency (version 2.12.1; Aug 31 2017 21:02:54)	0	1	27948	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/metabat2
+ground_truth_blast	BLAST+	blastn: 2.17.0+	0	5	559228	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/truth
+qc_checkm2	CheckM2	1.1.0	0	114	6073340	/fs/scratch/PCON0721/MetaUQ/work/COMM_00_SMOKE/checkm2

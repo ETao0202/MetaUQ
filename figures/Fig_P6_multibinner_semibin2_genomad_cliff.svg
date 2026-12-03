@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="460" viewBox="0 0 860 460">
+  <title>Fig P6: Cross-Binner Replicon Recovery (MetaBAT2 vs SemiBin2 + geNomad)</title>
+  <rect width="860" height="460" fill="#ffffff"/>
+  <style>
+    .title { font: 700 15px Helvetica, Arial, sans-serif; fill: #111827; }
+    .sub { font: 400 11.5px Helvetica, Arial, sans-serif; fill: #4b5563; }
+    .panel { font: 700 12.5px Helvetica, Arial, sans-serif; fill: #111827; }
+    .axis { font: 400 11px Helvetica, Arial, sans-serif; fill: #374151; }
+    .val { font: 700 11px Helvetica, Arial, sans-serif; fill: #111827; }
+    .note { font: 400 10px Helvetica, Arial, sans-serif; fill: #6b7280; }
+  </style>
+  <text x="28" y="32" class="title">Cross-Binner Generalization: MetaBAT2 vs SemiBin2 (v2.6.1) + geNomad (v1.13.0)</text>
+  <text x="28" y="52" class="sub">SemiBin2 lifts plasmid bp binning 2.2x–4.3x over MetaBAT2, yet ~25% of assembled plasmid bp still remains unbinned.</text>
+  <text x="76" y="89" class="panel">A. COMM_07 (Uniform Abundance)</text>
+  <line x1="76" y1="365.0" x2="406" y2="365.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="68" y="369.0" text-anchor="end" class="axis">0%</text>
+  <line x1="76" y1="300.0" x2="406" y2="300.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="68" y="304.0" text-anchor="end" class="axis">25%</text>
+  <line x1="76" y1="235.0" x2="406" y2="235.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="68" y="239.0" text-anchor="end" class="axis">50%</text>
+  <line x1="76" y1="170.0" x2="406" y2="170.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="68" y="174.0" text-anchor="end" class="axis">75%</text>
+  <line x1="76" y1="105.0" x2="406" y2="105.0" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="68" y="109.0" text-anchor="end" class="axis">100%</text>
+  <line x1="76" y1="105" x2="76" y2="365" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="76" y1="365" x2="406" y2="365" stroke="#1f2937" stroke-width="1.2"/>
+  <rect x="102" y="123.2" width="46" height="241.8" rx="3" fill="#3b82f6"/>
+  <text x="125" y="117.2" text-anchor="middle" class="val">93.0%</text>
+  <rect x="162" y="276.3" width="46" height="88.7" rx="3" fill="#ef4444"/>
+  <text x="185" y="270.3" text-anchor="middle" class="val">34.1%</text>
+  <rect x="260" y="114.5" width="46" height="250.5" rx="3" fill="#1d4ed8"/>
+  <text x="283" y="108.5" text-anchor="middle" class="val">96.3%</text>
+  <rect x="320" y="171.8" width="46" height="193.2" rx="3" fill="#f97316"/>
+  <text x="343" y="165.8" text-anchor="middle" class="val">74.3%</text>
+  <text x="155" y="385" text-anchor="middle" class="axis">MetaBAT2</text>
+  <text x="313" y="385" text-anchor="middle" class="axis">SemiBin2 v2.6.1</text>
+  <line x1="76" y1="176.7" x2="406" y2="176.7" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="402" y="171.7" text-anchor="end" class="axis" fill="#6d28d9">geNomad plasmid recall: 72.4%</text>
+  <text x="470" y="89" class="panel">B. COMM_09 (High-Plasmid Stress)</text>
+  <line x1="470" y1="365.0" x2="800" y2="365.0" stroke="#e5e7eb" stroke-width="1"/>
+  <line x1="470" y1="300.0" x2="800" y2="300.0" stroke="#e5e7eb" stroke-width="1"/>
+  <line x1="470" y1="235.0" x2="800" y2="235.0" stroke="#e5e7eb" stroke-width="1"/>
+  <line x1="470" y1="170.0" x2="800" y2="170.0" stroke="#e5e7eb" stroke-width="1"/>
+  <line x1="470" y1="105.0" x2="800" y2="105.0" stroke="#e5e7eb" stroke-width="1"/>
+  <line x1="470" y1="105" x2="470" y2="365" stroke="#1f2937" stroke-width="1.2"/>
+  <line x1="470" y1="365" x2="800" y2="365" stroke="#1f2937" stroke-width="1.2"/>
+  <rect x="496" y="156.2" width="46" height="208.8" rx="3" fill="#3b82f6"/>
+  <text x="519" y="150.2" text-anchor="middle" class="val">80.3%</text>
+  <rect x="556" y="319.6" width="46" height="45.4" rx="3" fill="#ef4444"/>
+  <text x="579" y="313.6" text-anchor="middle" class="val">17.4%</text>
+  <rect x="654" y="142.4" width="46" height="222.6" rx="3" fill="#1d4ed8"/>
+  <text x="677" y="136.4" text-anchor="middle" class="val">85.6%</text>
+  <rect x="714" y="168.1" width="46" height="196.9" rx="3" fill="#f97316"/>
+  <text x="737" y="162.1" text-anchor="middle" class="val">75.7%</text>
+  <text x="549" y="385" text-anchor="middle" class="axis">MetaBAT2</text>
+  <text x="707" y="385" text-anchor="middle" class="axis">SemiBin2 v2.6.1</text>
+  <line x1="470" y1="211.8" x2="800" y2="211.8" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="796" y="206.8" text-anchor="end" class="axis" fill="#6d28d9">geNomad plasmid recall: 58.9%</text>
+  <rect x="76" y="405" width="12" height="12" rx="2" fill="#3b82f6"/>
+  <text x="93" y="415" class="axis">MetaBAT2 Chromosome</text>
+  <rect x="250" y="405" width="12" height="12" rx="2" fill="#ef4444"/>
+  <text x="267" y="415" class="axis">MetaBAT2 Plasmid</text>
+  <rect x="405" y="405" width="12" height="12" rx="2" fill="#1d4ed8"/>
+  <text x="422" y="415" class="axis">SemiBin2 Chromosome</text>
+  <rect x="580" y="405" width="12" height="12" rx="2" fill="#f97316"/>
+  <text x="597" y="415" class="axis">SemiBin2 Plasmid</text>
+  <text x="28" y="446" class="note">Source: OSC Jobs 8840672 &amp; 8840673 (results/v1_multibinner_genomad/multibinner_replicon_cliff_summary.tsv; assembled contigs &gt;= 1 kb).</text>
+</svg>

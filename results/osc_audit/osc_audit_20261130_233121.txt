@@ -1,0 +1,123 @@
+=== METAUQ PHASE 0 OSC AUDIT ===
+Timestamp: 2026-11-30T23:31:21-05:00
+Host: ascend-login01.hpc.osc.edu
+User: tao0202
+ID: uid=51465(tao0202) gid=8862(PCON0721) groups=8862(PCON0721)
+
+=== SLURM ALLOCATIONS & PARTITIONS ===
+       pcon0721                       ascend-default 
+       pcon0721                     cardinal-default 
+       pcon0721                       pitzer-default 
+
+PARTITION           AVAIL  TIMELIMIT   NODES(A/I/O/T) NODELIST
+batch*              inact 7-00:00:00      291/4/0/295 a[0001-0024,0101-0347,0351-0374]
+condo-antitsa          up 7-00:00:00          0/1/0/1 a0348
+cpuonly             drain 4-00:00:00          0/0/0/0 
+debug               inact    1:00:00      291/4/0/295 a[0001-0024,0101-0347,0351-0374]
+debug-nextgen          up    1:00:00      269/2/0/271 a[0101-0347,0351-0374]
+debug-quad             up    1:00:00        22/2/0/24 a[0001-0024]
+gpu                 drain 7-00:00:00          0/0/0/0 
+longgpu                up 14-00:00:0      269/2/0/271 a[0101-0347,0351-0374]
+nextgen                up 7-00:00:00      269/2/0/271 a[0101-0347,0351-0374]
+preemptible         inact 1-00:00:00      291/4/0/295 a[0001-0024,0101-0347,0351-0374]
+preemptible-nextgen    up 1-00:00:00      269/2/0/271 a[0101-0347,0351-0374]
+preemptible-quad       up 1-00:00:00        22/2/0/24 a[0001-0024]
+quad                   up 7-00:00:00        22/2/0/24 a[0001-0024]
+systems                up   infinite      292/6/0/298 a[0001-0024,0101-0374]
+
+=== DISK QUOTA & STORAGE ===
+Filesystem              Size  Used Avail Use% Mounted on
+ess                      50T   48T  3.0T  95% /fs/ess
+scratch                 4.7P  3.8P  914T  81% /fs/scratch
+10.11.202.11:/PCON0721  3.4T  1.2T  2.2T  36% /users/PCON0721
+/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ/scripts/osc/00_osc_audit_and_init.sh: line 34: fs_quota: command not found
+
+=== EXISTING LAB PROJECTS (COLLISION CHECK) ===
+total 2888
+drwxrwx---+ 12 ke229   PCON0721   16384 Nov 30 23:30 .
+drwxrwx---+  7 ke229   PCON0721    4096 Jul 16 14:34 ..
+drwxrwx---+  9 tao0202 PCON0721   16384 Oct 24 00:00 balo_project
+drwxrwx---+  3 tao0202 PCON0721    4096 Jun 25 12:23 .cache
+drwxrwx---+  2 tao0202 PCON0721    4096 Jul 27 22:41 .claude
+lrwxrwxrwx   1 tao0202 PCON0721      88 Sep 28 09:59 Context_Switching_Strain_2026-09-27 -> /fs/ess/PCON0721/Ke_lab/Elias/Probiotic_Pathogen_Microbiome_Project/24_Context_Switching
+-rwxr-x---+  1 tao0202 PCON0721     163 Sep 21 21:47 ._Disease_Displacement_Geometry_2026-09-21
+drwxrwx---+  3 tao0202 PCON0721    4096 Nov 13 17:10 EightSpecies_Association_Network_2026-11-13
+-rw-r--r--+  1 tao0202 PCON0721 2900631 Oct 29 19:54 FiveSpecies_Disease_Source_Links.zip
+drwxrwx---+  3 tao0202 PCON0721    4096 Oct 20 20:20 GLV_steps9_16_original_DKI_20261019
+-rwxr-x---+  1 tao0202 PCON0721     163 Sep 15 21:23 ._HPC_Strict_PPI_Permutation_2026-09-15
+lrwxrwxrwx   1 tao0202 PCON0721      89 Sep 28 09:59 Manuscript_Disease_Correction_2026-09-27 -> /fs/ess/PCON0721/Ke_lab/Elias/Probiotic_Pathogen_Microbiome_Project/01_Figure1_Literature
+lrwxrwxrwx   1 tao0202 PCON0721      87 Sep 28 09:59 Manuscript_Results_Archive_2026-09-24 -> /fs/ess/PCON0721/Ke_lab/Elias/Probiotic_Pathogen_Microbiome_Project/90_Research_History
+drwxr-xr-x+ 14 tao0202 PCON0721    4096 Nov 30 23:31 MetaUQ
+drwxr-xr-x+ 17 tao0202 PCON0721    4096 Nov 29 12:54 MicrobialAgent
+drwxrwx---+ 26 tao0202 PCON0721    4096 Oct 19 23:08 Probiotic_Pathogen_Microbiome_Project
+drwxrwx---+  3 tao0202 PCON0721    4096 Jun  8 04:29 .pytest_cache
+drwxrwx---+ 15 tao0202 PCON0721    4096 Oct 28 09:36 urolithin_search
+lrwxrwxrwx   1 tao0202 PCON0721      80 Oct 19 23:27 urolithin_search.scratch_link_20261028 -> /fs/scratch/PCON0721/tao0202/urolithin_global_r232_20261013/ess_urolithin_search
+
+=== SHARED DATABASES CHECK ===
+/fs/ess/PCON0721/Ke_lab/Shudi/kraken2_database
+/fs/ess/PCON0721/Ke_lab/Shudi/kraken2_db_6134382.out
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/one_kraken.tsv
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/NC_16S_Species_GTDB_no_result.txt
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_metaphlan4_PE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_shotgun.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken2+Bracken_NC_PE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken2_NC_PE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/build_gtdb_ssu_taxonomy.py
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_16S.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_16s.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/download_gtdb_k2.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/Synco_16S_Genus_GTDB_no_result.txt
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/Synco_16S_Species_GTDB_no_result.txt
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken2_NC_SE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_16S_gtdb.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/Kraken2_Merge_Pipeline.py
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_shotgun_gtdb.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken2+Bracken_NC_SE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/build_gtdb_ssu_db.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_kraken_16S_species.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/run_metaphlan4_SE.sh
+/fs/ess/PCON0721/Ke_lab/Shudi/03_script/NC_16S_Genus_GTDB_no_result.txt
+/fs/ess/PCON0721/Ke_lab/Shudi/kraken2_db_6134382.err
+/fs/ess/PCON0721/Ke_lab/Elias/urolithin_search/GTDB_R232_reference_archive
+/fs/ess/PCON0721/Ke_lab/Elias/urolithin_search/gtdb_proxy_panel_v2
+/fs/ess/PCON0721/Ke_lab/Elias/urolithin_search/gtdb_mag_screen
+/fs/ess/PCON0721/Ke_lab/Elias/urolithin_search/02_GTDB_and_expansion
+
+=== SOFTWARE & CONDA/APPTAINER ENVIRONMENTS ===
+MISSING_IN_PATH: nextflow
+FOUND: apptainer -> /usr/bin/apptainer
+FOUND: singularity -> /usr/bin/singularity
+MISSING_IN_PATH: conda
+MISSING_IN_PATH: mamba
+MISSING_IN_PATH: micromamba
+MISSING_IN_PATH: datasets
+MISSING_IN_PATH: iss
+MISSING_IN_PATH: megahit
+MISSING_IN_PATH: spades.py
+MISSING_IN_PATH: metabat2
+MISSING_IN_PATH: SemiBin2
+MISSING_IN_PATH: COMEBin
+MISSING_IN_PATH: vamb
+MISSING_IN_PATH: binette
+MISSING_IN_PATH: DAS_Tool
+MISSING_IN_PATH: checkm2
+MISSING_IN_PATH: gunc
+MISSING_IN_PATH: barrnap
+MISSING_IN_PATH: tRNAscan-SE
+MISSING_IN_PATH: sylph
+MISSING_IN_PATH: metaphlan
+MISSING_IN_PATH: kraken2
+MISSING_IN_PATH: bracken
+MISSING_IN_PATH: coverm
+MISSING_IN_PATH: minimap2
+MISSING_IN_PATH: blastn
+MISSING_IN_PATH: skani
+MISSING_IN_PATH: prodigal
+MISSING_IN_PATH: pyrodigal
+MISSING_IN_PATH: genomad
+
+=== CONDA ENVS ===
+/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ/scripts/osc/00_osc_audit_and_init.sh: line 56: conda: command not found
+
+=== RELEVANT LMOD MODULES ===

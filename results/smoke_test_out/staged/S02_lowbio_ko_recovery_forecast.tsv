@@ -1,0 +1,3 @@
+assembly_accession	eff_cov	containment_frac	p_binned	cond_ko_recall	expected_ko_recall	risk_tier	assembly_grade
+GCF_ECOLI_TRUE	1.2000	0.2200	0.011105	0.000034	0.000000	assembly_blindspot	Skip-MAG
+GCF_KLEB_LOW	0.3000	0.0450	0.000813	0.000000	0.000000	assembly_blindspot	Skip-MAG

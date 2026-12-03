@@ -1,0 +1,8 @@
+community_id	stage	tool	tool_version	exit_code	runtime_sec	peak_rss_kb
+COMM_10_MED_PLASMID_LOW	simulation	InSilicoSeq	iss version 2.0.1	0	443	200436
+COMM_10_MED_PLASMID_LOW	assembly_megahit	MEGAHIT	MEGAHIT v1.2.9	0	481	1197600
+COMM_10_MED_PLASMID_LOW	mapping_contigs	minimap2	2.31-r1302	0	52	4697700
+COMM_10_MED_PLASMID_LOW	mapping_ref_truth	minimap2	2.31-r1302	0	35	4707448
+COMM_10_MED_PLASMID_LOW	binning_metabat2	MetaBAT2	MetaBAT: Metagenome Binning based on Abundance and Tetranucleotide frequency (version 2.12.1; Aug 31 2017 21:02:54)	0	5	60780
+COMM_10_MED_PLASMID_LOW	ground_truth_blast	BLAST+	blastn: 2.17.0+	0	4	1635444
+COMM_10_MED_PLASMID_LOW	qc_checkm2	CheckM2	1.1.0	0	129	6440972

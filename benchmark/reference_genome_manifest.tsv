@@ -1,0 +1,47 @@
+assembly_accession	species	organism_name	strain	tax_id	gram_or_domain	selection_tag	refseq_category	genome_length_bp	gc_percent	n_chromosomes	n_plasmids	n_component_sequences	release_date
+GCF_000008865.2	Escherichia coli	Escherichia coli O157:H7 str. Sakai	Sakai substr. RIMD 0509952	386585	Gram-	close_strain_cluster_plasmid_prophage	reference genome	5594605	50.5	1	2	3	2018-06-08
+GCF_000005845.2	Escherichia coli	Escherichia coli str. K-12 substr. MG1655	K-12 substr. MG1655	511145	Gram-	close_strain_cluster_plasmid_prophage	reference genome	4641652	51	1	0	1	2013-09-26
+GCF_000013265.1	Escherichia coli	Escherichia coli UTI89	UTI89	364106	Gram-	close_strain_cluster_plasmid_prophage	na	5179971	50.5	1	1	2	2006-04-05
+GCF_003697165.2	Escherichia coli	Escherichia coli DSM 30083 = JCM 1649 = ATCC 11775	ATCC 11775	866789	Gram-	close_strain_cluster_plasmid_prophage	na	5034834	50.5	1	1	2	2018-12-20
+GCF_000240185.1	Klebsiella pneumoniae	Klebsiella pneumoniae subsp. pneumoniae HS11286	HS11286	1125630	Gram-	close_strain_cluster_plasmid_amr	reference genome	5682322	57	1	6	7	2011-12-27
+GCF_022699345.1	Klebsiella pneumoniae	Klebsiella pneumoniae	Bio45	573	Gram-	close_strain_cluster_plasmid_amr	na	6075254	56	1	1	2	2022-03-27
+GCF_904859905.1	Citrobacter freundii	Citrobacter freundii	MSB1_1H	546	Gram-	enterobacterales_plasmid	reference genome	5171093	51.5	1	2	3	2020-11-01
+GCF_000025985.1	Bacteroides fragilis	Bacteroides fragilis NCTC 9343	NCTC 9343	272559	Gram-	close_strain_cluster_bacteroidota	reference genome	5241700	43	1	1	2	2005-03-03
+GCF_005706655.1	Bacteroides fragilis	Bacteroides fragilis	CCUG 4856	817	Gram-	close_strain_cluster_bacteroidota	na	5241693	43	1	1	2	2019-05-23
+GCF_014131755.1	Bacteroides thetaiotaomicron	Bacteroides thetaiotaomicron	DSM 2079	818	Gram-	bacteroidota_plasmid	reference genome	6304193	43	1	1	2	2020-08-10
+GCF_022453665.1	Bacteroides thetaiotaomicron	Bacteroides thetaiotaomicron	VPI 5482	818	Gram-	bacteroidota_plasmid	na	6313959	43	1	1	2	2022-03-03
+GCF_044361425.1	Bacteroides uniformis	Bacteroides uniformis	JCM5828	820	Gram-	bacteroidota	reference genome	4709701	46.5	1	0	1	2023-09-20
+GCF_000012825.1	Phocaeicola vulgatus	Phocaeicola vulgatus ATCC 8482	ATCC 8482	435590	Gram-	bacteroidota	reference genome	5163189	42	1	0	1	2007-06-27
+GCF_013009555.1	Phocaeicola dorei	Phocaeicola dorei	DSM 17855	357276	Gram-	bacteroidota_close_to_vulgatus	reference genome	5625488	42	1	0	1	2020-05-11
+GCF_018279895.1	Parabacteroides distasonis	Parabacteroides distasonis	APCS2/PD	823	Gram-	bacteroidota	reference genome	5348976	45.5	1	1	2	2021-05-05
+GCF_000265365.1	Alistipes finegoldii	Alistipes finegoldii DSM 17242	DSM 17242	679935	Gram-	bacteroidota	na	3734239	56.5	1	0	1	2012-06-08
+GCF_020735445.1	Segatella copri	Segatella copri DSM 18205	FDAARGOS_1573	537011	Gram-	bacteroidota_prevotella	reference genome	3551614	45	1	2	3	2021-11-03
+GCF_061196455.1	Enterococcus faecalis	Enterococcus faecalis	MS8005	1351	Gram+	close_strain_cluster_plasmid_grampos	na	3221795	37	1	1	2	2026-09-14
+GCF_050507075.1	Enterococcus faecalis	Enterococcus faecalis	C1469	1351	Gram+	close_strain_cluster_plasmid_grampos	na	3219868	37.5	1	1	2	2025-05-21
+GCF_009734005.1	Enterococcus faecium	Enterococcus faecium	SRR24	1352	Gram+	close_strain_cluster_plasmid_grampos	reference genome	2919198	38	1	1	2	2020-02-05
+GCF_029023785.1	Enterococcus faecium	Enterococcus faecium	DSM 20477	1352	Gram+	close_strain_cluster_plasmid_grampos	na	2672229	38	1	1	2	2023-03-08
+GCF_018885085.1	Clostridioides difficile	Clostridioides difficile	S-0253	1496	Gram+	close_strain_cluster_prophage_lowgc	reference genome	4095894	28.5	1	1	2	2021-06-15
+GCF_001077535.1	Clostridioides difficile	Clostridioides difficile ATCC 9689 = DSM 1296	DSM 1296T	1121308	Gram+	close_strain_cluster_prophage_lowgc	na	4154879	29	1	1	2	2015-07-08
+GCF_014131795.1	Clostridium butyricum	Clostridium butyricum	DSM 10702	1492	Gram+	clostridia_lowgc	reference genome	4705596	28.5	2	2	4	2020-08-10
+GCF_016027375.1	Clostridium perfringens	Clostridium perfringens	FDAARGOS_903	1502	Gram+	clostridia_plasmid_lowgc	reference genome	3355233	28.5	1	1	2	2020-12-14
+GCF_058248305.1	Faecalibacterium prausnitzii	Faecalibacterium prausnitzii	ATCC 27768	853	Gram+	clostridia_gut_core	na	3070145	56.5	1	0	1	2026-06-22
+GCF_049532955.1	Faecalibacterium prausnitzii	Faecalibacterium prausnitzii	1	853	Gram+	clostridia_gut_core	na	3141344	57	1	0	1	2025-04-12
+GCF_022453685.1	Agathobacter rectalis	Agathobacter rectalis	VPI 0990	39491	Gram+	lachnospiraceae_gut_core	reference genome	3451485	41.5	1	0	1	2022-03-03
+GCF_900537995.1	Roseburia intestinalis	Roseburia intestinalis L1-82	L1-82	536231	Gram+	lachnospiraceae_gut_core	reference genome	4493348	42.5	1	0	1	2019-02-27
+GCF_010669205.1	Blautia producta	Blautia producta ATCC 27340 = DSM 2950	JCM 1471	1121114	Gram+	lachnospiraceae	reference genome	6197116	45.5	1	0	1	2020-02-17
+GCF_009831375.1	Mediterraneibacter gnavus	Mediterraneibacter gnavus ATCC 29149	ATCC 29149	411470	Gram+	lachnospiraceae	reference genome	3549191	43	1	0	1	2020-01-06
+GCF_900636965.1	Lacticaseibacillus rhamnosus	Lacticaseibacillus rhamnosus	NCTC13764	47715	Gram+	lactobacillaceae	reference genome	2988387	47	1	0	1	2018-12-20
+GCF_000439275.1	Limosilactobacillus reuteri	Limosilactobacillus reuteri TD1	TD1	1358027	Gram+	lactobacillaceae_plasmid	reference genome	2145445	39	1	0	1	2013-07-23
+GCF_000253315.1	Streptococcus salivarius	Streptococcus salivarius JIM8777	JIM8777	347253	Gram+	oral_gut_streptococcus	reference genome	2210574	40	1	0	1	2011-06-27
+GCF_000196555.1	Bifidobacterium longum	Bifidobacterium longum subsp. longum JCM 1217	JCM 1217	565042	Gram+	close_strain_cluster_highgc	reference genome	2385164	60.5	1	0	1	2011-01-28
+GCF_057457665.1	Bifidobacterium longum	Bifidobacterium longum	HME10	216816	Gram+	close_strain_cluster_highgc	na	2526983	60	1	1	2	2026-05-13
+GCF_036419235.1	Bifidobacterium longum	Bifidobacterium longum	DFI.7.60	216816	Gram+	close_strain_cluster_highgc	na	2647599	60	1	1	2	2024-02-06
+GCF_000010425.1	Bifidobacterium adolescentis	Bifidobacterium adolescentis ATCC 15703	ATCC 15703	367928	Gram+	actinomycetota_highgc	reference genome	2089645	59	1	0	1	2006-12-05
+GCF_001025175.1	Bifidobacterium breve	Bifidobacterium breve DSM 20213 = JCM 1192	JCM 1192	518634	Gram+	actinomycetota_highgc	reference genome	2269415	59	1	0	1	2015-03-24
+GCF_021378605.1	Eggerthella lenta	Eggerthella lenta	APC055-529-1D	84112	Gram+	actinomycetota_highgc	reference genome	3467966	64	1	1	2	2022-01-06
+GCF_009731575.1	Akkermansia muciniphila	Akkermansia muciniphila	JCM 30893	239935	Gram-	verrucomicrobiota_close_strain	reference genome	2878459	55.5	1	1	2	2019-11-28
+GCF_008000975.1	Akkermansia muciniphila	Akkermansia muciniphila	DSM 22959	239935	Gram-	verrucomicrobiota_close_strain	na	2664043	56	1	0	1	2019-08-18
+GCF_019552005.1	Fusobacterium nucleatum	Fusobacterium nucleatum	THCT14A3	851	Gram-	fusobacteriota_very_lowgc	reference genome	2052554	27	1	0	1	2021-08-11
+GCF_037896705.1	Fusobacterium nucleatum	Fusobacterium nucleatum	SB035	851	Gram-	fusobacteriota_very_lowgc	na	2274778	27	1	1	2	2024-03-29
+GCF_017815575.1	Desulfovibrio desulfuricans	Desulfovibrio desulfuricans	L4	876	Gram-	desulfobacterota_highgc	reference genome	3554892	57	1	1	2	2021-04-07
+GCF_000016525.1	Methanobrevibacter smithii	Methanobrevibacter smithii ATCC 35061	ATCC 35061; PS; DSMZ 861	420247	Archaea	gut_archaeon_lowgc	reference genome	1853160	31	1	0	1	2007-06-04

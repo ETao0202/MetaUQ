@@ -1,0 +1,19 @@
+assembly_accession	species	pilot_species_alias	assembly_status	strain_id	genome_length_bp
+GCF_000011065.1	Bacteroides thetaiotaomicron		complete	VPI-5482	6293399
+GCF_000012845.1	Parabacteroides distasonis		complete	ATCC 8503	4811379
+GCF_000020605.1	Agathobacter rectalis	Eubacterium rectale	complete	ATCC 33656	3449685
+GCF_000154305.1	Anaerostipes caccae		scaffold	DSM 14662	3606936
+GCF_000157935.1	Segatella copri	Prevotella copri	scaffold	DSM 18205	3512473
+GCF_000169035.1	Collinsella aerofaciens		contig	ATCC 25986	2439869
+GCF_000173795.1	Catenibacterium mitsuokai		contig	DSM 15897	2671313
+GCF_000196555.1	Bifidobacterium longum		complete	JCM 1217	2385164
+GCF_000239295.1	Flavonifractor plautii		scaffold	ATCC 29863	3820124
+GCF_000245775.1	Megamonas funiformis		scaffold	YIT 11815	2562512
+GCF_000373885.1	Blautia producta		scaffold	ATCC 27340	6085687
+GCF_001078375.1	Veillonella tobetsuensis		scaffold	ATCC BAA-2400	2161277
+GCF_001406815.1	Roseburia faecis		contig	M72	3334694
+GCF_002234575.2	Clostridium bolteae	Enterocloster bolteae	complete	ATCC BAA-613	6614036
+GCF_002734145.1	Faecalibacterium duncaniae	Faecalibacterium prausnitzii	complete	A2-165	3110044
+GCF_003010495.1	Megasphaera elsdenii		complete	ATCC 25940	2478942
+GCF_006739205.1	Streptococcus mutans		complete	NBRC 13955	2018796
+GCF_008121495.1	Mediterraneibacter gnavus	Ruminococcus gnavus	complete	JCM 6515	3552639

@@ -1,0 +1,74 @@
+[M::mm_idx_gen::1.137*1.05] collected minimizers
+[M::mm_idx_gen::1.244*1.94] sorted minimizers
+[M::main::1.248*1.94] loaded/built the index for 19743 target sequence(s)
+[M::mm_mapopt_update::1.248*1.94] mid_occ = 1000
+[M::mm_idx_stat] kmer size: 21; skip: 11; is_hpc: 0; #seq: 19743
+[M::mm_idx_stat::1.348*1.87] distinct minimizers: 8552042 (96.53% are singletons); average occurrences: 1.047; average spacing: 6.053; total length: 54216882
+[M::worker_pipeline::3.240*5.11] mapped 396826 sequences
+[M::worker_pipeline::4.171*6.57] mapped 396826 sequences
+[M::worker_pipeline::4.663*6.14] mapped 396826 sequences
+[M::worker_pipeline::5.485*7.02] mapped 396826 sequences
+[M::worker_pipeline::6.104*7.24] mapped 396826 sequences
+[M::worker_pipeline::6.780*7.21] mapped 396826 sequences
+[M::worker_pipeline::7.410*7.44] mapped 396826 sequences
+[M::worker_pipeline::8.111*7.52] mapped 396826 sequences
+[M::worker_pipeline::8.823*7.52] mapped 396826 sequences
+[M::worker_pipeline::9.527*7.49] mapped 396826 sequences
+[M::worker_pipeline::10.256*7.52] mapped 396826 sequences
+[M::worker_pipeline::11.102*7.43] mapped 396826 sequences
+[M::worker_pipeline::11.567*7.21] mapped 396826 sequences
+[M::worker_pipeline::12.384*6.92] mapped 396826 sequences
+[M::worker_pipeline::14.908*6.62] mapped 396826 sequences
+[M::worker_pipeline::15.534*6.62] mapped 396826 sequences
+[M::worker_pipeline::16.436*6.65] mapped 396826 sequences
+[M::worker_pipeline::17.279*6.63] mapped 396826 sequences
+[M::worker_pipeline::18.005*6.66] mapped 396826 sequences
+[M::worker_pipeline::18.617*6.72] mapped 396826 sequences
+[M::worker_pipeline::19.324*6.77] mapped 396826 sequences
+[M::worker_pipeline::19.944*6.86] mapped 396826 sequences
+[M::worker_pipeline::20.619*6.90] mapped 396826 sequences
+[M::worker_pipeline::21.332*6.94] mapped 396826 sequences
+[M::worker_pipeline::22.054*6.97] mapped 396826 sequences
+[M::worker_pipeline::22.689*7.01] mapped 396826 sequences
+[M::worker_pipeline::23.344*7.03] mapped 396826 sequences
+[M::worker_pipeline::24.134*7.04] mapped 396826 sequences
+[M::worker_pipeline::24.644*6.96] mapped 396826 sequences
+[M::worker_pipeline::25.119*6.85] mapped 396826 sequences
+[M::worker_pipeline::25.256*6.81] mapped 95220 sequences
+[M::main] Version: 2.31-r1302
+[M::main] CMD: minimap2 -ax sr -t 17 /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/megahit/final.contigs.fa /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R1.fastq /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R2.fastq
+[M::main] Real time: 25.292 sec; CPU: 172.134 sec; Peak RSS: 1.240 GB
+[bam_sort_core] merging from 0 files and 17 in-memory blocks...
+Output depth matrix to /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/depth.txt
+Output matrix to /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/depth.txt
+Opening 1 bams
+Consolidating headers
+Processing bam files
+Thread 0 finished: contigs.sorted.bam with 12002209 reads and 11755393 readsWellMapped
+Creating depth matrix file: /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/depth.txt
+Closing most bam files
+Closing last bam file
+Finished
+	Command being timed: "bash -o pipefail -c minimap2 -ax sr -t 17 /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/megahit/final.contigs.fa /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R1.fastq /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/sim/COMM_10_MED_PLASMID_LOW_R2.fastq | samtools sort -@ 17 -o /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/contigs.sorted.bam && samtools index /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/contigs.sorted.bam && jgi_summarize_bam_contig_depths --outputDepth /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/depth.txt /fs/scratch/PCON0721/MetaUQ/work/COMM_10_MED_PLASMID_LOW/mapping/contigs.sorted.bam"
+	User time (seconds): 264.93
+	System time (seconds): 13.83
+	Percent of CPU this job got: 532%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:52.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4697700
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1174688
+	Voluntary context switches: 1263337
+	Involuntary context switches: 420497
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

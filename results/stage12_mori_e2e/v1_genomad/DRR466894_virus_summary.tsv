@@ -1,0 +1,124 @@
+seq_name	length	topology	coordinates	n_genes	genetic_code	virus_score	fdr	n_hallmarks	marker_enrichment	taxonomy
+k141_3247	11483	No terminal repeats	NA	17	11	0.9995	0.0005	5	22.2092	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1978	19981	No terminal repeats	NA	25	11	0.9995	0.0005	5	33.8842	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3238|provirus_21940_57694	35755	Provirus	21940-57694	52	11	0.9995	0.0005	11	67.2847	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2205|provirus_3_37228	37226	Provirus	3-37228	59	11	0.9995	0.0005	10	68.9529	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2082|provirus_54316_98539	44224	Provirus	54316-98539	64	11	0.9995	0.0005	19	69.5696	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2934|provirus_141500_192621	51122	Provirus	141500-192621	67	11	0.9994	0.0005	17	77.9577	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1754|provirus_106000_149195	43196	Provirus	106000-149195	58	11	0.9994	0.0005	10	65.4701	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_700|provirus_27012_62697	35686	Provirus	27012-62697	53	11	0.9994	0.0005	13	68.0409	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2525|provirus_87339_129774	42436	Provirus	87339-129774	62	11	0.9994	0.0005	15	78.2025	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2762|provirus_11108_77845	66738	Provirus	11108-77845	103	11	0.9994	0.0005	20	102.6150	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1476	36859	No terminal repeats	NA	48	11	0.9994	0.0005	8	53.0599	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2008	22843	No terminal repeats	NA	23	11	0.9994	0.0006	0	24.9529	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_98	39574	No terminal repeats	NA	61	11	0.9994	0.0006	14	64.6812	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1974	19709	No terminal repeats	NA	25	11	0.9994	0.0006	10	36.0214	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1976|provirus_50154_120289	70136	Provirus	50154-120289	108	11	0.9993	0.0006	18	104.7177	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1112|provirus_265_42713	42449	Provirus	265-42713	67	11	0.9993	0.0006	10	64.1812	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2053|provirus_476_28733	28258	Provirus	476-28733	41	11	0.9993	0.0006	12	47.6635	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3177	14713	No terminal repeats	NA	32	11	0.9993	0.0006	1	29.8557	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_264|provirus_7153_38624	31472	Provirus	7153-38624	46	11	0.9993	0.0006	10	42.0969	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3107|provirus_37054_61253	24200	Provirus	37054-61253	18	11	0.9993	0.0006	3	13.2220	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2626|provirus_19516_61247	41732	Provirus	19516-61247	59	11	0.9993	0.0006	16	56.0831	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2766|provirus_176827_210074	33248	Provirus	176827-210074	48	11	0.9993	0.0006	11	57.6537	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_700|provirus_127389_149779	22391	Provirus	127389-149779	40	11	0.9993	0.0006	6	34.6767	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_297|provirus_2_40343	40342	Provirus	2-40343	58	11	0.9993	0.0006	13	55.2554	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1758	48361	No terminal repeats	NA	69	11	0.9993	0.0006	8	62.7139	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2944	9476	No terminal repeats	NA	18	11	0.9992	0.0006	1	10.1788	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_523|provirus_43938_73923	29986	Provirus	43938-73923	49	11	0.9992	0.0006	10	40.0894	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2729|provirus_85970_114218	28249	Provirus	85970-114218	38	11	0.9992	0.0006	9	35.2005	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_236|provirus_38_96412	96375	Provirus	38-96412	121	11	0.9991	0.0007	24	130.3852	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3137|provirus_670296_723438	53143	Provirus	670296-723438	84	11	0.9991	0.0007	11	84.6732	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1485|provirus_31402_74148	42747	Provirus	31402-74148	65	11	0.9991	0.0007	18	64.0878	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1486	8183	No terminal repeats	NA	13	11	0.9991	0.0007	2	10.0089	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1393	4475	No terminal repeats	NA	8	11	0.9991	0.0007	1	7.4294	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2272|provirus_195151_203605	8455	Provirus	195151-203605	14	11	0.9991	0.0007	2	6.0527	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2967|provirus_102326_135756	33431	Provirus	102326-135756	46	11	0.9990	0.0007	9	39.4627	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1001|provirus_143565_153531	9967	Provirus	143565-153531	10	11	0.9990	0.0007	2	14.9468	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1949|provirus_11672_16123	4452	Provirus	11672-16123	9	11	0.9990	0.0007	1	10.8568	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1162|provirus_2_26109	26108	Provirus	2-26109	52	11	0.9990	0.0007	0	10.8057	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2001	25938	No terminal repeats	NA	24	11	0.9990	0.0007	2	16.0501	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1886|provirus_2_33929	33928	Provirus	2-33929	60	11	0.9989	0.0007	8	56.2513	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_532|provirus_35038_73665	38628	Provirus	35038-73665	59	11	0.9989	0.0008	6	52.3908	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1206	9530	No terminal repeats	NA	14	11	0.9988	0.0008	8	16.8749	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1127	2577	No terminal repeats	NA	6	11	0.9987	0.0008	0	8.2895	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1385|provirus_15590_54058	38469	Provirus	15590-54058	46	11	0.9986	0.0008	11	35.0093	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_480|provirus_85307_141832	56526	Provirus	85307-141832	65	11	0.9986	0.0008	6	63.8282	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_309|provirus_10268_48609	38342	Provirus	10268-48609	48	11	0.9985	0.0008	12	44.1009	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_562	6259	No terminal repeats	NA	8	11	0.9982	0.0008	0	4.5050	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1671	49441	No terminal repeats	NA	70	11	0.9981	0.0009	12	64.3847	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1334	14798	No terminal repeats	NA	18	11	0.9980	0.0009	0	7.9725	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_669	54752	No terminal repeats	NA	59	11	0.9979	0.0009	2	31.2746	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_914	3985	No terminal repeats	NA	3	11	0.9979	0.0009	1	2.9123	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3009|provirus_4017_19792	15776	Provirus	4017-19792	16	11	0.9977	0.0010	0	13.7444	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1653|provirus_126_64302	64177	Provirus	126-64302	80	11	0.9975	0.0010	9	36.6014	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_987|provirus_250_29943	29694	Provirus	250-29943	37	11	0.9974	0.0010	0	28.0619	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2343	11146	No terminal repeats	NA	16	11	0.9973	0.0010	2	5.2592	Viruses;Monodnaviria;Loebvirae;Hofneiviricota;Faserviricetes;Tubulavirales;Inoviridae
+k141_40	6336	No terminal repeats	NA	13	11	0.9972	0.0011	0	4.4787	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_634	2442	No terminal repeats	NA	8	11	0.9967	0.0011	1	7.2683	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2481	10618	No terminal repeats	NA	10	11	0.9964	0.0012	2	3.1521	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1366|provirus_692125_717125	25001	Provirus	692125-717125	33	11	0.9964	0.0012	8	27.8197	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1474	14905	No terminal repeats	NA	22	11	0.9946	0.0013	0	9.6588	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1055	18708	No terminal repeats	NA	30	11	0.9919	0.0014	1	10.9347	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1106	4259	No terminal repeats	NA	3	11	0.9915	0.0015	0	3.4366	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1335|provirus_1_16267	16267	Provirus	1-16267	18	11	0.9905	0.0016	3	12.5199	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2766|provirus_265667_276808	11142	Provirus	265667-276808	22	11	0.9904	0.0017	1	9.5824	Viruses;Monodnaviria;Loebvirae;Hofneiviricota;Faserviricetes;Tubulavirales;Inoviridae
+k141_2325|provirus_33521_53918	20398	Provirus	33521-53918	24	11	0.9856	0.0019	8	22.5184	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2287	7953	No terminal repeats	NA	8	11	0.9852	0.0021	0	0.8297	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_698|provirus_22632_43525	20894	Provirus	22632-43525	22	11	0.9829	0.0024	0	12.1307	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2002	4385	No terminal repeats	NA	9	11	0.9824	0.0026	0	2.5866	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_504	2996	ITR	NA	6	11	0.9796	0.0028	0	3.2724	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_20	1351	No terminal repeats	NA	1	11	0.9786	0.0031	1	1.2306	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_592	3514	No terminal repeats	NA	7	11	0.9767	0.0034	1	5.1918	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2264	635	No terminal repeats	NA	1	11	0.9738	0.0037	1	1.2306	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_746	4423	No terminal repeats	NA	6	11	0.9708	0.0041	1	1.3040	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1142	2808	No terminal repeats	NA	2	11	0.9705	0.0044	0	1.6232	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1655	2875	No terminal repeats	NA	8	11	0.9672	0.0048	0	5.8918	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2071	6836	No terminal repeats	NA	15	11	0.9653	0.0052	0	1.0361	Unclassified
+k141_1675|provirus_3_55218	55216	Provirus	3-55218	57	11	0.9618	0.0056	0	6.5323	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_622	22852	No terminal repeats	NA	12	11	0.9594	0.0061	0	1.9360	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2465	42995	No terminal repeats	NA	43	11	0.9584	0.0065	1	5.7335	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2507	11566	No terminal repeats	NA	14	11	0.9578	0.0070	0	3.0116	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_610|provirus_18782_53239	34458	Provirus	18782-53239	50	11	0.9565	0.0074	4	12.0094	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1586	1125	No terminal repeats	NA	1	11	0.9491	0.0079	1	1.2306	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2050	4625	No terminal repeats	NA	6	11	0.9489	0.0085	0	2.7906	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_324	8337	No terminal repeats	NA	9	11	0.9468	0.0090	0	4.2795	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2738	4113	No terminal repeats	NA	8	11	0.9451	0.0095	0	3.3162	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_409	2997	No terminal repeats	NA	4	11	0.9436	0.0101	0	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3037	3178	No terminal repeats	NA	2	11	0.9381	0.0107	0	0.7815	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2209|provirus_375_42966	42592	Provirus	375-42966	47	11	0.9358	0.0113	1	6.6511	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_847	11024	No terminal repeats	NA	13	11	0.9229	0.0120	0	3.9984	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3255	16781	No terminal repeats	NA	22	11	0.9188	0.0128	2	5.5831	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3036	3010	No terminal repeats	NA	2	11	0.9031	0.0137	0	0.7815	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_944	75582	No terminal repeats	NA	78	11	0.8957	0.0147	0	3.7829	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_63	10574	No terminal repeats	NA	9	11	0.8942	0.0157	0	2.7786	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_228	6572	No terminal repeats	NA	2	11	0.8912	0.0167	0	0.0000	Unclassified
+k141_2240	2518	No terminal repeats	NA	1	11	0.8783	0.0178	0	0.0000	Unclassified
+k141_488	2524	DTR	NA	1	11	0.8777	0.0189	0	0.0000	Unclassified
+k141_1225	7669	No terminal repeats	NA	8	11	0.8772	0.0199	0	0.0000	Unclassified
+k141_3088	18423	No terminal repeats	NA	16	11	0.8763	0.0210	0	1.1662	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_629	29468	No terminal repeats	NA	34	11	0.8716	0.0221	0	1.4937	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3158	1693	No terminal repeats	NA	3	11	0.8648	0.0232	1	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_28	1393	No terminal repeats	NA	1	11	0.8601	0.0244	1	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1704	9472	No terminal repeats	NA	13	11	0.8595	0.0255	0	3.2112	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1587	1777	No terminal repeats	NA	3	11	0.8583	0.0266	1	1.2306	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2916	8437	No terminal repeats	NA	14	11	0.8577	0.0277	0	0.5634	Unclassified
+k141_1141	25315	No terminal repeats	NA	22	11	0.8490	0.0289	0	3.4077	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1019	323	No terminal repeats	NA	1	11	0.8418	0.0301	1	0.9355	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_3059	5775	No terminal repeats	NA	7	11	0.8288	0.0314	0	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2918	11664	No terminal repeats	NA	11	11	0.8215	0.0328	0	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2077	15308	No terminal repeats	NA	4	11	0.8095	0.0343	0	0.0000	Unclassified
+k141_2946	4627	No terminal repeats	NA	2	11	0.8086	0.0357	0	1.7183	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_151	10548	No terminal repeats	NA	12	11	0.8006	0.0372	0	0.7458	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1190	3066	No terminal repeats	NA	3	11	0.7983	0.0386	0	0.0000	Unclassified
+k141_2237	3500	No terminal repeats	NA	6	11	0.7981	0.0401	1	1.4291	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2391	4068	No terminal repeats	NA	6	11	0.7943	0.0415	1	1.1603	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_176	3897	No terminal repeats	NA	7	11	0.7866	0.0430	0	3.3162	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_362	3001	DTR	NA	1	11	0.7807	0.0445	0	0.0000	Unclassified
+k141_1134	6527	No terminal repeats	NA	6	11	0.7715	0.0461	0	0.0000	Unclassified
+k141_1038	7407	No terminal repeats	NA	2	11	0.7709	0.0477	0	0.0000	Unclassified
+k141_642	4052	No terminal repeats	NA	2	11	0.7694	0.0492	0	0.0000	Unclassified
+k141_1694	5897	No terminal repeats	NA	9	11	0.7496	0.0509	0	1.7042	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_1391	5319	No terminal repeats	NA	4	11	0.7260	0.0527	0	1.2667	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
+k141_2801	6865	No terminal repeats	NA	2	11	0.7087	0.0547	0	0.0000	Unclassified
+k141_3153	496	No terminal repeats	NA	2	11	0.7061	0.0566	1	0.9355	Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;

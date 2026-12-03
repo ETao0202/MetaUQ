@@ -1,0 +1,36 @@
+[12/01/2026 09:59:43 AM] INFO: Running CheckM2 version 1.1.0
+[12/01/2026 09:59:43 AM] INFO: Custom database path provided for predict run. Checking database at /fs/scratch/PCON0721/MetaUQ/db/checkm2/CheckM2_database/uniref100.KO.1.dmnd...
+[12/01/2026 09:59:46 AM] INFO: Running quality prediction workflow with 17 threads.
+/fs/scratch/PCON0721/MetaUQ/micromamba/envs/metauq_checkm2/lib/python3.12/site-packages/checkm2/../sklearn/base.py:525: InconsistentVersionWarning: Trying to unpickle estimator MinMaxScaler from version 1.6.1 when using version 1.9.1. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+[12/01/2026 09:59:46 AM] INFO: Calling genes in 12 bins with 17 threads:
+[12/01/2026 10:00:25 AM] INFO: Calculating metadata for 12 bins with 17 threads:
+[12/01/2026 10:00:26 AM] INFO: Annotating input genomes with DIAMOND using 17 threads
+[12/01/2026 10:01:05 AM] INFO: Processing DIAMOND output
+[12/01/2026 10:01:05 AM] INFO: Predicting completeness and contamination using ML models.
+[12/01/2026 10:01:10 AM] INFO: Parsing all results and constructing final output table.
+[12/01/2026 10:01:10 AM] INFO: CheckM2 finished successfully.
+	Command being timed: "/fs/scratch/PCON0721/MetaUQ/micromamba/bin/micromamba run -n metauq_checkm2 checkm2 predict --threads 17 --input /fs/scratch/PCON0721/MetaUQ/work/COMM_01_LOW_SINGLE_STAG/metabat2 --extension fa --database_path /fs/scratch/PCON0721/MetaUQ/db/checkm2/CheckM2_database/uniref100.KO.1.dmnd --output-directory /fs/scratch/PCON0721/MetaUQ/work/COMM_01_LOW_SINGLE_STAG/qc/checkm2 --force"
+	User time (seconds): 563.62
+	System time (seconds): 14.48
+	Percent of CPU this job got: 527%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:49.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10076300
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 1119415
+	Voluntary context switches: 334114
+	Involuntary context switches: 17456
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 828128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,10 @@
+{
+  "stage": "semibin2_binning",
+  "path": "DRR466894_contig2bin.tsv",
+  "kind": "tsv",
+  "passed": true,
+  "size_bytes": 30752,
+  "record_count": 1125,
+  "sha256": "dfa1a0bb018f03fd4e15602a464befb61d694a9366d689a0e0687ff132c5e7d4",
+  "reason": "ok"
+}

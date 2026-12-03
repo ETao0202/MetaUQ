@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""MetaUQ V1 Lightweight Plug-and-Play CLI.
+
+Zero-dependency pre-mapping and post-processing calibration layer designed to
+attach directly onto nf-core/mag, MetaFlowX, Aviary, or standalone Sylph/CheckM2/geNomad/DRAM outputs:
+  - prune-decoys:       Sylph-gated strain-decoy reference pruning prior to competitive mapping
+  - forecast-recovery:  Pre-assembly 6-feature Sylph KO recoverability & blindspot forecasting
+  - calibrate-replicon: Replicon-aware chromosome vs plasmid binning-cliff audit & AMR/VF/AMP rescue
+  - calibrate-pathways: FP-budgeted KEGG module fullness calibration (beats Eisenhofer FP trade-off)
+  - audit:              Cohort-level Evidence Ledger (JSON) + standalone HTML report + ParSlet export
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+from src.metarecbias.replicon_auditor import run_replicon_audit_files
+from src.metarecbias.sylph_forecaster import (
+    extract_sylph_6features,
+    load_model_bundle,
+    predict_hurdle_recovery,
+)
+from src.metareconcile.sylph_decoy_pruner import (
+    PruningConfig,
+    parse_sylph_profile,
+    prune_reference_candidates,
+)
+from src.metauq_audit import build_cohort_audit
+from src.metauq_preflight import run_preflight_doctor, write_samplesheet
+from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
+from src.schemas import FORECAST_RECOVERY_COLS, PATHWAY_CALIBRATION_EXTRA_COLS, PRUNE_DECOYS_COLS
+
+
+def cmd_prune_decoys(args: argparse.Namespace) -> None:
+    sylph = parse_sylph_profile(Path(args.sylph_profile))
+    candidates = [
+        line.strip()
+        for line in Path(args.candidates).read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    cfg = PruningConfig(
+        min_eff_cov=args.min_eff_cov,
+        min_containment_frac=args.min_containment_frac,
+        min_adjusted_ani=args.min_adjusted_ani,
+        max_reassigned_frac=args.max_reassigned_frac,
+    )
+    retained, pruned = prune_reference_candidates(candidates, sylph, cfg)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(PRUNE_DECOYS_COLS)
+        pruned_map = dict(pruned)
+        for acc in candidates:
+            if acc in pruned_map:
+                w.writerow([acc, "pruned", pruned_map[acc]])
+            else:
+                w.writerow([acc, "retained", "passed_sylph_gate"])
+    print(f"Retained {len(retained)}/{len(candidates)} references; pruned {len(pruned)}. Output: {out}")
+
+
+def cmd_forecast_recovery(args: argparse.Namespace) -> None:
+    feats = extract_sylph_6features(Path(args.sylph_profile))
+    model = load_model_bundle(Path(args.model) if args.model else None)
+    preds = predict_hurdle_recovery(feats, model)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=FORECAST_RECOVERY_COLS, delimiter="\t")
+        w.writeheader()
+        w.writerows(preds)
+    n_blind = sum(1 for r in preds if r["risk_tier"] == "assembly_blindspot")
+    print(f"Forecasted {len(preds)} genomes (assembly_blindspot: {n_blind}). Output: {out}")
+
+
+def cmd_calibrate_replicon(args: argparse.Namespace) -> None:
+    summaries = run_replicon_audit_files(
+        input_tsv=Path(args.input),
+        out_contigs_tsv=Path(args.out_contigs),
+        out_summary_tsv=Path(args.out_summary),
+        plasmid_score_threshold=args.plasmid_threshold,
+        feature_table=Path(args.feature_table) if args.feature_table else None,
+    )
+    by_cls = {s.replicon_class: s for s in summaries}
+    c_ret = by_cls["chromosome"].bp_retention
+    p_ret = by_cls["plasmid"].bp_retention
+    p_res = by_cls["plasmid"].unbinned_rescue_contigs
+    p_feat = by_cls["plasmid"].rescued_feature_count
+    print(
+        f"Replicon audit complete: chromosome bp retention={c_ret:.3f}, "
+        f"plasmid bp retention={p_ret:.3f}, unbinned_plasmid_rescue={p_res} "
+        f"(rescued_features={p_feat}). Summary: {args.out_summary}"
+    )
+
+
+def cmd_calibrate_pathways(args: argparse.Namespace) -> None:
+    """Apply FP-budgeted gating to pathway fullness estimates."""
+    tau = args.tau
+    focus_set = {
+        m.strip() for m in (args.focus_modules or "").split(",") if m.strip()
+    }
+    inp = Path(args.input)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    n_rows = 0
+    n_imputed = 0
+    with inp.open() as fh_in, out.open("w", newline="") as fh_out:
+        reader = csv.DictReader(fh_in, delimiter="\t")
+        fieldnames = list(reader.fieldnames or []) + PATHWAY_CALIBRATION_EXTRA_COLS
+        writer = csv.DictWriter(fh_out, fieldnames=fieldnames, delimiter="\t")
+        writer.writeheader()
+        for row in reader:
+            obs = float(row["observed"])
+            prior = float(row["prior_calibrated"])
+            if obs > 0.0:
+                cal = min(1.0, max(0.0, prior))
+                gate = "observed_positive"
+            elif prior >= tau:
+                cal = min(1.0, max(0.0, prior))
+                gate = "imputed_above_tau"
+                n_imputed += 1
+            else:
+                cal = 0.0
+                gate = "suppressed_fp_guard"
+            row["metauq_calibrated"] = f"{cal:.6f}"
+            row["imputation_gate"] = gate
+            row["focus_flag"] = "focus_module" if row.get("module", "") in focus_set else "standard"
+            writer.writerow(row)
+            n_rows += 1
+    print(f"Calibrated {n_rows} pathway rows (zero-observed imputed: {n_imputed}, tau={tau:.2f}). Output: {out}")
+
+
+def cmd_audit(args: argparse.Namespace) -> None:
+    ledger, violations = build_cohort_audit(
+        input_dir=Path(args.input_dir),
+        output_dir=Path(args.output_dir),
+        fp_budget=args.fp_budget,
+        stack_name=args.stack,
+        export_parslet=args.export_parslet,
+        manifest_path=Path(args.manifest) if args.manifest else None,
+    )
+    n_s = ledger["meta"]["n_samples"]
+    print(
+        f"Audit complete ({n_s} samples, guardrails={ledger['meta']['guardrail_status']}): "
+        f"{args.output_dir}/cohort_evidence_ledger.json & {args.output_dir}/metauq_report.html"
+    )
+    if args.strict_guards and any(v.severity == "ERROR" for v in violations):
+        raise SystemExit(
+            f"[GUARDRAIL BLOCKED] {len(violations)} scientific integrity violation(s) detected; "
+            f"see {args.output_dir}/cohort_evidence_ledger.json"
+        )
+
+
+def cmd_verify_stage(args: argparse.Namespace) -> None:
+    req = [c.strip() for c in (args.required_cols or "").split(",") if c.strip()]
+    res = verify_stage_deliverable(
+        stage=args.stage,
+        path=Path(args.path),
+        kind=args.kind,
+        required_cols=req,
+        min_records=args.min_records,
+    )
+    if args.receipt:
+        write_verification_receipt(res, Path(args.receipt))
+    if not res.passed:
+        raise SystemExit(
+            f"[VERIFY FAIL] stage={res.stage} path={res.path} reason={res.reason}"
+        )
+    print(
+        f"[VERIFY PASS] stage={res.stage} records={res.record_count} "
+        f"bytes={res.size_bytes} sha256={res.sha256[:12]}"
+    )
+
+
+def cmd_doctor(args: argparse.Namespace) -> None:
+    db_paths = [Path(p) for p in (args.db_paths or [])]
+    tools = [t.strip() for t in (args.check_tools or "").split(",") if t.strip()]
+    ok, lines = run_preflight_doctor(
+        manifest_path=Path(args.manifest) if args.manifest else None,
+        db_paths=db_paths,
+        check_tools=tools,
+    )
+    for line in lines:
+        print(line)
+    if not ok:
+        raise SystemExit("[DOCTOR FAILED] Resolve the [FAIL] checks above before launching HPC jobs.")
+
+
+def cmd_make_samplesheet(args: argparse.Namespace) -> None:
+    n = write_samplesheet(Path(args.fastq_dir), Path(args.output))
+    if n == 0:
+        raise SystemExit(f"No paired FASTQ files found in {args.fastq_dir}")
+    print(f"Wrote {n} paired-end samples -> {args.output}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="metauq", description="MetaUQ Evidence-Calibrated Metagenomics CLI")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    p1 = sub.add_parser("prune-decoys", help="Prune absent strain decoys using observable Sylph signals")
+    p1.add_argument("--sylph-profile", required=True)
+    p1.add_argument("--candidates", required=True, help="Text file with one candidate accession per line")
+    p1.add_argument("--output", required=True)
+    p1.add_argument("--min-eff-cov", type=float, default=0.25)
+    p1.add_argument("--min-containment-frac", type=float, default=0.15)
+    p1.add_argument("--min-adjusted-ani", type=float, default=95.0)
+    p1.add_argument("--max-reassigned-frac", type=float, default=0.50)
+    p1.set_defaults(func=cmd_prune_decoys)
+
+    p2 = sub.add_parser("forecast-recovery", help="Predict pre-assembly KO recovery and blindspots from Sylph profile")
+    p2.add_argument("--sylph-profile", required=True)
+    p2.add_argument("--output", required=True)
+    p2.add_argument("--model", default=None, help="Optional JSON model bundle (defaults to bundled Phase 0 6-feature model)")
+    p2.set_defaults(func=cmd_forecast_recovery)
+
+    p3 = sub.add_parser("calibrate-replicon", help="Audit chromosome vs plasmid binning cliff and flag unbinned plasmids for rescue")
+    p3.add_argument("--input", required=True, help="Contig TSV with contig_id, length_bp, bin_id, and plasmid_score or replicon_class")
+    p3.add_argument("--out-contigs", required=True)
+    p3.add_argument("--out-summary", required=True)
+    p3.add_argument("--plasmid-threshold", type=float, default=0.70)
+    p3.add_argument("--feature-table", default=None, help="Optional TSV (contig_id, feature_type, feature_name) for AMR/VF/AMP rescue")
+    p3.set_defaults(func=cmd_calibrate_replicon)
+
+    p4 = sub.add_parser("calibrate-pathways", help="Apply FP-budgeted gating to pathway fullness scores")
+    p4.add_argument("--input", required=True)
+    p4.add_argument("--output", required=True)
+    p4.add_argument("--tau", type=float, default=0.30, help="Zero-observed imputation threshold (0.30 ~= 1% FP, 0.20 ~= 5% FP)")
+    p4.add_argument("--focus-modules", default="", help="Comma-separated KEGG module IDs to highlight (e.g. M00176,M00596)")
+    p4.set_defaults(func=cmd_calibrate_pathways)
+
+    p5 = sub.add_parser("audit", help="Aggregate all 4 MetaUQ stages into cohort_evidence_ledger.json and metauq_report.html")
+    p5.add_argument("--input-dir", required=True)
+    p5.add_argument("--output-dir", required=True)
+    p5.add_argument("--fp-budget", type=float, default=0.01)
+    p5.add_argument("--stack", default="V1_Sylph_Strobealign_SemiBin2_geNomad_CheckM2")
+    p5.add_argument("--export-parslet", action="store_true", help="Export clean prevalence matrix for downstream feature selection")
+    p5.add_argument("--manifest", default=None, help="Optional cohort manifest TSV for Stage 3 integrity guardrails (subject_id, split, abundance_denominator, reference_version)")
+    p5.add_argument("--strict-guards", action="store_true", help="Exit non-zero if Stage 3 guardrails detect ERROR-level leakage or denominator violations")
+    p5.set_defaults(func=cmd_audit)
+
+    p6 = sub.add_parser("verify-stage", help="Automatically verify a stage output file/dir and emit a SHA-256 checkpoint receipt")
+    p6.add_argument("--stage", required=True)
+    p6.add_argument("--path", required=True)
+    p6.add_argument("--kind", choices=["tsv", "fasta", "json", "dir", "file"], required=True)
+    p6.add_argument("--required-cols", default="")
+    p6.add_argument("--min-records", type=int, default=1)
+    p6.add_argument("--receipt", default=None)
+    p6.set_defaults(func=cmd_verify_stage)
+
+    p7 = sub.add_parser("doctor", help="1-second preflight check of tools, databases, and Stage 3 manifest guardrails")
+    p7.add_argument("--manifest", default=None)
+    p7.add_argument("--db-paths", nargs="*", default=[])
+    p7.add_argument("--check-tools", default="sylph,megahit,strobealign,samtools,nextflow")
+    p7.set_defaults(func=cmd_doctor)
+
+    p8 = sub.add_parser("make-samplesheet", help="Auto-pair FASTQ files in a folder into a validated Nextflow samplesheet.csv")
+    p8.add_argument("--fastq-dir", required=True)
+    p8.add_argument("--output", required=True)
+    p8.set_defaults(func=cmd_make_samplesheet)
+    return p
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

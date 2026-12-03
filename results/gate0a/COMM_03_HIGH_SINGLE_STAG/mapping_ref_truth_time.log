@@ -1,0 +1,109 @@
+[M::mm_idx_gen::1.861*1.19] collected minimizers
+[M::mm_idx_gen::1.947*1.75] sorted minimizers
+[M::main::1.947*1.75] loaded/built the index for 47 target sequence(s)
+[M::mm_mapopt_update::1.948*1.75] mid_occ = 1000
+[M::mm_idx_stat] kmer size: 21; skip: 11; is_hpc: 0; #seq: 47
+[M::mm_idx_stat::2.142*1.68] distinct minimizers: 16499199 (96.00% are singletons); average occurrences: 1.060; average spacing: 5.997; total length: 104915691
+[M::worker_pipeline::3.666*5.46] mapped 396826 sequences
+[M::worker_pipeline::4.329*6.13] mapped 396826 sequences
+[M::worker_pipeline::4.896*6.53] mapped 396826 sequences
+[M::worker_pipeline::5.487*6.90] mapped 396826 sequences
+[M::worker_pipeline::6.087*7.12] mapped 396826 sequences
+[M::worker_pipeline::6.793*7.19] mapped 396826 sequences
+[M::worker_pipeline::7.486*7.29] mapped 396826 sequences
+[M::worker_pipeline::8.179*7.50] mapped 396826 sequences
+[M::worker_pipeline::8.923*7.54] mapped 396826 sequences
+[M::worker_pipeline::9.614*7.73] mapped 396826 sequences
+[M::worker_pipeline::10.392*7.98] mapped 396826 sequences
+[M::worker_pipeline::11.199*8.19] mapped 396826 sequences
+[M::worker_pipeline::12.024*8.29] mapped 396826 sequences
+[M::worker_pipeline::12.842*8.36] mapped 396826 sequences
+[M::worker_pipeline::13.631*8.45] mapped 396826 sequences
+[M::worker_pipeline::14.346*8.59] mapped 396826 sequences
+[M::worker_pipeline::15.064*8.70] mapped 396826 sequences
+[M::worker_pipeline::15.798*8.80] mapped 396826 sequences
+[M::worker_pipeline::16.525*8.89] mapped 396826 sequences
+[M::worker_pipeline::17.355*8.91] mapped 396826 sequences
+[M::worker_pipeline::17.993*8.97] mapped 396826 sequences
+[M::worker_pipeline::18.789*9.02] mapped 396826 sequences
+[M::worker_pipeline::19.490*9.04] mapped 396826 sequences
+[M::worker_pipeline::20.150*9.01] mapped 396826 sequences
+[M::worker_pipeline::20.836*8.99] mapped 396826 sequences
+[M::worker_pipeline::21.485*9.00] mapped 396826 sequences
+[M::worker_pipeline::22.131*8.99] mapped 396826 sequences
+[M::worker_pipeline::22.829*8.96] mapped 396826 sequences
+[M::worker_pipeline::23.533*8.96] mapped 396826 sequences
+[M::worker_pipeline::24.127*8.97] mapped 396826 sequences
+[M::worker_pipeline::24.729*8.98] mapped 396826 sequences
+[M::worker_pipeline::25.367*8.98] mapped 396826 sequences
+[M::worker_pipeline::26.045*9.01] mapped 396826 sequences
+[M::worker_pipeline::26.719*9.03] mapped 396826 sequences
+[M::worker_pipeline::27.369*9.06] mapped 396826 sequences
+[M::worker_pipeline::28.089*9.09] mapped 396826 sequences
+[M::worker_pipeline::28.770*9.11] mapped 396826 sequences
+[M::worker_pipeline::29.504*9.11] mapped 396826 sequences
+[M::worker_pipeline::30.167*9.13] mapped 396826 sequences
+[M::worker_pipeline::30.905*9.13] mapped 396826 sequences
+[M::worker_pipeline::31.687*9.11] mapped 396826 sequences
+[M::worker_pipeline::32.310*9.15] mapped 396826 sequences
+[M::worker_pipeline::32.901*9.16] mapped 396826 sequences
+[M::worker_pipeline::33.550*9.17] mapped 396826 sequences
+[M::worker_pipeline::34.135*9.18] mapped 396826 sequences
+[M::worker_pipeline::34.819*9.17] mapped 396826 sequences
+[M::worker_pipeline::35.475*9.16] mapped 396826 sequences
+[M::worker_pipeline::36.167*9.15] mapped 396826 sequences
+[M::worker_pipeline::36.839*9.15] mapped 396826 sequences
+[M::worker_pipeline::37.478*9.16] mapped 396826 sequences
+[M::worker_pipeline::38.082*9.17] mapped 396826 sequences
+[M::worker_pipeline::38.730*9.17] mapped 396826 sequences
+[M::worker_pipeline::39.376*9.17] mapped 396826 sequences
+[M::worker_pipeline::40.051*9.17] mapped 396826 sequences
+[M::worker_pipeline::40.749*9.17] mapped 396826 sequences
+[M::worker_pipeline::41.390*9.17] mapped 396826 sequences
+[M::worker_pipeline::41.938*9.17] mapped 396826 sequences
+[M::worker_pipeline::42.642*9.21] mapped 396826 sequences
+[M::worker_pipeline::43.285*9.24] mapped 396826 sequences
+[M::worker_pipeline::44.029*9.24] mapped 396826 sequences
+[M::worker_pipeline::44.684*9.26] mapped 396826 sequences
+[M::worker_pipeline::45.367*9.26] mapped 396826 sequences
+[M::worker_pipeline::46.022*9.26] mapped 396826 sequences
+[M::worker_pipeline::46.702*9.25] mapped 396826 sequences
+[M::worker_pipeline::47.340*9.25] mapped 396826 sequences
+[M::worker_pipeline::47.943*9.27] mapped 396826 sequences
+[M::worker_pipeline::48.599*9.26] mapped 396826 sequences
+[M::worker_pipeline::49.280*9.25] mapped 396826 sequences
+[M::worker_pipeline::49.929*9.24] mapped 396826 sequences
+[M::worker_pipeline::50.576*9.24] mapped 396826 sequences
+[M::worker_pipeline::51.236*9.25] mapped 396826 sequences
+[M::worker_pipeline::51.834*9.26] mapped 396826 sequences
+[M::worker_pipeline::52.500*9.25] mapped 396826 sequences
+[M::worker_pipeline::53.042*9.22] mapped 396826 sequences
+[M::worker_pipeline::53.527*9.15] mapped 396826 sequences
+[M::worker_pipeline::53.794*9.11] mapped 238052 sequences
+[M::main] Version: 2.31-r1302
+[M::main] CMD: minimap2 -ax sr -t 17 /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/genomes/refs.fna /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/sim/COMM_03_HIGH_SINGLE_STAG_R1.fastq /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/sim/COMM_03_HIGH_SINGLE_STAG_R2.fastq
+[M::main] Real time: 53.847 sec; CPU: 490.037 sec; Peak RSS: 1.778 GB
+[bam_sort_core] merging from 0 files and 17 in-memory blocks...
+	Command being timed: "bash -o pipefail -c minimap2 -ax sr -t 17 /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/genomes/refs.fna /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/sim/COMM_03_HIGH_SINGLE_STAG_R1.fastq /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/sim/COMM_03_HIGH_SINGLE_STAG_R2.fastq | samtools sort -@ 17 -o /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/mapping/refs.sorted.bam && samtools index /fs/scratch/PCON0721/MetaUQ/work/COMM_03_HIGH_SINGLE_STAG/mapping/refs.sorted.bam"
+	User time (seconds): 680.85
+	System time (seconds): 32.15
+	Percent of CPU this job got: 892%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:19.90
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11554564
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3828837
+	Voluntary context switches: 3267050
+	Involuntary context switches: 1231506
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

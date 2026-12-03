@@ -1,0 +1,10 @@
+{
+  "stage": "pruned_competitive_map",
+  "path": "DRR466894_pruned_abundance.tsv",
+  "kind": "tsv",
+  "passed": true,
+  "size_bytes": 1031,
+  "record_count": 18,
+  "sha256": "d504ba0a102acffc762d5ad39c28b8659699cef87de4fb8832a85a450d55cf59",
+  "reason": "ok"
+}
