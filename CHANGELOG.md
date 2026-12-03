@@ -2,6 +2,17 @@
 
 All notable changes to **MetaUQ** are documented in this file.
 
+## [1.1.0] — 2026-12-03 (Automation Hardening, Reference Comparison & CLI Ergonomics)
+
+### Added
+- **Pre-Execution Scientific Preflight Guard (`metauq preflight-guard`)**: Blocks sample-group mismatches, mixed abundance denominators, DB version mismatches, and train/validation subject leakage before launching downstream assembly/binning compute, writing localized violation diagnostics (`preflight_guard_report.json`).
+- **5-State Sample Terminal Taxonomy & Provenance Receipts**: Standardized terminal states (`SUCCESS`, `UNDETECTED`, `NO_REFERENCE`, `INSUFFICIENT_EVIDENCE`, `STEP_FAILED`) plus per-stage SHA-256 receipts (`metauq verify-stage`) aggregated into `cohort_evidence_ledger.json` and `metauq_report.html`.
+- **Classified Bounded Retries & Recovery Audit (`metauq inspect-recovery`)**: Distinguishes transient resource/OOM failures (`137`/`140`/SLURM `OUT_OF_MEMORY`) from permanent input/schema errors, verifies assembly cache reuse after binning faults, and invalidates reference-dependent stages on `--db_version` change.
+- **Paired Reference Comparison & Budgeted Review (`--compare_references`, `--reference_review_limit`)**: Runs identical reads and CoverM parameters on full vs. pruned reference sets, reporting attribution shifts without claiming ground-truth accuracy when truth is absent.
+- **Independent Ground-Truth Benchmark Entrypoint (`benchmark/independent_truth/`)**: Frozen-threshold scorer comparing `full`, `simple_prune`, and `metauq_prune` with paired bootstrap uncertainty and full preservation of missed detections and failure cases.
+- **Decoupled QC & One-Liner CLI Parameters**: Decoupled `V1_FASTP_TRIM` from `--host_index` for non-clinical datasets (`--skip_qc`, `--skip_fastp`, `--skip_host_removal`, `--save_clean_reads`, `--fastp_q`, `--fastp_min_len`) and exposed `--derep_ani`, `--derep_af`, `--mag_min_completeness`, `--mag_max_contamination`, `--coverm_min_covered_fraction`, `--min_contig_len`, `--semibin_environment`, and `--prune_*` flags.
+- **Publication-Grade Documentation**: Added 6-tier vector architecture diagram (`docs/assets/metauq_architecture.svg`), complete 35+ tool verification matrix, one-liner CLI cheat-sheet, and `reports/CORE_PIPELINE_ACCEPTANCE_REPORT.md`.
+
 ## [1.0.0] — 2026-12-02 (Final Release)
 
 ### Added

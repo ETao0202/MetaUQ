@@ -1,29 +1,28 @@
-# MetaUQ v1.0.0
+# MetaUQ v1.1.0
 
-**An Evidence-Calibrated, 6-Tier Modular Nextflow DSL2 Shotgun Metagenomics Platform**
+**An Evidence-Calibrated, Self-Auditing 6-Tier Modular Nextflow DSL2 Shotgun Metagenomics Platform**
 
-[![Version](https://img.shields.io/badge/version-v1.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.1.0-blue.svg)](CHANGELOG.md)
 [![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A523.10.0-23aa62.svg)](https://www.nextflow.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**MetaUQ** is a production-grade, resumable Nextflow DSL2 pipeline and zero-dependency Python calibration engine for short-read, long-read (PacBio HiFi / ONT), and hybrid shotgun metagenomics (WMS). It runs either as a **complete end-to-end 6-tier WMS stack (`--mode v1_stack`)** or as a **zero-invasion calibration plugin (`--mode plugin_only`)** attached directly onto existing `nf-core/mag` or `TOFU-MAaPO` outputs.
+**MetaUQ** is a resumable, scientifically self-auditing Nextflow DSL2 pipeline and zero-dependency Python calibration engine for short-read, long-read (PacBio HiFi / ONT), and hybrid shotgun metagenomics (WMS). It runs either as a **complete end-to-end 6-tier WMS stack (`--mode v1_stack`)** or as a **zero-invasion calibration & audit plugin (`--mode plugin_only`)** attached directly onto existing [`nf-core/mag`](https://nf-co.re/mag/5.3.0/) or [`TOFU-MAaPO`](https://github.com/ikmb/TOFU-MAaPO) outputs.
 
----
+## Why MetaUQ? Comparison vs. nf-core/mag & TOFU-MAaPO (*Nat Commun* 2026)
 
-## Why MetaUQ? Comparison vs. TOFU-MAaPO (*Nature Communications* 2026)
-
-| Capability | [TOFU-MAaPO](https://github.com/ikmb/TOFU-MAaPO) (*Nat Commun* 2026) | **MetaUQ v1.0.0** |
-| :--- | :---: | :---: |
-| **Root Nextflow DSL2 + Direct SRA/ENA Auto-Fetch (`--sra`)** | Yes | **Yes** |
-| **Pre/Post-QC (`FastQC` + `fastp` + `MultiQC`) & Host Removal** | Yes | **Yes** (`minimap2` or `Hostile`) |
-| **Assembly Modes (Single / Grouped / Co-Assembly)** | Short-read only | **Short-read + Long-read (HiFi/ONT) + Hybrid** (`metaMDBG`, `metaFlye`, `Polypolish`) |
-| **Modern MAG Quality & Dereplication** | CheckM1 + MAGScoT | **CheckM2 + `Binette` + `GUNC` + `skani` 95% ANI nrMAG** (`0.40s` on 408 MAGs) |
-| **Zero-Shot Pre-Assembly MAG/KO Forecast (`Assembly Readiness Grade`)** | No | **Yes** (`r = 0.9773` on 20 real PDAC patients) |
-| **Pre-Mapping Strain-Decoy Pruning** | No | **Yes** (`-84.3%` decoy read share, `-81.0%` L1 error) |
-| **Virome, Plasmidome & Unbinned Clinical AMR/AMP Rescue** | No | **Yes** (`geNomad` + `CheckV` + `iPHoP` + `AMRFinderPlus` + `Macrel`) |
-| **FP-Budgeted Pathway Completeness Calibration** | No | **Yes** (`1.10%` absent-module FPR, 21.4× lower than baseline) |
-| **GEMs / Community FBA / Strains / Eukaryotes / Frontier Niche** | No | **Yes** (`CarveMe`/`gapseq`→`MICOM`, `inStrain`/`CoPTR`, `Tiara`, `PhaseFinder`, `MetaCHIP`, `SpacePHARER`) |
-| **Per-Stage SHA-256 Receipts & Stage 3 Anti-Leakage Clinical Guardrails** | No | **Yes** (`metauq verify-stage` + `metauq audit` HTML/JSON ledger) |
+| Capability | [nf-core/mag](https://nf-co.re/mag/5.3.0/) (v5.3+) | [TOFU-MAaPO](https://pmc.ncbi.nlm.nih.gov/articles/PMC13260335/) (*Nat Commun* 2026) | **MetaUQ v1.1.0** |
+| :--- | :---: | :---: | :---: |
+| **Root Nextflow DSL2 + Direct SRA/ENA Auto-Fetch (`--sra`)** | Samplesheet | Yes (63 processes) | **Yes** (`--input` or `--sra`) |
+| **Decoupled QC (`FastQC` + `fastp` + `MultiQC`) & Optional Host Removal** | Yes | Yes (`BBDuk`/`fastp`/`Bowtie2`) | **Yes** (`fastp` decoupled from `--host_index`; `minimap2`/`Hostile`) |
+| **One-Liner Dereplication & Quality CLI (`--derep_ani`, `--derep_af`, etc.)** | Partial | Fixed defaults | **Yes** (`--derep_ani 95 --derep_af 50 --mag_min_completeness 50`) |
+| **Assembly Modes (Single / Grouped / Co-Assembly)** | Short + Hybrid | Short-read only | **Short + Long (HiFi/ONT) + Hybrid** (`MEGAHIT`, `metaMDBG`, `metaFlye`, `Polypolish`) |
+| **MAG Quality & Fast Dereplication** | CheckM2 + GUNC + dRep | CheckM1 + MAGScoT | **CheckM2 + `Binette` + `GUNC` + `skani` nrMAG** (custom ANI/AF) |
+| **Pre-Execution Scientific Guardrails (Manifest/Denominator/Leakage)** | Schema only | No | **Yes** (blocks group mismatch, mixed denominators & split leakage before compute) |
+| **Reference-Competition Pruning & `--compare_references` Audit** | No | No | **Yes** (`full` vs. `pruned` CoverM + JSON/HTML attribution-shift audit) |
+| **5-State Sample Terminal Statuses & Per-Stage SHA-256 Receipts** | No | No | **Yes** (`SUCCESS` / `UNDETECTED` / `NO_REFERENCE` / `INSUFFICIENT_EVIDENCE` / `STEP_FAILED`) |
+| **Classified Bounded Retries (`OOM/137/140`) & Recovery Audit** | Generic retries | Generic retries | **Yes** (`metauq inspect-recovery` + DB-version cache invalidation) |
+| **Zero-Invasion Cross-Workflow Attachment (`--mode plugin_only`)** | No | No | **Yes** (attaches directly to native `nf-core/mag` directory layouts) |
+| **Virome, Plasmidome, Unbinned AMR/AMP Rescue, GEMs & Frontier Modules** | Partial (prokaryotic) | No | **Yes** (`geNomad`, `CheckV`, `iPHoP`, `AMRFinderPlus`, `Macrel`, `MICOM`, `inStrain`, `Tiara`) |
 
 ---
 
@@ -33,15 +32,76 @@
 
 > **Transparency Legend**: Every module is explicitly tagged by its verification tier: **REAL** (verified end-to-end on real shotgun reads or real assembly/MAG outputs), **PARTIAL** (verified on real controlled/pilot datasets alongside stub tests), or **STUB** (wired in Nextflow DSL2 and stub-tested for channel & schema integrity, awaiting full external database execution).
 
+### Complete Wired Software & Verification Matrix (35+ Tools)
+
+| Tier | Stage | Wired Software / Modules | Verification |
+| :--- | :--- | :--- | :---: |
+| **Tier 0** | Ingestion, QC & Scientific Preflight | `sra-tools` (`fasterq-dump`), `FastQC`, `fastp` (decoupled from host removal), `minimap2` / `Hostile`, `MultiQC`, `nf-schema` (optional), `metauq preflight-guard` | **REAL** (`fastp` decoupled + CLI flags stub-verified) |
+| **Tier 1** | Core Profiling, Assembly, Binning & Audit | `Sylph` (GTDB-R220), `metauq forecast-readiness`, `metauq prune-refs`, `CoverM` (`full` vs. `pruned` via `--compare_references`), `MEGAHIT`, `strobealign`, `SemiBin2`, `geNomad`, `CheckM2`, `skani` nrMAG, `metauq verify-stage` (SHA-256), `metauq audit` (JSON/HTML + 5-state statuses), `metauq inspect-recovery` | **REAL** (End-to-end Mori + PDAC + SLURM + `-resume` + OOM retry) |
+| **Tier 2** | Clinical, MGEs, Multi-Binner & Functional | `NCBI AMRFinderPlus`, `MOB-suite`, `COMEBin`, `MetaBAT2`, `Binette`, `GUNC`, `GTDB-Tk`, `DRAM`, `gutSMASH`, `dbCAN3`, `CheckV`, `iPHoP` | **PARTIAL** (`AMRFinderPlus` real on 20 PDAC; remaining wired & stub-verified) |
+| **Tier 3** | Metabolic Modeling, Strains & Pangenomics | `CarveMe`, `gapseq`, `MICOM`, `Bakta`, `Panaroo`, `inStrain`, `CoPTR`, `MetaPhlAn 4` | **STUB** |
+| **Tier 4** | Frontier Niche & Eukaryotic Modules | `Macrel` (unbinned-plasmid AMP rescue), `Tiara`, `PhaseFinder`, `MetaCHIP`, `SpacePHARER` | **PARTIAL** (`Macrel` real on 4/4 PDAC pilot; remaining wired & stub-verified) |
+| **Tier 5** | Long-Read & Hybrid Assembly | `metaMDBG` (PacBio HiFi), `metaFlye` (ONT), `Polypolish` (short-read polishing) | **STUB** |
+
+### One-Liner CLI Parameter Cheat-Sheet
+
+Override ANI/AF dereplication, QC trimming, host removal, MAG thresholds, binning environment, and reference-comparison pruning directly from the command line without editing config files:
+
+```bash
+# Example 1: Non-clinical environmental/marine dataset (fastp QC ON, no host genome needed, 98% ANI / 30% AF nrMAG)
+nextflow run main.nf -profile docker --mode v1_stack --tier core \
+    --input samplesheet.csv --outdir results_marine \
+    --skip_host_removal true --fastp_q 25 --fastp_min_len 75 --save_clean_reads true \
+    --semibin_environment ocean --min_contig_len 1500 \
+    --derep_ani 98 --derep_af 30 \
+    --mag_min_completeness 70 --mag_max_contamination 5 \
+    --compare_references true --reference_review_limit 5 -resume
+
+# Example 2: Species-level 95% ANI / 50% AF dereplication + custom decoy-pruning & CoverM thresholds
+nextflow run main.nf -profile docker --mode v1_stack --tier core \
+    --input samplesheet.csv --outdir results_95ani \
+    --derep_ani 95 --derep_af 50 \
+    --coverm_min_covered_fraction 10 \
+    --prune_min_ani 95.0 --prune_min_eff_cov 0.5 --prune_min_containment_frac 0.15 \
+    --compare_references true -resume
+
+# Example 3: Attach MetaUQ zero-invasion scientific & replicon audit to existing nf-core/mag outputs
+nextflow run main.nf -profile docker --mode plugin_only \
+    --input /path/to/nfcore_mag_outdir --manifest cohort_manifest.tsv --outdir results_audit
+```
+
+| Flag | Default | Purpose |
+| :--- | :---: | :--- |
+| `--skip_qc` / `--skip_fastp` / `--skip_host_removal` | `false` / `false` / `false` | Toggle full QC, `fastp` trimming, or host removal independently |
+| `--fastp_q` / `--fastp_min_len` / `--save_clean_reads` | `20` / `50` / `false` | `fastp` Phred cutoff, minimum read length, and clean-FASTQ publishing |
+| `--derep_ani` / `--derep_af` | `95` / `50` | `skani` nrMAG clustering ANI (%) and aligned fraction (%) |
+| `--mag_min_completeness` / `--mag_max_contamination` | `50` / `10` | CheckM2 MQ/HQ MAG acceptance bounds (%) |
+| `--semibin_environment` / `--min_contig_len` | `human_gut` / `1000` | SemiBin2 habitat model (`ocean`, `soil`, `human_gut`, etc.) & MEGAHIT min contig |
+| `--coverm_min_covered_fraction` | `10` | Minimum covered genome fraction (%) for CoverM abundance |
+| `--prune_min_ani` / `--prune_min_eff_cov` | `95.0` / `0.5` | Sylph decoy-pruner ANI and effective-coverage cutoffs |
+| `--compare_references` / `--reference_review_limit` | `false` / `0` | Run paired `full` vs. `pruned` CoverM and emit budgeted JSON/HTML review |
+
 ---
 
-## Verified Benchmark Highlights
+## Verified Evidence & Benchmark Highlights
 
-- **Zero-Shot Pre-Assembly Forecasting (20 Real PDAC Patients, [Kartal et al. 2022](https://gut.bmj.com/content/71/7/1359))**: Mean predicted MQ/HQ MAGs **`21.1`** vs. observed CheckM2 ground truth **`20.4`** (**Pearson `r = 0.9773`**).
-- **20-Patient PDAC Virome, Plasmidome, nrMAG & Dual AMR+AMP Rescue**: `911` SemiBin2 MAGs → `408` MQ+HQ (`211` HQ + `197` MQ) → **`212` species-level `skani` nrMAGs** (`0.40s`); **`11,818` viral contigs**, **`9,690` plasmid contigs**, **`3,675` unbinned plasmids rescued**; **`83` clinical AMR genes (`11.1%`)** rescued across `15/20` (75%) patients (`NCBI AMRFinderPlus 4.2.7`); **`6` unbinned-plasmid AMPs** rescued across `4/4` (100%) pilot patients (`Macrel 1.6.1`).
-- **Cross-Cohort Clinical Validation (Spain Discovery `n=38` → Germany Validation `n=11`, [ParSlet 2026](https://academic.oup.com/bioinformatics/article/42/7/btag371/8715497))**: Stage 3 guardrails `PASSED` (zero subject leakage); **`-37.0%`** species noise reduction while preserving Germany AUROC (`0.7667`) and `75.0%` sign concordance.
-- **Pre-Mapping Decoy Pruning & Pathway Calibration**: Decoy share reduced from `10.70%` → **`1.69%` (`-84.3%`)**; Zymo 240-MAG absent-module FPR **`1.10%`** vs. `23.56%` (**21.4× lower**).
-- **Resumable Overhead**: End-to-end Nextflow DSL2 `-resume` verified (`21/21` tasks `CACHED`, MetaUQ calibration overhead `<0.5s` / `<22 MB`).
+Every result below is strictly separated by evidence class (**Controlled Synthetic**, **Historical Replay**, **Real Pipeline Automation**, **Real Cohort**, and **Stub / Unverified**):
+
+- **Core Pipeline Automation & 3-Arm Scientific Guardrails (Real OSC Runs, Jobs `8854497`, `8854768`, `8856445` on Mori `DRR466876` & `DRR466894`)**:
+  - **Scientific Error Interception (`S1` group mismatch, `S2` mixed denominators, `S3` train/val split leakage)**: Native Nextflow (`Arm A`) intercepted **`0/3` (0%)** and launched all 10 downstream compute stages; MetaUQ (`Arm B` & `Arm C`) intercepted **`3/3` (100%)** in `7–9s` with `0` downstream compute tasks launched.
+  - **Healthy Run False-Positive Rate (`H1`)**: **`0/1` (0%)** across all arms; both Mori samples reached `terminal_state=SUCCESS` (`assembly_grade=A`, `chromosome_bp_retention=96.4%`, `38` unbinned plasmids rescued per sample, `10` SHA-256 stage receipts verified).
+  - **Nextflow `-resume` Cache Reuse**: `24/24` tasks `CACHED` in `9.0s` (`Arm C` vs. `1885s` cold `Arm B`, **99.5% wall-time reduction**).
+  - **Entrypoint Integrity**: Real plugin smoke (`rc=0`, `9` tasks), empty plugin negative rejection (`rc=1`, `0` tasks), grouped-assembly join stub (`rc=0`, `28` tasks), and full-tier SRA stub (`rc=0`, `72` tasks) all pass.
+- **Reference-Competition Pruning (`--compare_references`)**:
+  - **Controlled Synthetic DNA Fixture (`results/reference_comparison/random_dna_summary.tsv`)**: Absent-reference assignments dropped from **`324 → 0`** (`2.03% → 0.00%`) while preserving total assigned reads (`16,000 → 16,000`) and `2/2` known-present references (`+0.34` CPU s on this minimal fixture).
+  - **Historical Phase 0 Replay (`results/reference_comparison/phase0_replay.tsv`, 4 communities, 37 candidates / 25 present each)**: Unweighted mean absent-reference share fell from **`10.79% → 1.69%`**, while total known-present detections changed from **`100 → 93`** (all 7 missed detections in `COMM_01` and `COMM_02` preserved transparently).
+  - **Independent Held-Out Ground-Truth Benchmark (CAMI II)**: Frozen protocol and scoring harness ready (`benchmark/independent_truth/PROTOCOL.md`, `run_independent_truth_benchmark.py`); execution on held-out CAMI II subsets is **pending external dataset staging**.
+- **Previously Completed Cohort Analyses (Real PDAC & Cross-Cohort)**:
+  - **20 Real PDAC Patients ([Kartal et al. 2022](https://gut.bmj.com/content/71/7/1359))**: Zero-shot pre-assembly MQ/HQ MAG forecasting Pearson **`r = 0.9773`** (`21.1` predicted vs. `20.4` CheckM2 observed); `212` species-level `skani` nrMAGs; `11,818` viral contigs; `3,675` unbinned plasmids rescued; `83` clinical AMR genes (`NCBI AMRFinderPlus`) across `15/20` patients; `6` unbinned-plasmid AMPs (`Macrel`) across `4/4` pilot patients.
+  - **Cross-Cohort Clinical Validation (Spain `n=38` → Germany `n=11`, [ParSlet 2026](https://academic.oup.com/bioinformatics/article/42/7/btag371/8715497))**: Zero subject leakage; `-37.0%` species noise reduction while preserving Germany AUROC (`0.7667`).
+  - **Zymo Mock Community**: 240-MAG absent-module FPR `1.10%` vs. `23.56%`.
+
+See [`results/core_pipeline_acceptance_v110/`](results/core_pipeline_acceptance_v110/) and [`results/reference_comparison/`](results/reference_comparison/) for full per-sample tables, SHA-256 parity checksums, and raw run records.
 
 ---
 
@@ -83,7 +143,8 @@ nextflow run main.nf -profile docker,v1_gut \
 - [Usage Guide & CLI Reference](docs/usage.md)
 - [6-Tier Module Catalog](docs/modules.md)
 - [Output Directory & SHA-256 Receipts](docs/output.md)
-- [Changelog (`v1.0.0`)](CHANGELOG.md)
+- [Changelog (`v1.1.0`)](CHANGELOG.md)
+- [Core Pipeline Acceptance Summaries (`v1.1.0`)](results/core_pipeline_acceptance_v110/)
 - [Research Notes & Phase 0 Validation Logs](docs/research/)
 
 ## Repository Layout
@@ -93,7 +154,7 @@ MetaUQ/
 ├── main.nf                     # Root Nextflow DSL2 entrypoint (v1_stack & plugin_only)
 ├── nextflow.config             # Profiles (docker, apptainer, conda, slurm_apptainer, osc_mamba, test)
 ├── nextflow_schema.json        # Standardized parameter schema
-├── VERSION / CHANGELOG.md      # Release v1.0.0 metadata
+├── VERSION / CHANGELOG.md      # Release v1.1.0 metadata
 ├── pyproject.toml              # Zero-dependency `metauq` Python package & CLI
 ├── nextflow/                   # DSL2 workflows & 6-tier modular process definitions
 ├── src/                        # Core Python calibration, forecasting, guardrails & audit engine
