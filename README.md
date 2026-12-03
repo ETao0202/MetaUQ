@@ -55,7 +55,7 @@ nextflow run main.nf -profile docker --mode v1_stack --tier core \
     --semibin_environment ocean --min_contig_len 1500 \
     --derep_ani 98 --derep_af 30 \
     --mag_min_completeness 70 --mag_max_contamination 5 \
-    --compare_references true --reference_review_limit 5 -resume
+    --compare_references true -resume
 
 # Example 2: Species-level 95% ANI / 50% AF dereplication + custom decoy-pruning & CoverM thresholds
 nextflow run main.nf -profile docker --mode v1_stack --tier core \
@@ -87,14 +87,18 @@ nextflow run main.nf -profile docker --mode plugin_only \
 
 Every result below is strictly separated by evidence class (**Controlled Synthetic**, **Historical Replay**, **Real Pipeline Automation**, **Real Cohort**, and **Stub / Unverified**):
 
-- **Core Pipeline Automation & 3-Arm Scientific Guardrails (Real OSC Runs, Jobs `8854497`, `8854768`, `8856445` on Mori `DRR466876` & `DRR466894`)**:
+- **Core Pipeline Automation, Fault Recovery & 3-Arm Scientific Guardrails (Real OSC Runs, Jobs `8854497`, `8854768`, `8856445`, `8861904`, `8862071` on Mori `DRR466876` & `DRR466894`)**:
   - **Scientific Error Interception (`S1` group mismatch, `S2` mixed denominators, `S3` train/val split leakage)**: Native Nextflow (`Arm A`) intercepted **`0/3` (0%)** and launched all 10 downstream compute stages; MetaUQ (`Arm B` & `Arm C`) intercepted **`3/3` (100%)** in `7–9s` with `0` downstream compute tasks launched.
   - **Healthy Run False-Positive Rate (`H1`)**: **`0/1` (0%)** across all arms; both Mori samples reached `terminal_state=SUCCESS` (`assembly_grade=A`, `chromosome_bp_retention=96.4%`, `38` unbinned plasmids rescued per sample, `10` SHA-256 stage receipts verified).
+  - **Transient `OOM-137` Fault Recovery (`F1_binning_oom137`)**: Under injected SemiBin2 exit `137`, `Arm A` (`rc=1`, `179s`) and `Arm B` (`rc=1`, `178s`) terminated; `Arm C` auto-retried and completed end-to-end (`rc=0`, `182s`, `17 CACHED`, `7 COMPLETED`, `1 FAILED` attempt recorded in `recovery_audit.json`).
+  - **Selective DB-Version Cache Invalidation (`F2_db_version_swap`, `gtdb_r220 → gtdb_r220_revB`)**: `Arm C` completed in `40s` (`rc=0`), reusing `13` cached upstream tasks (MEGAHIT/strobealign/SemiBin2/geNomad) while recomputing only `11` DB-dependent tasks (`0` failed).
   - **Nextflow `-resume` Cache Reuse**: `24/24` tasks `CACHED` in `9.0s` (`Arm C` vs. `1885s` cold `Arm B`, **99.5% wall-time reduction**).
-  - **Entrypoint Integrity**: Real plugin smoke (`rc=0`, `9` tasks), empty plugin negative rejection (`rc=1`, `0` tasks), grouped-assembly join stub (`rc=0`, `28` tasks), and full-tier SRA stub (`rc=0`, `72` tasks) all pass.
+  - **Native `nf-core/mag` Plugin, Cross-Workflow Audit & Real SLURM Executor**: Real `--mode plugin_only` on Mori `nf-core/mag` layout passed locally (`rc=0`, `8s`, `4` tasks) and via real SLURM (`-profile slurm_debug_mamba`, `rc=0`, `177s`, SLURM child jobs `8862088`, `8862095`, `8862096`, `8862123`); `metauq audit-assemblies` confirmed exact `MEASURED` bin parity (`DRR466876`: `2,706` contigs, `23` bins, `96.13%` binned bp; `DRR466894`: `2,887` contigs, `22` bins, `96.45%` binned bp).
+  - **Entrypoint & CLI Integrity**: Real plugin smoke (`rc=0`, `9` tasks), empty plugin negative rejection (`rc=1`, `0` tasks), grouped-assembly stub (`rc=0`, `28` tasks), full-tier SRA stub (`rc=0`, `72` tasks), and decoupled `fastp` QC + `--derep_ani 98 --derep_af 30` stub (`rc=0`, `11s`, `39` tasks) all pass.
 - **Reference-Competition Pruning (`--compare_references`)**:
   - **Controlled Synthetic DNA Fixture (`results/reference_comparison/random_dna_summary.tsv`)**: Absent-reference assignments dropped from **`324 → 0`** (`2.03% → 0.00%`) while preserving total assigned reads (`16,000 → 16,000`) and `2/2` known-present references (`+0.34` CPU s on this minimal fixture).
   - **Historical Phase 0 Replay (`results/reference_comparison/phase0_replay.tsv`, 4 communities, 37 candidates / 25 present each)**: Unweighted mean absent-reference share fell from **`10.79% → 1.69%`**, while total known-present detections changed from **`100 → 93`** (all 7 missed detections in `COMM_01` and `COMM_02` preserved transparently).
+  - **Real Ground-Truth-Free Run on Mori (`DRR466876` & `DRR466894`, Job `8862071`, `rc=0`, `82s`)**: Against the 39-genome `species_missing` catalog, naive unpruned CoverM assigned `3,294,429` (`DRR466876`) and `3,624,754` (`DRR466894`) reads, whereas MetaUQ flagged `NO_RETAINED_REFERENCE` (`0/39` retained, `0` assigned) and kept all truth-dependent metrics strictly `null` (`truth_state=unavailable`).
   - **Independent Held-Out Ground-Truth Benchmark (CAMI II)**: Frozen protocol and scoring harness ready (`benchmark/independent_truth/PROTOCOL.md`, `run_independent_truth_benchmark.py`); execution on held-out CAMI II subsets is **pending external dataset staging**.
 - **Previously Completed Cohort Analyses (Real PDAC & Cross-Cohort)**:
   - **20 Real PDAC Patients ([Kartal et al. 2022](https://gut.bmj.com/content/71/7/1359))**: Zero-shot pre-assembly MQ/HQ MAG forecasting Pearson **`r = 0.9773`** (`21.1` predicted vs. `20.4` CheckM2 observed); `212` species-level `skani` nrMAGs; `11,818` viral contigs; `3,675` unbinned plasmids rescued; `83` clinical AMR genes (`NCBI AMRFinderPlus`) across `15/20` patients; `6` unbinned-plasmid AMPs (`Macrel`) across `4/4` pilot patients.
