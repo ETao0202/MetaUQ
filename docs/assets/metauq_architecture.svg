@@ -1,318 +1,254 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1080" width="1520" height="1080">
-<defs>
-<linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a5f"/></linearGradient>
-<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/></marker>
-</defs>
-<rect x="0" y="0" width="1520" height="1080" rx="0" fill="#f8fafc" stroke="none" stroke-width="0"/>
-<rect x="20" y="16" width="1480" height="78" rx="14" fill="url(#hdrGrad)" stroke="none" stroke-width="0"/>
-<text x="44" y="49" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="start">MetaUQ v1.1.0 — Full 6-Tier Evidence-Calibrated Nextflow DSL2 Metagenomics Architecture</text>
-<text x="44" y="74" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#cbd5e1" text-anchor="start">Dual Entrypoints (End-to-End Stack + nf-core/mag Plugin)  •  Scientific Guardrails  •  35+ Modular Tools  •  Transparent Verification Badges</text>
-<rect x="1035" y="34" width="442" height="42" rx="10" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-<text x="1050" y="59" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#e2e8f0" text-anchor="start">Verification:</text>
-<rect x="1134" y="46" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1157.0" y="58.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<text x="1186" y="59" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#e2e8f0" text-anchor="start">Real data</text>
-<rect x="1245" y="46" width="61.6" height="18" rx="9" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/><text x="1275.8" y="58.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">PARTIAL</text>
-<text x="1310" y="59" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#e2e8f0" text-anchor="start">Ctrl/Partial</text>
-<rect x="1378" y="46" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1401.0" y="58.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<text x="1430" y="59" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#e2e8f0" text-anchor="start">Stub</text>
-<rect x="20" y="112" width="340" height="116" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
-<text x="36" y="136" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e3a8a" text-anchor="start">Entrypoint A: Full Stack (--mode v1_stack)</text>
-<rect x="306" y="121" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="329.0" y="133.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<text x="36" y="158" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#1e293b" text-anchor="start">• Local paired FASTQ samplesheet (--input)</text>
-<text x="36" y="177" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#1e293b" text-anchor="start">• Direct SRA/ENA auto-fetch (--sra)</text>
-<text x="36" y="196" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#1e293b" text-anchor="start">• Single / Grouped / Co-assembly + HiFi/ONT</text>
-<text x="36" y="215" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569" text-anchor="start">• Profiles: docker, apptainer, slurm_apptainer</text>
-<rect x="20" y="240" width="340" height="88" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
-<text x="36" y="264" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#14532d" text-anchor="start">Entrypoint B: Plugin (--mode plugin_only)</text>
-<rect x="306" y="249" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="329.0" y="261.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<text x="36" y="286" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#1e293b" text-anchor="start">• Zero-invasion attach to nf-core/mag or TOFU-MAaPO</text>
-<text x="36" y="305" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#1e293b" text-anchor="start">• Native assembly/binner ingest + strict empty-input guard</text>
-<rect x="390" y="112" width="535" height="216" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="1.6"/>
-<text x="408" y="136" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#9a3412" text-anchor="start">Stage 0: Scientific-Validity Guardrails &amp; Fault-Aware Orchestration</text>
-<rect x="864" y="121" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="887.0" y="133.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="406" y="150" width="248" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="406" y="150" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="418" y="169" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Preflight Guard + nf-schema</text>
-<text x="418" y="185" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Sample/group, denom, DB, split check</text>
-<rect x="601" y="156" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="624.0" y="168.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="664" y="150" width="245" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="664" y="150" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="676" y="169" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">5-State Sample Taxonomy</text>
-<text x="676" y="185" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">SUCCESS / NO_DETECTION / NO_REF / LOW_EV / FAIL</text>
-<rect x="856" y="156" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="879.0" y="168.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="406" y="206" width="248" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="406" y="206" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="418" y="225" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Classified Bounded Retries</text>
-<text x="418" y="241" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">OOM/scratch retry vs fast-fail config</text>
-<rect x="601" y="212" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="624.0" y="224.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="664" y="206" width="245" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="664" y="206" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="676" y="225" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">SHA-256 Stage Receipts</text>
-<text x="676" y="241" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Input source, container, DB, checksum</text>
-<rect x="856" y="212" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="879.0" y="224.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="406" y="262" width="503" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="406" y="262" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="418" y="281" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">DB-Drift Invalidation + Native -resume Cache Reuse</text>
-<text x="418" y="297" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Reuses assembly on binner fault; invalidates downstream on DB update</text>
-<rect x="856" y="268" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="879.0" y="280.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="955" y="112" width="545" height="216" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.6"/>
-<text x="973" y="136" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0c4a6e" text-anchor="start">Stage 1: Decoupled Read QC &amp; Reference Profiling</text>
-<rect x="1439" y="121" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1462.0" y="133.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="971" y="150" width="252" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="971" y="150" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="983" y="169" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">FastQC + MultiQC</text>
-<text x="983" y="185" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Pre/post-trim read quality reports</text>
-<rect x="1170" y="156" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1193.0" y="168.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1233" y="150" width="251" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="1233" y="150" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="1245" y="169" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">fastp (Standalone QC)</text>
-<text x="1245" y="185" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">--fastp_q --fastp_min_len --skip_fastp</text>
-<rect x="1431" y="156" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1454.0" y="168.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="971" y="206" width="252" height="46" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
-<rect x="971" y="206" width="5" height="46" rx="2.5" fill="#b45309"/>
-<text x="983" y="225" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">minimap2 / Hostile (Optional)</text>
-<text x="983" y="241" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Decoupled host removal (--host_index)</text>
-<rect x="1158" y="212" width="61.6" height="18" rx="9" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/><text x="1188.8" y="224.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">PARTIAL</text>
-<rect x="1233" y="206" width="251" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="1233" y="206" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="1245" y="225" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Sylph (GTDB-R220)</text>
-<text x="1245" y="241" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Ultra-fast k-mer containment profile</text>
-<rect x="1431" y="212" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1454.0" y="224.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="971" y="262" width="513" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="971" y="262" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="983" y="281" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">One-Liner CLI Knobs (--derep_ani, --derep_af, --mag_min_completeness, --semibin_environment)</text>
-<text x="983" y="297" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">All key QC, assembly, binning, dereplication &amp; pruning thresholds CLI-tunable</text>
-<rect x="1431" y="268" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1454.0" y="280.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<line x1="360" y1="170" x2="388" y2="170" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="360" y1="284" x2="388" y2="284" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="925" y1="220" x2="953" y2="220" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<rect x="20" y="348" width="1480" height="172" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.0"/>
-<rect x="20" y="348" width="1480" height="32" rx="10" fill="#dbeafe" stroke="none" stroke-width="0"/>
-<text x="36" y="369" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1e3a8a" text-anchor="start">TIER 1 — Core Assembly, Binning, nrMAG Dereplication &amp; MetaUQ Evidence Calibration Engine (--tier core)</text>
-<rect x="1432" y="355" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1455.0" y="367.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="36" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="36" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="48" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MEGAHIT</text>
-<text x="48" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Short-read assembly (--min_contig_len)</text>
-<rect x="215" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="238.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="278" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="278" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="290" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">strobealign + samtools</text>
-<text x="290" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Fast alignment + quickcheck BAM</text>
-<rect x="457" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="480.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="520" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="520" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="532" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">SemiBin2</text>
-<text x="532" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Deep binning (--semibin_environment)</text>
-<rect x="699" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="722.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="762" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="762" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="774" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">CheckM2</text>
-<text x="774" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">MAG completeness &amp; contamination</text>
-<rect x="941" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="964.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1004" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="1004" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="1016" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">skani nrMAG</text>
-<text x="1016" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">--derep_ani 95 --derep_af 50</text>
-<rect x="1183" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1206.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1246" y="392" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="1246" y="392" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="1258" y="411" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">geNomad</text>
-<text x="1258" y="427" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Virome &amp; plasmidome classification</text>
-<rect x="1425" y="398" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1448.0" y="410.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="36" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="36" y="456" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="48" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MetaUQ Prune Decoys</text>
-<text x="48" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">--prune_min_ani / eff_cov / contain</text>
-<rect x="215" y="462" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="238.0" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="278" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="278" y="456" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="290" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">CoverM Paired Map</text>
-<text x="290" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">--compare_references full vs pruned</text>
-<rect x="457" y="462" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="480.0" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="520" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="520" y="456" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="532" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Reference Review</text>
-<text x="532" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">--reference_review_limit budgeted</text>
-<rect x="699" y="462" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="722.0" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="762" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="762" y="456" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="774" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Zero-Shot Forecast</text>
-<text x="774" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Assembly Readiness Grade A/B/C/Skip</text>
-<rect x="941" y="462" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="964.0" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1004" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="1004" y="456" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="1016" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Replicon Rescue</text>
-<text x="1016" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Unbinned plasmid AMR/AMP rescue</text>
-<rect x="1183" y="462" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1206.0" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1246" y="456" width="232" height="46" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
-<rect x="1246" y="456" width="5" height="46" rx="2.5" fill="#b45309"/>
-<text x="1258" y="475" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Pathway Calibration</text>
-<text x="1258" y="491" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">FP-budgeted KEGG/module calibration</text>
-<rect x="1413" y="462" width="61.6" height="18" rx="9" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/><text x="1443.8" y="474.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">PARTIAL</text>
-<line x1="1227" y1="328" x2="1227" y2="346" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="657" y1="328" x2="657" y2="346" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<rect x="20" y="538" width="845" height="224" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
-<rect x="20" y="538" width="845" height="32" rx="10" fill="#ccfbf1" stroke="none" stroke-width="0"/>
-<text x="36" y="559" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#115e59" text-anchor="start">TIER 2 — Multi-Binner Ensemble, Clinical AMR/MGE, Taxonomy &amp; Functional (--tier clinical)</text>
-<rect x="786" y="545" width="61.6" height="18" rx="9" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/><text x="816.8" y="557.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">PARTIAL</text>
-<rect x="34" y="582" width="264" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="34" y="582" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="46" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">AMRFinderPlus</text>
-<text x="46" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Clinical AMR genes (unbinned rescue)</text>
-<rect x="245" y="588" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="268.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="308" y="582" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="308" y="582" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="320" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MOB-suite</text>
-<text x="320" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Plasmid typing &amp; mobility</text>
-<rect x="519" y="588" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="542.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="582" y="582" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="582" y="582" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="594" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">COMEBin</text>
-<text x="594" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Contrastive multi-view binner</text>
-<rect x="793" y="588" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="816.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="34" y="638" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="34" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="46" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Binette</text>
-<text x="46" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Multi-binner consensus refinement</text>
-<rect x="245" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="268.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="308" y="638" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="308" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="320" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">GUNC</text>
-<text x="320" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Chimerism &amp; contamination QC</text>
-<rect x="519" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="542.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="582" y="638" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="582" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="594" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">GTDB-Tk</text>
-<text x="594" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Genome taxonomic classification</text>
-<rect x="793" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="816.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="34" y="694" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="34" y="694" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="46" y="713" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">DRAM</text>
-<text x="46" y="729" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">MAG metabolic annotation</text>
-<rect x="245" y="700" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="268.0" y="712.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="308" y="694" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="308" y="694" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="320" y="713" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">gutSMASH + dbCAN3</text>
-<text x="320" y="729" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">BGCs &amp; CAZymes profiling</text>
-<rect x="519" y="700" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="542.0" y="712.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="582" y="694" width="264" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="582" y="694" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="594" y="713" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">CheckV + iPHoP</text>
-<text x="594" y="729" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Viral QC &amp; phage-host prediction</text>
-<rect x="793" y="700" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="816.0" y="712.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="885" y="538" width="615" height="224" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
-<rect x="885" y="538" width="615" height="32" rx="10" fill="#ede9fe" stroke="none" stroke-width="0"/>
-<text x="901" y="559" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#4c1d95" text-anchor="start">TIER 3 — GEMs, Community FBA, Pangenome &amp; Strains (--tier gem_strain)</text>
-<rect x="1434" y="545" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1457.0" y="557.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="900" y="582" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="900" y="582" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="912" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">CarveMe</text>
-<text x="912" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Genome-scale metabolic models</text>
-<rect x="1037" y="588" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1060.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="1098" y="582" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1098" y="582" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1110" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">gapseq</text>
-<text x="1110" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Pathway &amp; gap-filled GEMs</text>
-<rect x="1235" y="588" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1258.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="1296" y="582" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1296" y="582" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1308" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MICOM</text>
-<text x="1308" y="617" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Community flux balance analysis</text>
-<rect x="1433" y="588" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1456.0" y="600.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="900" y="638" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="900" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="912" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Bakta + Panaroo</text>
-<text x="912" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Annotation &amp; pangenome graphs</text>
-<rect x="1037" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1060.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="1098" y="638" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1098" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1110" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">inStrain</text>
-<text x="1110" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Microdiversity &amp; strain tracking</text>
-<rect x="1235" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1258.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="1296" y="638" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1296" y="638" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1308" y="657" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">CoPTR</text>
-<text x="1308" y="673" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Bacterial growth rate (PTR)</text>
-<rect x="1433" y="644" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1456.0" y="656.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="900" y="694" width="586" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="900" y="694" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="912" y="713" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MetaPhlAn 4</text>
-<text x="912" y="729" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Marker-gene taxonomic profiling</text>
-<rect x="1433" y="700" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1456.0" y="712.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="20" y="780" width="330" height="126" rx="12" fill="#ffffff" stroke="#db2777" stroke-width="1.6"/>
-<rect x="20" y="780" width="330" height="30" rx="10" fill="#fce7f3" stroke="none" stroke-width="0"/>
-<text x="34" y="800" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#831843" text-anchor="start">TIER 4 — Eukaryotes</text>
-<rect x="286" y="786" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="309.0" y="798.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="34" y="822" width="302" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="34" y="822" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="46" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Tiara / EukRep</text>
-<text x="46" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Eukaryotic contig classification &amp; separation</text>
-<rect x="283" y="828" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="306.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="370" y="780" width="495" height="126" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="1.6"/>
-<rect x="370" y="780" width="495" height="30" rx="10" fill="#ffedd5" stroke="none" stroke-width="0"/>
-<text x="384" y="800" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#7c2d12" text-anchor="start">TIER 5 — Long-Read &amp; Hybrid (--read_type hifi|ont|hybrid)</text>
-<rect x="802" y="786" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="825.0" y="798.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="384" y="822" width="228" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="384" y="822" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="396" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">metaMDBG / metaFlye</text>
-<text x="396" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">PacBio HiFi &amp; ONT assemblers</text>
-<rect x="559" y="828" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="582.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="622" y="822" width="228" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="622" y="822" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="634" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Polypolish</text>
-<text x="634" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Short-read hybrid contig polishing</text>
-<rect x="797" y="828" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="820.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="885" y="780" width="615" height="126" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
-<rect x="885" y="780" width="615" height="30" rx="10" fill="#e0f2fe" stroke="none" stroke-width="0"/>
-<text x="899" y="800" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0c4a6e" text-anchor="start">TIER 6 — Frontier Discovery (--tier frontier)</text>
-<rect x="1420" y="786" width="61.6" height="18" rx="9" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/><text x="1450.8" y="798.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">PARTIAL</text>
-<rect x="899" y="822" width="190" height="46" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
-<rect x="899" y="822" width="5" height="46" rx="2.5" fill="#15803d"/>
-<text x="911" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Macrel</text>
-<text x="911" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">Unbinned plasmid AMPs</text>
-<rect x="1036" y="828" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1059.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="1097" y="822" width="190" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1097" y="822" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1109" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">PhaseFinder</text>
-<text x="1109" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">DNA inverton detection</text>
-<rect x="1234" y="828" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1257.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<rect x="1295" y="822" width="191" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-<rect x="1295" y="822" width="5" height="46" rx="2.5" fill="#475569"/>
-<text x="1307" y="841" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">MetaCHIP + SpacePHARER</text>
-<text x="1307" y="857" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#475569" text-anchor="start">HGT &amp; CRISPR-phage</text>
-<rect x="1433" y="828" width="46.0" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="1456.0" y="840.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">STUB</text>
-<line x1="440" y1="520" x2="440" y2="536" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="1190" y1="520" x2="1190" y2="536" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="185" y1="762" x2="185" y2="778" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="617" y1="762" x2="617" y2="778" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<line x1="1190" y1="762" x2="1190" y2="778" stroke="#64748b" stroke-width="2.0" marker-end="url(#arrow)"/>
-<rect x="20" y="926" width="1480" height="134" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.8"/>
-<text x="38" y="954" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc" text-anchor="start">Audited Deliverables, Reproducible Provenance &amp; Independent Ground-Truth Scoring Outputs</text>
-<rect x="1432" y="938" width="46.0" height="18" rx="9" fill="#dcfce7" stroke="#86efac" stroke-width="1"/><text x="1455.0" y="950.5" font-family="Inter, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">REAL</text>
-<rect x="36" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="48" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">cohort_evidence_ledger.json</text>
-<text x="48" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Per-sample 5-state status &amp; guardr</text>
-<text x="48" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">ail audit</text>
-<rect x="278" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="290" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">metauq_report.html</text>
-<text x="290" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Interactive cohort &amp; reference-shi</text>
-<text x="290" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">ft report</text>
-<rect x="520" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="532" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">reference_comparison/</text>
-<text x="532" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Paired full vs pruned CoverM &amp; rev</text>
-<text x="532" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">iew queue</text>
-<rect x="762" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="774" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">recovery_audit.json</text>
-<text x="774" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Fault class, retry budget &amp; SHA-25</text>
-<text x="774" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">6 parity</text>
-<rect x="1004" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="1016" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">stage_receipts/*.sha256.json</text>
-<text x="1016" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Per-stage inputs, DB/container &amp; c</text>
-<text x="1016" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">hecksums</text>
-<rect x="1246" y="972" width="232" height="70" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-<text x="1258" y="996" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8" text-anchor="start">benchmark/independent_truth/</text>
-<text x="1258" y="1018" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">Locked CAMI II 3-arm evaluator + b</text>
-<text x="1258" y="1032" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" fill="#cbd5e1" text-anchor="start">ootstrap CI</text>
-<line x1="760" y1="906" x2="760" y2="924" stroke="#38bdf8" stroke-width="2.0" marker-end="url(#arrow)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" font-family="Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="760" fill="#ffffff"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1280" height="74" fill="#0f172a"/>
+  <text x="36" y="34" fill="#ffffff" font-size="22" font-weight="700" letter-spacing="0.2">MetaUQ v1.1.0 — End-to-End Metagenomics Workflow &amp; Scientific Audit Architecture</text>
+  <text x="36" y="56" fill="#94a3b8" font-size="12.5">Nextflow DSL2  |  Containerized (Docker / Apptainer / Singularity)  |  One-Liner CLI (--derep_ani, --derep_af, --fastp_q, --compare_references)  |  Plugin Mode for nf-core/mag</text>
+
+  <!-- Legend -->
+  <g transform="translate(888, 22)">
+    <rect x="0" y="0" width="356" height="30" rx="6" fill="#1e293b" stroke="#334155"/>
+    <rect x="12" y="8" width="14" height="14" rx="3" fill="#0f766e"/>
+    <text x="32" y="19" fill="#e2e8f0" font-size="11.5" font-weight="600">REAL Verified</text>
+    <rect x="126" y="8" width="14" height="14" rx="3" fill="#d97706"/>
+    <text x="146" y="19" fill="#e2e8f0" font-size="11.5" font-weight="600">PARTIAL / Pilot</text>
+    <rect x="252" y="8" width="14" height="14" rx="3" fill="#64748b"/>
+    <text x="272" y="19" fill="#e2e8f0" font-size="11.5" font-weight="600">STUB Wired</text>
+  </g>
+
+  <!-- ROW 1: INPUTS -> TIER 0 QC & PREFLIGHT -->
+  <!-- Box 1: Inputs -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="100" width="230" height="132" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="36" y="100" width="230" height="28" rx="10" fill="#334155"/>
+    <rect x="36" y="116" width="230" height="12" fill="#334155"/>
+    <text x="50" y="119" fill="#ffffff" font-size="12.5" font-weight="700">1. Inputs &amp; Modes</text>
+    <text x="50" y="148" fill="#0f172a" font-size="12" font-weight="600">• Paired FASTQ (--input)</text>
+    <text x="50" y="168" fill="#0f172a" font-size="12" font-weight="600">• Direct SRA/ENA (--sra)</text>
+    <text x="50" y="188" fill="#0f172a" font-size="12" font-weight="600">• Cohort Manifest (--manifest)</text>
+    <text x="50" y="210" fill="#0f766e" font-size="11.5" font-weight="700">OR --mode plugin_only</text>
+    <text x="50" y="224" fill="#475569" font-size="10.5">(Attach directly to nf-core/mag)</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="266" y1="166" x2="314" y2="166" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 2: Scientific Preflight Gate -->
+  <g filter="url(#shadow)">
+    <rect x="320" y="100" width="250" height="132" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+    <rect x="320" y="100" width="250" height="28" rx="10" fill="#0f766e"/>
+    <rect x="320" y="116" width="250" height="12" fill="#0f766e"/>
+    <text x="334" y="119" fill="#ffffff" font-size="12.5" font-weight="700">2. Scientific Preflight Gate</text>
+    <rect x="518" y="106" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="539" y="118" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="334" y="148" fill="#0f172a" font-size="12" font-weight="600">metauq preflight-guard</text>
+    <text x="334" y="167" fill="#334155" font-size="11">• Duplicate sample ID &amp; schema check</text>
+    <text x="334" y="184" fill="#334155" font-size="11">• Group mismatch &amp; mixed denominators</text>
+    <text x="334" y="201" fill="#334155" font-size="11">• Subject train/val split-leakage block</text>
+    <text x="334" y="220" fill="#0f766e" font-size="10.5" font-weight="600">Fails fast (~7s) before heavy compute</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="570" y1="166" x2="618" y2="166" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 3: Decoupled QC & Optional Host Removal -->
+  <g filter="url(#shadow)">
+    <rect x="624" y="100" width="310" height="132" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+    <rect x="624" y="100" width="310" height="28" rx="10" fill="#0f766e"/>
+    <rect x="624" y="116" width="310" height="12" fill="#0f766e"/>
+    <text x="638" y="119" fill="#ffffff" font-size="12.5" font-weight="700">3. Decoupled Read QC &amp; Dehosting</text>
+    <rect x="882" y="106" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="903" y="118" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="638" y="148" fill="#0f172a" font-size="12" font-weight="600">FastQC + fastp + MultiQC</text>
+    <text x="638" y="166" fill="#334155" font-size="11">• Runs independently of --host_index</text>
+    <text x="638" y="183" fill="#334155" font-size="11">• CLI: --fastp_q, --fastp_min_len, --skip_qc</text>
+    <text x="638" y="202" fill="#0f172a" font-size="11.5" font-weight="600">Optional Host Removal (--skip_host_removal)</text>
+    <text x="638" y="219" fill="#334155" font-size="11">• minimap2 (REAL) or Hostile (STUB)</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="934" y1="166" x2="982" y2="166" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 4: Profiling, Forecast & Reference Pruning -->
+  <g filter="url(#shadow)">
+    <rect x="988" y="100" width="256" height="132" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+    <rect x="988" y="100" width="256" height="28" rx="10" fill="#0f766e"/>
+    <rect x="988" y="116" width="256" height="12" fill="#0f766e"/>
+    <text x="1002" y="119" fill="#ffffff" font-size="12.5" font-weight="700">4. Reference Pruning &amp; Audit</text>
+    <rect x="1192" y="106" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="1213" y="118" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="1002" y="148" fill="#0f172a" font-size="12" font-weight="600">Sylph (GTDB-R220) → Forecast</text>
+    <text x="1002" y="166" fill="#334155" font-size="11">• Zero-shot MAG recovery forecast</text>
+    <text x="1002" y="183" fill="#334155" font-size="11">• Decoy pruner (--prune_min_ani/cov)</text>
+    <text x="1002" y="200" fill="#334155" font-size="11">• CoverM: pruned vs. full comparison</text>
+    <text x="1002" y="218" fill="#0f766e" font-size="10.5" font-weight="600">--compare_references JSON/HTML diff</text>
+  </g>
+
+  <!-- Connector from Row 1 down to Row 2 (Clean Reads -> Assembly) -->
+  <path d="M 779 232 L 779 262 L 151 262 L 151 286" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ROW 2: CORE ASSEMBLY -> BINNING -> REPLICON & MAG QC -> FINAL AUDIT -->
+  <!-- Box 5: Assembly & Contig Mapping -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="292" width="256" height="156" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+    <rect x="36" y="292" width="256" height="28" rx="10" fill="#0f766e"/>
+    <rect x="36" y="308" width="256" height="12" fill="#0f766e"/>
+    <text x="50" y="311" fill="#ffffff" font-size="12.5" font-weight="700">5. Assembly &amp; Contig Alignment</text>
+    <rect x="240" y="298" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="261" y="310" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="50" y="340" fill="#0f172a" font-size="12" font-weight="600">MEGAHIT (Single / Grouped / Co-Asm)</text>
+    <text x="50" y="358" fill="#334155" font-size="11">• Configurable --min_contig_len</text>
+    <text x="50" y="378" fill="#0f172a" font-size="12" font-weight="600">strobealign + samtools sort/index</text>
+    <text x="50" y="396" fill="#334155" font-size="11">• SHA-256 stage provenance receipts</text>
+    <text x="50" y="418" fill="#64748b" font-size="10.5">Optional Long-Read/Hybrid (STUB):</text>
+    <text x="50" y="434" fill="#64748b" font-size="10.5">metaMDBG / metaFlye + Polypolish</text>
+  </g>
+
+  <!-- Arrow 5 -> 6 -->
+  <line x1="292" y1="370" x2="338" y2="370" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 6: Deep Binning, Virome/Plasmidome & nrMAG -->
+  <g filter="url(#shadow)">
+    <rect x="344" y="292" width="290" height="156" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+    <rect x="344" y="292" width="290" height="28" rx="10" fill="#0f766e"/>
+    <rect x="344" y="308" width="290" height="12" fill="#0f766e"/>
+    <text x="358" y="311" fill="#ffffff" font-size="12.5" font-weight="700">6. Binning, Replicons &amp; nrMAG</text>
+    <rect x="582" y="298" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="603" y="310" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="358" y="340" fill="#0f172a" font-size="12" font-weight="600">SemiBin2 (--semibin_environment)</text>
+    <text x="358" y="357" fill="#334155" font-size="11">• Classified OOM-137 auto-retry &amp; recovery</text>
+    <text x="358" y="376" fill="#0f172a" font-size="12" font-weight="600">geNomad (Plasmid &amp; Virus Classifier)</text>
+    <text x="358" y="395" fill="#0f172a" font-size="12" font-weight="600">CheckM2 + skani nrMAG Dereplication</text>
+    <text x="358" y="413" fill="#334155" font-size="11">• CLI: --derep_ani 95 --derep_af 50</text>
+    <text x="358" y="430" fill="#334155" font-size="11">• CLI: --mag_min_completeness / contamination</text>
+  </g>
+
+  <!-- Arrow 6 -> 7 -->
+  <line x1="634" y1="370" x2="680" y2="370" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 7: Replicon Calibration & Unbinned Rescue -->
+  <g filter="url(#shadow)">
+    <rect x="686" y="292" width="268" height="156" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+    <rect x="686" y="292" width="268" height="28" rx="10" fill="#0f766e"/>
+    <rect x="686" y="308" width="268" height="12" fill="#0f766e"/>
+    <text x="700" y="311" fill="#ffffff" font-size="12.5" font-weight="700">7. Replicon &amp; Feature Rescue</text>
+    <rect x="902" y="298" width="42" height="16" rx="4" fill="#ccfbf1"/>
+    <text x="923" y="310" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">REAL</text>
+    <text x="700" y="340" fill="#0f172a" font-size="12" font-weight="600">metauq calibrate-replicon</text>
+    <text x="700" y="358" fill="#334155" font-size="11">• Separates chromosome vs. plasmid retention</text>
+    <text x="700" y="375" fill="#334155" font-size="11">• Rescues unbinned plasmids &amp; features</text>
+    <text x="700" y="395" fill="#d97706" font-size="11.5" font-weight="600">Contig Feature Mining (PARTIAL):</text>
+    <text x="700" y="413" fill="#334155" font-size="11">• NCBI AMRFinderPlus (AMR, real PDAC)</text>
+    <text x="700" y="430" fill="#334155" font-size="11">• Macrel (plasmid AMPs, real pilot)</text>
+  </g>
+
+  <!-- Arrow 7 -> 8 -->
+  <line x1="954" y1="370" x2="998" y2="370" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+  <!-- Arrow from Box 4 (Pruning) down to Box 8 (Audit) -->
+  <path d="M 1116 232 L 1116 286" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Box 8: Unified Cohort Audit & Deliverables -->
+  <g filter="url(#shadow)">
+    <rect x="1004" y="292" width="240" height="156" rx="10" fill="#0f172a" stroke="#0f766e" stroke-width="2"/>
+    <text x="1018" y="317" fill="#5eead4" font-size="13" font-weight="700">8. Unified Cohort Audit</text>
+    <rect x="1192" y="303" width="40" height="16" rx="4" fill="#0f766e"/>
+    <text x="1212" y="315" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">REAL</text>
+    <text x="1018" y="343" fill="#ffffff" font-size="11.5" font-weight="600">• metauq_report.html</text>
+    <text x="1018" y="362" fill="#e2e8f0" font-size="11">• cohort_evidence_ledger.json</text>
+    <text x="1018" y="381" fill="#e2e8f0" font-size="11">• 5-State Sample Statuses</text>
+    <text x="1018" y="400" fill="#e2e8f0" font-size="11">• Per-Stage SHA-256 Receipts</text>
+    <text x="1018" y="419" fill="#e2e8f0" font-size="11">• metauq inspect-recovery</text>
+    <text x="1018" y="438" fill="#94a3b8" font-size="10.5">• metauq audit-assemblies</text>
+  </g>
+
+  <!-- Plugin-only shortcut dashed arrow from Box 1 to Box 7 -->
+  <path d="M 151 232 L 151 248 L 820 248 L 820 286" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-teal)"/>
+  <rect x="408" y="239" width="248" height="18" rx="4" fill="#ffffff"/>
+  <text x="532" y="252" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="700">--mode plugin_only (Direct nf-core/mag Attach)</text>
+
+  <!-- ROW 3: OPTIONAL MODULAR EXTENSION TIERS -->
+  <rect x="36" y="486" width="1208" height="236" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="54" y="512" fill="#334155" font-size="13.5" font-weight="700">Optional Modular Extension Tiers (Opt-In via --tier clinical | gem_strain | frontier | full)</text>
+
+  <!-- Connector from Row 2 (Box 6) to Optional Extensions -->
+  <line x1="489" y1="448" x2="489" y2="482" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-dashed)"/>
+
+  <!-- Extension Card 1: Tier 2 Clinical & Multi-Binner -->
+  <g filter="url(#shadow)">
+    <rect x="54" y="528" width="376" height="174" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="54" y="528" width="376" height="26" rx="8" fill="#fef3c7"/>
+    <rect x="54" y="542" width="376" height="12" fill="#fef3c7"/>
+    <text x="68" y="545" fill="#92400e" font-size="12" font-weight="700">Tier 2 — Clinical, Multi-Binner &amp; Function</text>
+    <rect x="358" y="533" width="60" height="16" rx="4" fill="#d97706"/>
+    <text x="388" y="545" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">PARTIAL</text>
+    <text x="68" y="575" fill="#0f172a" font-size="11.5" font-weight="600">• AMR &amp; Plasmids:</text>
+    <text x="182" y="575" fill="#334155" font-size="11.5">AMRFinderPlus (REAL), MOB-suite</text>
+    <text x="68" y="598" fill="#0f172a" font-size="11.5" font-weight="600">• Bin Refinement:</text>
+    <text x="182" y="598" fill="#334155" font-size="11.5">COMEBin, MetaBAT2, Binette, GUNC</text>
+    <text x="68" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Taxonomy:</text>
+    <text x="182" y="621" fill="#334155" font-size="11.5">GTDB-Tk (R220)</text>
+    <text x="68" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Metabolism / BGC:</text>
+    <text x="182" y="644" fill="#334155" font-size="11.5">DRAM, gutSMASH, dbCAN3</text>
+    <text x="68" y="667" fill="#0f172a" font-size="11.5" font-weight="600">• Virome / Host:</text>
+    <text x="182" y="667" fill="#334155" font-size="11.5">CheckV + iPHoP</text>
+    <text x="68" y="690" fill="#64748b" font-size="10.5">Flags: --enable_amr, --enable_bin_refine, --enable_gtdbtk ...</text>
+  </g>
+
+  <!-- Extension Card 2: Tier 3 Metabolic GEMs & Strains -->
+  <g filter="url(#shadow)">
+    <rect x="452" y="528" width="376" height="174" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="452" y="528" width="376" height="26" rx="8" fill="#f1f5f9"/>
+    <rect x="452" y="542" width="376" height="12" fill="#f1f5f9"/>
+    <text x="466" y="545" fill="#334155" font-size="12" font-weight="700">Tier 3 — GEMs, Pangenomes &amp; Strains</text>
+    <rect x="768" y="533" width="48" height="16" rx="4" fill="#64748b"/>
+    <text x="792" y="545" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">STUB</text>
+    <text x="466" y="575" fill="#0f172a" font-size="11.5" font-weight="600">• Community GEMs:</text>
+    <text x="588" y="575" fill="#334155" font-size="11.5">CarveMe / gapseq → MICOM FBA</text>
+    <text x="466" y="598" fill="#0f172a" font-size="11.5" font-weight="600">• Pangenomics:</text>
+    <text x="588" y="598" fill="#334155" font-size="11.5">Bakta + Panaroo</text>
+    <text x="466" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Strain Dynamics:</text>
+    <text x="588" y="621" fill="#334155" font-size="11.5">inStrain + CoPTR</text>
+    <text x="466" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Orthogonal Taxon:</text>
+    <text x="588" y="644" fill="#334155" font-size="11.5">MetaPhlAn 4</text>
+    <text x="466" y="690" fill="#64748b" font-size="10.5">Flags: --enable_gem, --enable_pangenome, --enable_strains</text>
+  </g>
+
+  <!-- Extension Card 3: Tier 4–5 Frontier & Long-Read -->
+  <g filter="url(#shadow)">
+    <rect x="850" y="528" width="376" height="174" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="850" y="528" width="376" height="26" rx="8" fill="#fef3c7"/>
+    <rect x="850" y="542" width="376" height="12" fill="#fef3c7"/>
+    <text x="864" y="545" fill="#92400e" font-size="12" font-weight="700">Tier 4–5 — Frontier, Euk &amp; Long-Read</text>
+    <rect x="1154" y="533" width="60" height="16" rx="4" fill="#d97706"/>
+    <text x="1184" y="545" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">PARTIAL</text>
+    <text x="864" y="575" fill="#0f172a" font-size="11.5" font-weight="600">• AMP Mining:</text>
+    <text x="976" y="575" fill="#334155" font-size="11.5">Macrel (plasmid rescue, pilot REAL)</text>
+    <text x="864" y="598" fill="#0f172a" font-size="11.5" font-weight="600">• Eukaryotes:</text>
+    <text x="976" y="598" fill="#334155" font-size="11.5">Tiara (STUB)</text>
+    <text x="864" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Niche Dynamics:</text>
+    <text x="976" y="621" fill="#334155" font-size="11.5">PhaseFinder, MetaCHIP, SpacePHARER</text>
+    <text x="864" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Long/Hybrid:</text>
+    <text x="976" y="644" fill="#334155" font-size="11.5">metaMDBG, metaFlye, Polypolish</text>
+    <text x="864" y="690" fill="#64748b" font-size="10.5">Flags: --enable_amp, --enable_euk, --read_type hifi|ont|hybrid</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="36" y="744" fill="#64748b" font-size="11">MetaUQ v1.1.0  •  All verified modules emit SHA-256 receipts &amp; support -resume  •  https://github.com/ETao0202/MetaUQ</text>
 </svg>

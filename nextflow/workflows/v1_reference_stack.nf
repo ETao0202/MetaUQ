@@ -10,6 +10,7 @@ include {
     METAUQ_CALIBRATE_PATHWAYS;
     METAUQ_COMPARE_REFERENCES;
     METAUQ_PLAN_REFERENCE_REVIEW;
+    METAUQ_VERIFY_STAGE;
     METAUQ_VERIFY_REFERENCE_MAP;
     METAUQ_AUDIT
 } from '../modules/metauq/metauq_modules'
@@ -24,6 +25,8 @@ include {
 
 include {
     V1_MEGAHIT_COASSEMBLE;
+    V1_STAGE_HQ_MAGS;
+    V1_SKANI_TRIANGLE;
     V1_DEREP_NRMAG_SKANI;
     V1_QUANTIFY_NRMAG_MATRIX
 } from '../modules/cohort_nrmag'
@@ -38,10 +41,12 @@ include {
     V1_GTDBTK_CLASSIFY;
     V1_DRAM_METABOLISM;
     V1_GUTSMASH_ANTISMASH_DBCAN;
-    V1_CHECKV_IPHOP_VIRAL;
+    V1_CHECKV_QUALITY;
+    V1_IPHOP_HOST;
     V1_CARVEME_OR_GAPSEQ_GEM;
     V1_MICOM_COMMUNITY_FBA;
-    V1_BAKTA_PANAROO_PANGENOME;
+    V1_BAKTA_ANNOTATE;
+    V1_PANAROO_PANGENOME;
     V1_INSTRAIN_COPTR_STRAINS;
     V1_METAPHLAN4_ORTHOGONAL;
     V1_EUK_TIARA_EUKDETECT_EUKCC;
@@ -88,7 +93,7 @@ process V1_FASTP_TRIM {
 process V1_MINIMAP2_DEHOST {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:1679e915ddb9d6b4abda91880c4b48857d471bd8-0'
+    container 'quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:ad4c240457048f1d3cc0bd8c8fa39bf27d222eb7-0'
     publishDir "${params.outdir}/v1_qc/clean_reads", mode: 'copy', pattern: "*_clean_R*.fastq.gz", enabled: params.save_clean_reads
 
     input:
@@ -127,26 +132,18 @@ process V1_SYLPH_PROFILE {
     val(db_version)
 
     output:
-    tuple val(meta), path("${meta.id}_sylph.tsv"),           emit: profile
-    tuple val(meta), path("${meta.id}_sylph.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_sylph.tsv"), emit: profile
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
     sylph profile -t ${task.cpus} ${sylph_db} -1 ${r1} -2 ${r2} -o ${meta.id}_sylph.tsv
-    metauq verify-stage --stage sylph_profile --path ${meta.id}_sylph.tsv --kind tsv \\
-        --required-cols Genome_file,Eff_cov,Adjusted_ANI --min-records 0 \\
-        --input-sources "${r1.name},${r2.name},${sylph_db.name}" \\
-        --tool-version "quay.io/biocontainers/sylph:0.8.0--ha6fb395_0" \\
-        --db-version "${db_version}" \\
-        --receipt ${meta.id}_sylph.verified.json
     """
 
     stub:
     """
     printf 'Sample_file\\tGenome_file\\tTaxonomic_abundance\\tSequence_abundance\\tAdjusted_ANI\\tEff_cov\\n${meta.id}\\tGCF_000001.fna\\t55.0\\t55.0\\t99.1\\t18.5\\n' > ${meta.id}_sylph.tsv
-    echo '{"stage":"sylph_profile","passed":true,"db_version":"${db_version}","status":"stub"}' > ${meta.id}_sylph.verified.json
     """
 }
 
@@ -216,14 +213,13 @@ process V1_MEGAHIT_ASSEMBLE {
     tag "$meta.id"
     label 'process_high'
     container 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5'
-    publishDir "${params.outdir}/v1_assembly", mode: 'copy', pattern: "*_{contigs.fa,assembly.verified.json}"
+    publishDir "${params.outdir}/v1_assembly", mode: 'copy', pattern: "*_contigs.fa"
 
     input:
     tuple val(meta), path(r1), path(r2)
 
     output:
-    tuple val(meta), path("${meta.id}_contigs.fa"),             emit: contigs
-    tuple val(meta), path("${meta.id}_assembly.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_contigs.fa"), emit: contigs
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
@@ -232,28 +228,45 @@ process V1_MEGAHIT_ASSEMBLE {
     megahit -1 ${r1} -2 ${r2} -t ${task.cpus} -o megahit_out
     mv megahit_out/final.contigs.fa ${meta.id}_contigs.fa
     rm -rf megahit_out
-    metauq verify-stage --stage megahit_assembly --path ${meta.id}_contigs.fa --kind fasta \\
-        --min-records 1 \\
-        --input-sources "${r1.name},${r2.name}" \\
-        --tool-version "quay.io/biocontainers/megahit:1.2.9--h43eeafb_5" \\
-        --db-version "denovo" \\
-        --receipt ${meta.id}_assembly.verified.json
     """
 
     stub:
     """
     printf '>contig_1\\nACGTACGTACGT\\n>contig_p1\\nTGCATGCATGCA\\n>contig_v1\\nGGCCAATTGGCC\\n' > ${meta.id}_contigs.fa
-    echo '{"stage":"megahit_assembly","passed":true,"status":"stub"}' > ${meta.id}_assembly.verified.json
     """
 }
 
 process V1_CONTIG_MAP_STROBEALIGN {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/mulled-v2-2b8a3919c85e1650f67924f500f88c21963a4902:latest'
+    container 'quay.io/biocontainers/strobealign:0.20.0--hab7d0fd_0'
 
     input:
     tuple val(meta), path(contigs), path(r1), path(r2)
+
+    output:
+    tuple val(meta), path("${meta.id}_mapped.sam"), emit: sam
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    strobealign -t ${task.cpus} ${contigs} ${r1} ${r2} > ${meta.id}_mapped.sam
+    """
+
+    stub:
+    """
+    touch ${meta.id}_mapped.sam
+    """
+}
+
+process V1_SAMTOOLS_SORT_INDEX {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/samtools:1.25--h9dcdb79_0'
+
+    input:
+    tuple val(meta), path(sam)
 
     output:
     tuple val(meta), path("${meta.id}_mapped.sorted.bam"), path("${meta.id}_mapped.sorted.bam.bai"), emit: bam
@@ -262,10 +275,9 @@ process V1_CONTIG_MAP_STROBEALIGN {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    strobealign -t ${task.cpus} ${contigs} ${r1} ${r2} \\
-        | samtools sort -@ 4 -T \${TMPDIR:-.}/${meta.id}_sort -o ${meta.id}_mapped.sorted.bam
+    samtools sort -@ ${task.cpus} -T \${TMPDIR:-.}/${meta.id}_sort -o ${meta.id}_mapped.sorted.bam ${sam}
     samtools quickcheck ${meta.id}_mapped.sorted.bam
-    samtools index -@ 4 ${meta.id}_mapped.sorted.bam
+    samtools index -@ ${task.cpus} ${meta.id}_mapped.sorted.bam
     """
 
     stub:
@@ -284,12 +296,10 @@ process V1_SEMIBIN2_BIN {
     tuple val(meta), path(contigs), path(bam), path(bai)
 
     output:
-    tuple val(meta), path("${meta.id}_bins"),                   emit: bin_dir
-    tuple val(meta), path("${meta.id}_contig2bin.tsv"),         emit: contig2bin
-    tuple val(meta), path("${meta.id}_semibin2.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_bins"),           emit: bin_dir
+    tuple val(meta), path("${meta.id}_contig2bin.tsv"), emit: contig2bin
 
     script:
-    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def sb_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_semibin2/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     if [ "${params.inject_fault_stage}" = "semibin2" ] && [ -n "${params.inject_fault_marker}" ]; then
@@ -323,13 +333,6 @@ with open("${meta.id}_contig2bin.tsv", "w", newline="") as out:
                 if line.startswith(">"):
                     w.writerow([line[1:].split()[0], fa.name])
 PY
-    ${p0_env}
-    metauq verify-stage --stage semibin2_binning --path ${meta.id}_contig2bin.tsv --kind tsv \\
-        --required-cols contig_id,bin_id --min-records 0 \\
-        --input-sources "${contigs.name},${bam.name}" \\
-        --tool-version "quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0" \\
-        --db-version "${params.semibin_environment}" \\
-        --receipt ${meta.id}_semibin2.verified.json
     """
 
     stub:
@@ -337,7 +340,6 @@ PY
     mkdir -p ${meta.id}_bins
     printf '>contig_1\\nACGTACGTACGT\\n' > ${meta.id}_bins/bin.0.fa
     printf 'contig_id\\tbin_id\\ncontig_1\\tbin.0.fa\\n' > ${meta.id}_contig2bin.tsv
-    echo '{"stage":"semibin2_binning","passed":true,"status":"stub"}' > ${meta.id}_semibin2.verified.json
     """
 }
 
@@ -352,15 +354,13 @@ process V1_GENOMAD_CLASSIFY {
     path(genomad_db)
 
     output:
-    tuple val(meta), path("${meta.id}_plasmid_summary.tsv"),   emit: plasmid_summary
-    tuple val(meta), path("${meta.id}_virus_summary.tsv"),     emit: virus_summary
-    tuple val(meta), path("${meta.id}_genomad.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_plasmid_summary.tsv"), emit: plasmid_summary
+    tuple val(meta), path("${meta.id}_virus_summary.tsv"),   emit: virus_summary
 
     script:
-    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def gn_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_genomad/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
-    ${p0_env}
+    ${gn_env}
     python3 - <<'PY'
 with open("${contigs}") as fin, open("contigs_ge1kb.fa", "w") as fout:
     hdr, seq = None, []
@@ -374,26 +374,17 @@ with open("${contigs}") as fin, open("contigs_ge1kb.fa", "w") as fout:
     if hdr is not None and sum(len(s) for s in seq) >= int("${params.min_contig_len}"):
         fout.write(hdr + "".join(seq))
 PY
-    ${gn_env}
     genomad end-to-end --cleanup --enable-score-calibration \\
         --threads ${task.cpus} contigs_ge1kb.fa genomad_out ${genomad_db}
     cp genomad_out/*_summary/*_plasmid_summary.tsv ${meta.id}_plasmid_summary.tsv
     cp genomad_out/*_summary/*_virus_summary.tsv   ${meta.id}_virus_summary.tsv
     rm -f contigs_ge1kb.fa
-    ${p0_env}
-    metauq verify-stage --stage genomad_classify --path ${meta.id}_plasmid_summary.tsv --kind tsv \\
-        --required-cols seq_name,plasmid_score --min-records 0 \\
-        --input-sources "${contigs.name},${genomad_db.name}" \\
-        --tool-version "quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0" \\
-        --db-version "${genomad_db.name}" \\
-        --receipt ${meta.id}_genomad.verified.json
     """
 
     stub:
     """
     printf 'seq_name\\tplasmid_score\\ncontig_p1\\t0.92\\n' > ${meta.id}_plasmid_summary.tsv
     printf 'seq_name\\tvirus_score\\ncontig_v1\\t0.95\\n' > ${meta.id}_virus_summary.tsv
-    echo '{"stage":"genomad_classify","passed":true,"status":"stub"}' > ${meta.id}_genomad.verified.json
     """
 }
 
@@ -408,11 +399,9 @@ process V1_CHECKM2_QUALITY {
     path(checkm2_db)
 
     output:
-    tuple val(meta), path("${meta.id}_checkm2_quality.tsv"),   emit: quality_report
-    tuple val(meta), path("${meta.id}_checkm2.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_checkm2_quality.tsv"), emit: quality_report
 
     script:
-    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def cm_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_checkm2/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${cm_env}
@@ -425,19 +414,11 @@ process V1_CHECKM2_QUALITY {
     else
         echo -e "Name\\tCompleteness\\tContamination" > ${meta.id}_checkm2_quality.tsv
     fi
-    ${p0_env}
-    metauq verify-stage --stage checkm2_quality --path ${meta.id}_checkm2_quality.tsv --kind tsv \\
-        --required-cols Name,Completeness,Contamination --min-records 0 \\
-        --input-sources "${bin_dir.name}" \\
-        --tool-version "quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0" \\
-        --db-version "${checkm2_db.name}" \\
-        --receipt ${meta.id}_checkm2.verified.json
     """
 
     stub:
     """
     printf 'Name\\tCompleteness\\tContamination\\nbin.0\\t95.0\\t0.5\\n' > ${meta.id}_checkm2_quality.tsv
-    echo '{"stage":"checkm2_quality","passed":true,"status":"stub"}' > ${meta.id}_checkm2.verified.json
     """
 }
 
@@ -645,7 +626,7 @@ workflow V1_REFERENCE_STACK {
     ch_contigs = Channel.empty()
     ch_sample_contigs = Channel.empty()
     ch_for_align = Channel.empty()
-    ch_asm_receipts = Channel.empty()
+    ch_asm_to_verify = Channel.empty()
 
     if (params.read_type in ['hifi', 'ont', 'hybrid']) {
         ch_lr_join = ch_long_reads.join(ch_clean_reads)
@@ -653,7 +634,7 @@ workflow V1_REFERENCE_STACK {
         ch_contigs        = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
         ch_sample_contigs = ch_contigs
         ch_for_align      = ch_contigs.join(ch_clean_reads)
-        ch_asm_receipts   = V1_LONGREAD_HYBRID_ASSEMBLE.out.receipt.map { it[1] }
+        ch_asm_to_verify  = ch_contigs.map { meta, fa -> tuple(meta, 'longread_assembly', fa, 'fasta', '', 1, 'long_reads', 'quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0', 'denovo') }
     } else if (params.assembly_mode in ['grouped', 'coassembly']) {
         ch_grouped_reads = ch_clean_reads
             .map { meta, r1, r2 ->
@@ -663,7 +644,7 @@ workflow V1_REFERENCE_STACK {
             .groupTuple()
         V1_MEGAHIT_COASSEMBLE(ch_grouped_reads)
         ch_contigs = V1_MEGAHIT_COASSEMBLE.out.contigs
-        ch_asm_receipts = V1_MEGAHIT_COASSEMBLE.out.receipt.map { it[1] }
+        ch_asm_to_verify = ch_contigs.map { meta, fa -> tuple(meta, 'megahit_coassembly', fa, 'fasta', '', 1, 'coassembly_reads', 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5', 'denovo') }
 
         ch_contigs_by_group = ch_contigs.map { meta, fa -> tuple(meta.id, fa) }
         ch_reads_by_group   = ch_clean_reads.map { meta, r1, r2 ->
@@ -679,13 +660,14 @@ workflow V1_REFERENCE_STACK {
         ch_contigs        = V1_MEGAHIT_ASSEMBLE.out.contigs
         ch_sample_contigs = ch_contigs
         ch_for_align      = ch_contigs.join(ch_clean_reads)
-        ch_asm_receipts   = V1_MEGAHIT_ASSEMBLE.out.receipt.map { it[1] }
+        ch_asm_to_verify  = ch_contigs.map { meta, fa -> tuple(meta, 'megahit_assembly', fa, 'fasta', '', 1, "${meta.id}_clean_reads", 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5', 'denovo') }
     }
 
-    // 4. Alignment -> Deep Binning (SemiBin2 + optional COMEBin & Binette) + geNomad Virome/Plasmidome
+    // 4. Alignment (strobealign + samtools) -> Deep Binning (SemiBin2 + optional COMEBin & Binette) + geNomad Virome/Plasmidome
     V1_CONTIG_MAP_STROBEALIGN(ch_for_align)
+    V1_SAMTOOLS_SORT_INDEX(V1_CONTIG_MAP_STROBEALIGN.out.sam)
 
-    ch_for_bin = ch_sample_contigs.join(V1_CONTIG_MAP_STROBEALIGN.out.bam)
+    ch_for_bin = ch_sample_contigs.join(V1_SAMTOOLS_SORT_INDEX.out.bam)
     V1_SEMIBIN2_BIN(ch_for_bin)
 
     if (do_bin_refine) {
@@ -701,9 +683,13 @@ workflow V1_REFERENCE_STACK {
 
     V1_GENOMAD_CLASSIFY(ch_sample_contigs, genomad_db)
 
-    // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani 95% ANI nrMAG Catalog
+    // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani nrMAG Catalog
+    ch_checkm2_to_verify = Channel.empty()
     if (do_checkm2) {
         V1_CHECKM2_QUALITY(ch_final_bins, checkm2_db)
+        ch_checkm2_to_verify = V1_CHECKM2_QUALITY.out.quality_report.map { meta, tsv ->
+            tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0', checkm2_db.name)
+        }
     }
     if (do_gunc) {
         V1_GUNC_CHIMERA(ch_final_bins, gunc_db)
@@ -712,12 +698,27 @@ workflow V1_REFERENCE_STACK {
         V1_GTDBTK_CLASSIFY(ch_final_bins, gtdbtk_db)
     }
     if (do_nrmag) {
-        V1_DEREP_NRMAG_SKANI(
+        V1_STAGE_HQ_MAGS(
             ch_final_bins.map { it[1] }.collect(),
+            V1_CHECKM2_QUALITY.out.quality_report.map { it[1] }.collect()
+        )
+        V1_SKANI_TRIANGLE(V1_STAGE_HQ_MAGS.out.hq_bins_dir)
+        V1_DEREP_NRMAG_SKANI(
+            V1_STAGE_HQ_MAGS.out.hq_bins_dir,
+            V1_SKANI_TRIANGLE.out.pairs,
             V1_CHECKM2_QUALITY.out.quality_report.map { it[1] }.collect()
         )
         V1_QUANTIFY_NRMAG_MATRIX(ch_clean_reads, V1_DEREP_NRMAG_SKANI.out.nrmag_dir)
     }
+
+    // Container-isolated SHA-256 stage provenance verification (runs in MetaUQ container)
+    ch_stage_verifications = Channel.empty()
+        .mix(V1_SYLPH_PROFILE.out.profile.map { meta, tsv -> tuple(meta, 'sylph_profile', tsv, 'tsv', 'Genome_file,Eff_cov,Adjusted_ANI', 0, "${meta.id}_clean_reads,${sylph_db.name}", 'quay.io/biocontainers/sylph:0.8.0--ha6fb395_0', params.db_version) })
+        .mix(ch_asm_to_verify)
+        .mix(V1_SEMIBIN2_BIN.out.contig2bin.map { meta, tsv -> tuple(meta, 'semibin2_binning', tsv, 'tsv', 'contig_id,bin_id', 0, "${meta.id}_contigs.fa,${meta.id}_mapped.sorted.bam", 'quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0', params.semibin_environment) })
+        .mix(V1_GENOMAD_CLASSIFY.out.plasmid_summary.map { meta, tsv -> tuple(meta, 'genomad_classify', tsv, 'tsv', 'seq_name,plasmid_score', 0, "${meta.id}_contigs.fa,${genomad_db.name}", 'quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0', genomad_db.name) })
+        .mix(ch_checkm2_to_verify)
+    METAUQ_VERIFY_STAGE(ch_stage_verifications)
 
     // 6. Tier 2 & Tier 6 Contig-Level Clinical & Frontier Rescue (AMRFinderPlus + Macrel AMPs -> Replicon Audit)
     ch_feature_streams = Channel.empty()
@@ -757,7 +758,8 @@ workflow V1_REFERENCE_STACK {
             V1_MOBSUITE_PLASMID_TYPE(V1_EXTRACT_REPLICON_FASTAS.out.plasmid_fasta)
         }
         if (do_virome_host) {
-            V1_CHECKV_IPHOP_VIRAL(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, checkv_db, iphop_db)
+            V1_CHECKV_QUALITY(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, checkv_db)
+            V1_IPHOP_HOST(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, iphop_db)
         }
         if (do_spacepharer) {
             V1_EXTRACT_CRISPR_SPACERS(ch_sample_contigs)
@@ -782,10 +784,11 @@ workflow V1_REFERENCE_STACK {
         )
     }
     if (do_pangenome) {
-        V1_BAKTA_PANAROO_PANGENOME(V1_DEREP_NRMAG_SKANI.out.nrmag_dir, bakta_db)
+        V1_BAKTA_ANNOTATE(V1_DEREP_NRMAG_SKANI.out.nrmag_dir, bakta_db)
+        V1_PANAROO_PANGENOME(V1_BAKTA_ANNOTATE.out.gff_dir)
     }
     if (do_strains) {
-        ch_strain_in = V1_CONTIG_MAP_STROBEALIGN.out.bam
+        ch_strain_in = V1_SAMTOOLS_SORT_INDEX.out.bam
             .join(ch_sample_contigs)
             .join(V1_SEMIBIN2_BIN.out.contig2bin)
         V1_INSTRAIN_COPTR_STRAINS(ch_strain_in)
@@ -809,13 +812,10 @@ workflow V1_REFERENCE_STACK {
         .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
         .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
         .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
-        .mix(V1_SYLPH_PROFILE.out.receipt.map { it[1] })
+        .mix(METAUQ_VERIFY_STAGE.out.receipt.map { it[1] })
         .mix(METAUQ_VERIFY_REFERENCE_MAP.out.receipt.map { it[1] })
         .mix(ch_reference_comparisons)
         .mix(ch_review_plan)
-        .mix(ch_asm_receipts)
-        .mix(V1_SEMIBIN2_BIN.out.receipt.map { it[1] })
-        .mix(V1_GENOMAD_CLASSIFY.out.receipt.map { it[1] })
         .collect()
 
     METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)

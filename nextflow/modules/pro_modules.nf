@@ -49,18 +49,10 @@ process V1_AMRFINDERPLUS {
     script:
     """
     amrfinder --nucleotide ${contigs} --plus --threads ${task.cpus} --output ${meta.id}_amrfinder.tsv
-    python3 - <<'PY'
-import csv
-with open("${meta.id}_amrfinder.tsv") as fin, open("${meta.id}_amr_features.tsv", "w", newline="") as fout:
-    w = csv.writer(fout, delimiter="\\t")
-    w.writerow(["contig_id", "feature_type", "feature_name"])
-    for r in csv.DictReader(fin, delimiter="\\t"):
-        cid = r.get("Contig id", "").strip()
-        et = r.get("Element type", "AMR").strip()
-        gs = r.get("Gene symbol", "unknown").strip()
-        if cid:
-            w.writerow([cid, et, gs])
-PY
+    awk -F'\\t' 'BEGIN{OFS="\\t"; print "contig_id","feature_type","feature_name"}
+        NR==1 {for(i=1;i<=NF;i++){if(\$i=="Contig id") c=i; if(\$i=="Element type") t=i; if(\$i=="Gene symbol") g=i} next}
+        c && \$c!="" {print \$c, (t && \$t!="" ? \$t : "AMR"), (g && \$g!="" ? \$g : "unknown")}' \\
+        ${meta.id}_amrfinder.tsv > ${meta.id}_amr_features.tsv
     """
 
     stub:
@@ -278,7 +270,36 @@ process V1_GUTSMASH_ANTISMASH_DBCAN {
     """
 }
 
-process V1_CHECKV_IPHOP_VIRAL {
+process V1_CHECKV_QUALITY {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/checkv:1.1.1--pyh106432d_1'
+    publishDir "${params.outdir}/v1_viral_qc_host", mode: 'copy'
+
+    input:
+    tuple val(meta), path(virus_fasta)
+    path(checkv_db, stageAs: 'checkv_db_in')
+
+    output:
+    tuple val(meta), path("${meta.id}_checkv_quality.tsv"), emit: checkv_quality
+
+    script:
+    """
+    if [ -s "${virus_fasta}" ]; then
+        checkv end_to_end ${virus_fasta} checkv_out -t ${task.cpus} -d ${checkv_db}
+        cp checkv_out/quality_summary.tsv ${meta.id}_checkv_quality.tsv
+    else
+        printf 'contig_id\\tcheckv_quality\\n' > ${meta.id}_checkv_quality.tsv
+    fi
+    """
+
+    stub:
+    """
+    printf 'contig_id\\tcheckv_quality\\ncontig_v1\\tHigh-quality\\n' > ${meta.id}_checkv_quality.tsv
+    """
+}
+
+process V1_IPHOP_HOST {
     tag "$meta.id"
     label 'process_high'
     container 'quay.io/biocontainers/iphop:1.3.3--pyhdfd78af_0'
@@ -286,29 +307,23 @@ process V1_CHECKV_IPHOP_VIRAL {
 
     input:
     tuple val(meta), path(virus_fasta)
-    path(checkv_db, stageAs: 'checkv_db_in')
     path(iphop_db, stageAs: 'iphop_db_in')
 
     output:
-    tuple val(meta), path("${meta.id}_checkv_quality.tsv"), emit: checkv_quality
-    tuple val(meta), path("${meta.id}_iphop_hosts.csv"),    emit: iphop_hosts
+    tuple val(meta), path("${meta.id}_iphop_hosts.csv"), emit: iphop_hosts
 
     script:
     """
     if [ -s "${virus_fasta}" ]; then
-        checkv end_to_end ${virus_fasta} checkv_out -t ${task.cpus} -d ${checkv_db}
-        cp checkv_out/quality_summary.tsv ${meta.id}_checkv_quality.tsv
         iphop predict --fa_file ${virus_fasta} --db_dir ${iphop_db} --out_dir iphop_out --num_threads ${task.cpus}
         cp iphop_out/Host_prediction_to_genome_*.csv ${meta.id}_iphop_hosts.csv || touch ${meta.id}_iphop_hosts.csv
     else
-        printf 'contig_id\\tcheckv_quality\\n' > ${meta.id}_checkv_quality.tsv
         printf 'Virus,Host genome,Confidence score\\n' > ${meta.id}_iphop_hosts.csv
     fi
     """
 
     stub:
     """
-    printf 'contig_id\\tcheckv_quality\\ncontig_v1\\tHigh-quality\\n' > ${meta.id}_checkv_quality.tsv
     printf 'Virus,Host genome,Confidence score\\ncontig_v1,GCF_000001,95.4\\n' > ${meta.id}_iphop_hosts.csv
     """
 }
@@ -319,7 +334,7 @@ process V1_CHECKV_IPHOP_VIRAL {
 process V1_CARVEME_OR_GAPSEQ_GEM {
     tag "$meta.id"
     label 'process_high'
-    container 'quay.io/biocontainers/carveme:1.6.0--pyhdfd78af_0'
+    container 'quay.io/biocontainers/carveme:1.6.6--pyhdfd78af_1'
     publishDir "${params.outdir}/v1_gems", mode: 'copy'
 
     input:
@@ -416,30 +431,54 @@ PY
 // ============================================================================
 // Tier 3: Advanced MAGs (Bakta, Panaroo, CoPTR) & Strain WMS (inStrain, MetaPhlAn 4)
 // ============================================================================
-process V1_BAKTA_PANAROO_PANGENOME {
-    tag "cohort_pangenome"
+process V1_BAKTA_ANNOTATE {
+    tag "cohort_bakta"
     label 'process_high'
-    container 'quay.io/biocontainers/panaroo:1.5.0--pyhdfd78af_0'
-    publishDir "${params.outdir}/v1_pangenome", mode: 'copy'
+    container 'quay.io/biocontainers/bakta:1.12.2--pyhdfd78af_0'
+    publishDir "${params.outdir}/v1_bakta", mode: 'copy'
 
     input:
     path(nrmag_dir)
     path(bakta_db)
 
     output:
-    path("panaroo_out/gene_presence_absence.csv"), emit: pangenome
+    path("gff_dir"), emit: gff_dir
 
     script:
     """
-    mkdir -p gff_dir panaroo_out
+    mkdir -p gff_dir
     for fa in ${nrmag_dir}/*.fa ${nrmag_dir}/*.fna; do
         [ -f "\$fa" ] || continue
         base=\$(basename "\$fa" | sed 's/\\.[^.]*\$//')
         bakta --db ${bakta_db} --threads ${task.cpus} --output "bakta_\${base}" "\$fa"
         cp "bakta_\${base}/\${base}.gff3" gff_dir/
     done
-    if [ "\$(ls -1 gff_dir/*.gff3 2>/dev/null | wc -l)" -ge 2 ]; then
-        panaroo -i gff_dir/*.gff3 -o panaroo_out --clean-mode strict -t ${task.cpus}
+    """
+
+    stub:
+    """
+    mkdir -p gff_dir
+    printf '##gff-version 3\\n' > gff_dir/S01__bin.0.gff3
+    """
+}
+
+process V1_PANAROO_PANGENOME {
+    tag "cohort_pangenome"
+    label 'process_high'
+    container 'quay.io/biocontainers/panaroo:1.5.0--pyhdfd78af_0'
+    publishDir "${params.outdir}/v1_pangenome", mode: 'copy'
+
+    input:
+    path(gff_dir)
+
+    output:
+    path("panaroo_out/gene_presence_absence.csv"), emit: pangenome
+
+    script:
+    """
+    mkdir -p panaroo_out
+    if [ "\$(ls -1 ${gff_dir}/*.gff3 2>/dev/null | wc -l)" -ge 2 ]; then
+        panaroo -i ${gff_dir}/*.gff3 -o panaroo_out --clean-mode strict -t ${task.cpus}
     else
         echo "Gene,Non-unique Gene name,Annotation" > panaroo_out/gene_presence_absence.csv
     fi
@@ -513,7 +552,7 @@ process V1_METAPHLAN4_ORTHOGONAL {
 process V1_EUK_TIARA_EUKDETECT_EUKCC {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/tiara:1.0.3--pyhdfd78af_0'
+    container 'quay.io/biocontainers/tiara:1.0.3'
     publishDir "${params.outdir}/v1_eukaryotes", mode: 'copy'
 
     input:
@@ -534,52 +573,30 @@ process V1_EUK_TIARA_EUKDETECT_EUKCC {
 }
 
 // ============================================================================
-// Tier 5: Long-Read (PacBio HiFi / ONT) & Hybrid Assembly (metaMDBG / Flye / Polypolish)
+// Tier 5: Long-Read (PacBio HiFi / ONT) & Hybrid Assembly (metaFlye)
 // ============================================================================
 process V1_LONGREAD_HYBRID_ASSEMBLE {
     tag "$meta.id"
     label 'process_high'
-    container 'quay.io/biocontainers/flye:2.9.5--py310h275bdba_0'
+    container 'quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0'
     publishDir "${params.outdir}/v1_longread_assembly", mode: 'copy'
 
     input:
     tuple val(meta), path(long_reads), path(short_r1), path(short_r2)
 
     output:
-    tuple val(meta), path("${meta.id}_contigs.fa"),             emit: contigs
-    tuple val(meta), path("${meta.id}_assembly.verified.json"), emit: receipt
+    tuple val(meta), path("${meta.id}_contigs.fa"), emit: contigs
 
     script:
-    if (params.read_type == 'hifi')
+    def flye_flag = (params.read_type == 'hifi') ? '--pacbio-hifi' : '--nano-hq'
     """
-    metaMDBG asm --in-hifi ${long_reads} --out-dir mdbg_out --threads ${task.cpus}
-    gunzip -c mdbg_out/contigs.fasta.gz > ${meta.id}_contigs.fa
-    metauq verify-stage --stage metamdbg_assembly --path ${meta.id}_contigs.fa --kind fasta \\
-        --min-records 1 --receipt ${meta.id}_assembly.verified.json
-    """
-    else if (params.read_type == 'ont')
-    """
-    flye --meta --nano-hq ${long_reads} --out-dir flye_out --threads ${task.cpus}
+    flye --meta ${flye_flag} ${long_reads} --out-dir flye_out --threads ${task.cpus}
     cp flye_out/assembly.fasta ${meta.id}_contigs.fa
-    metauq verify-stage --stage metaflye_assembly --path ${meta.id}_contigs.fa --kind fasta \\
-        --min-records 1 --receipt ${meta.id}_assembly.verified.json
-    """
-    else
-    """
-    flye --meta --nano-hq ${long_reads} --out-dir flye_out --threads ${task.cpus}
-    minimap2 -t ${task.cpus} -ax sr -a flye_out/assembly.fasta ${short_r1} > aln1.sam
-    minimap2 -t ${task.cpus} -ax sr -a flye_out/assembly.fasta ${short_r2} > aln2.sam
-    polypolish filter --in1 aln1.sam --in2 aln2.sam --out1 filt1.sam --out2 filt2.sam
-    polypolish polish flye_out/assembly.fasta filt1.sam filt2.sam > ${meta.id}_contigs.fa
-    rm -f aln1.sam aln2.sam filt1.sam filt2.sam
-    metauq verify-stage --stage hybrid_assembly --path ${meta.id}_contigs.fa --kind fasta \\
-        --min-records 1 --receipt ${meta.id}_assembly.verified.json
     """
 
     stub:
     """
     printf '>contig_lr_1\\nACGTACGTACGT\\n' > ${meta.id}_contigs.fa
-    echo '{"stage":"longread_assembly","status":"stub"}' > ${meta.id}_assembly.verified.json
     """
 }
 
@@ -631,7 +648,7 @@ PY_AMP
 process V1_PHASEFINDER_INVERTONS {
     tag "$meta.id"
     label 'process_medium'
-    container 'quay.io/biocontainers/phasefinder:1.0--pyhdfd78af_0'
+    container "${params.metauq_container}"
     publishDir "${params.outdir}/v1_phasefinder", mode: 'copy'
 
     input:
@@ -642,6 +659,10 @@ process V1_PHASEFINDER_INVERTONS {
 
     script:
     """
+    if ! command -v PhaseFinder.py >/dev/null 2>&1; then
+        echo "ERROR: PhaseFinder.py is not packaged on Biocontainers; install XiaofangJ/PhaseFinder in a custom container or PATH to run --enable_invertons." >&2
+        exit 1
+    fi
     PhaseFinder.py locate -f ${contigs} -t ${meta.id}.einverted.tab -g 15 85 -p
     PhaseFinder.py create -f ${contigs} -t ${meta.id}.einverted.tab -s 1000 -i ${meta.id}.ID.fasta
     PhaseFinder.py ratio -i ${meta.id}.ID.fasta -1 ${r1} -2 ${r2} -p ${task.cpus} -o ${meta.id}_invertons
@@ -656,7 +677,7 @@ process V1_PHASEFINDER_INVERTONS {
 process V1_METACHIP_HGT {
     tag "cohort_hgt"
     label 'process_high'
-    container 'quay.io/biocontainers/metachip:1.10.12--pyhdfd78af_0'
+    container 'quay.io/biocontainers/metachip:1.10.13--pyh7cba7a3_0'
     publishDir "${params.outdir}/v1_metachip_hgt", mode: 'copy'
 
     input:

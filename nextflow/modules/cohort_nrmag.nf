@@ -5,14 +5,13 @@ process V1_MEGAHIT_COASSEMBLE {
     tag "$group_id"
     label 'process_high'
     container 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5'
-    publishDir "${params.outdir}/v1_coassembly", mode: 'copy', pattern: "*_{contigs.fa,assembly.verified.json}"
+    publishDir "${params.outdir}/v1_coassembly", mode: 'copy', pattern: "*_contigs.fa"
 
     input:
     tuple val(group_id), path(r1_list), path(r2_list)
 
     output:
-    tuple val(meta), path("${group_id}_contigs.fa"),             emit: contigs
-    tuple val(meta), path("${group_id}_assembly.verified.json"), emit: receipt
+    tuple val(meta), path("${group_id}_contigs.fa"), emit: contigs
 
     script:
     meta = [id: group_id]
@@ -22,37 +21,31 @@ process V1_MEGAHIT_COASSEMBLE {
     megahit -1 ${r1_csv} -2 ${r2_csv} -t ${task.cpus} -o megahit_out
     mv megahit_out/final.contigs.fa ${group_id}_contigs.fa
     rm -rf megahit_out
-    metauq verify-stage --stage megahit_coassembly --path ${group_id}_contigs.fa --kind fasta \\
-        --min-records 1 --receipt ${group_id}_assembly.verified.json
     """
 
     stub:
     meta = [id: group_id]
     """
     printf '>contig_1\\nACGTACGTACGT\\n' > ${group_id}_contigs.fa
-    echo '{"stage":"megahit_coassembly","status":"stub"}' > ${group_id}_assembly.verified.json
     """
 }
 
-// Species-level (95% ANI) cohort nrMAG dereplication using `skani` + CheckM2 quality score
-process V1_DEREP_NRMAG_SKANI {
-    tag "cohort_nrmag_derep"
-    label 'process_high'
-    container 'quay.io/biocontainers/skani:0.2.2--ha6fb395_2'
-    publishDir "${params.outdir}/v1_nrmag_catalog", mode: 'copy'
+// Stage CheckM2-passing MAGs in MetaUQ container (guarantees Python3 regardless of skani image)
+process V1_STAGE_HQ_MAGS {
+    tag "cohort_nrmag_stage"
+    label 'process_single'
+    container "${params.metauq_container}"
 
     input:
     path(bin_dirs)
     path(checkm2_tables)
 
     output:
-    path("nrmag_catalog"),               emit: nrmag_dir
-    path("nrmag_clusters.tsv"),          emit: clusters_tsv
-    path("nrmag_derep.verified.json"),   emit: receipt
+    path("all_hq_bins"), emit: hq_bins_dir
 
     script:
     """
-    mkdir -p all_hq_bins nrmag_catalog
+    mkdir -p all_hq_bins
     python3 - <<'PY'
 import csv, gzip, shutil
 from pathlib import Path
@@ -82,15 +75,66 @@ for bdir in sorted(Path(".").glob("*_bins")):
         else:
             shutil.copy2(fa, dst)
         staged.append(dst)
-print(f"Staged {len(staged)} passing MAGs for skani 95% ANI dereplication.")
+print(f"Staged {len(staged)} passing MAGs for skani dereplication.")
 PY
+    """
 
-    if [ "\$(ls -1 all_hq_bins/*.fa 2>/dev/null | wc -l)" -gt 0 ]; then
-        skani triangle -t ${task.cpus} --sparse all_hq_bins/*.fa > skani_pairs.tsv
+    stub:
+    """
+    mkdir -p all_hq_bins
+    printf '>contig_1\\nACGTACGTACGT\\n' > all_hq_bins/S01__bin.0.fa
+    """
+}
+
+// Pure skani ANI triangle step (zero Python/MetaUQ dependency inside skani Biocontainer)
+process V1_SKANI_TRIANGLE {
+    tag "cohort_skani_ani"
+    label 'process_high'
+    container 'quay.io/biocontainers/skani:0.2.2--ha6fb395_2'
+
+    input:
+    path(hq_bins_dir)
+
+    output:
+    path("skani_pairs.tsv"), emit: pairs
+
+    script:
+    """
+    if [ "\$(ls -1 ${hq_bins_dir}/*.fa 2>/dev/null | wc -l)" -gt 0 ]; then
+        skani triangle -t ${task.cpus} --sparse ${hq_bins_dir}/*.fa > skani_pairs.tsv
     else
         touch skani_pairs.tsv
     fi
+    """
 
+    stub:
+    """
+    touch skani_pairs.tsv
+    """
+}
+
+// Cluster skani ANI graph + pick highest CheckM2 quality representative + verify-stage in MetaUQ container
+process V1_DEREP_NRMAG_SKANI {
+    tag "cohort_nrmag_derep"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/v1_nrmag_catalog", mode: 'copy'
+
+    input:
+    path(hq_bins_dir)
+    path(skani_pairs)
+    path(checkm2_tables)
+
+    output:
+    path("nrmag_catalog"),               emit: nrmag_dir
+    path("nrmag_clusters.tsv"),          emit: clusters_tsv
+    path("nrmag_derep.verified.json"),   emit: receipt
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    mkdir -p nrmag_catalog
     python3 - <<'PY'
 import csv, shutil
 from collections import defaultdict
@@ -105,7 +149,8 @@ for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
             cont = float(r.get("Contamination", 100.0))
             qual[f"{sid}__{r['Name']}"] = (comp - 5.0 * cont, comp, cont)
 
-mags = sorted(p.stem for p in Path("all_hq_bins").glob("*.fa"))
+hq_dir = Path("${hq_bins_dir}")
+mags = sorted(p.stem for p in hq_dir.glob("*.fa"))
 parent = {m: m for m in mags}
 def find(x):
     while parent[x] != x:
@@ -113,8 +158,9 @@ def find(x):
         x = parent[x]
     return x
 
-if Path("skani_pairs.tsv").stat().st_size > 0:
-    with open("skani_pairs.tsv") as fh:
+pairs_path = Path("${skani_pairs}")
+if pairs_path.stat().st_size > 0:
+    with pairs_path.open() as fh:
         for line in fh:
             if line.startswith("Ref_file") or not line.strip():
                 continue
@@ -139,7 +185,7 @@ with open("nrmag_clusters.tsv", "w", newline="") as out:
     for idx, (_, members) in enumerate(sorted(clusters.items()), start=1):
         cid = f"SGB_{idx:05d}"
         rep = max(members, key=lambda m: qual.get(m, (0.0, 0.0, 0.0))[0])
-        shutil.copy2(Path("all_hq_bins") / f"{rep}.fa", Path("nrmag_catalog") / f"{rep}.fa")
+        shutil.copy2(hq_dir / f"{rep}.fa", Path("nrmag_catalog") / f"{rep}.fa")
         for m in sorted(members):
             qs, comp, cont = qual.get(m, (0.0, 0.0, 0.0))
             w.writerow([cid, rep, m, f"{qs:.2f}", f"{comp:.2f}", f"{cont:.2f}", len(members)])
@@ -147,6 +193,8 @@ PY
 
     metauq verify-stage --stage nrmag_derep --path nrmag_clusters.tsv --kind tsv \\
         --required-cols cluster_id,representative_mag,member_mag --min-records 0 \\
+        --tool-version "quay.io/biocontainers/skani:0.2.2--ha6fb395_2" \\
+        --db-version "ani${params.derep_ani}_af${params.derep_af}" \\
         --receipt nrmag_derep.verified.json
     """
 

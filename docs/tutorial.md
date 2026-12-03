@@ -2,7 +2,15 @@
 
 Run MetaUQ end-to-end on **macOS**, **Linux workstations**, or **any SLURM HPC cluster** without manually compiling bioinformatics tools. All 35+ tools (`fastp`, `Sylph`, `CoverM`, `MEGAHIT`, `strobealign`, `SemiBin2`, `geNomad`, `CheckM2`, `skani`, etc.) and MetaUQ (`ghcr.io/etao0202/metauq:1.1.0`) run inside public containers.
 
-## Step 0: Prerequisites (2 Minutes)
+## Step 0: Prerequisites & Platform Support (2 Minutes)
+
+| Platform | `--mode plugin_only` (Audit / Replicon Rescue) | `--mode v1_stack` (Full Assembly / Binning / Profiling) |
+| :--- | :---: | :---: |
+| **Linux Workstation / Server** (Docker / Apptainer) | Fully supported | Fully supported |
+| **Any HPC Cluster** (SLURM / PBS / SGE + Apptainer / Singularity) | Fully supported | Fully supported (recommended for real cohorts) |
+| **macOS (Apple Silicon M1–M4)** | Fully supported (native Python or `arm64` Docker) | Smoke/stub only (most Biocontainers are `linux/amd64` + high RAM) |
+| **Windows** | Requires WSL2 + Docker | Requires WSL2 + Docker (Nextflow does not support native Windows) |
+
 1. Install **Nextflow (`>= 23.10.0`)** (requires Java `>= 17`) following the [official Nextflow installation guide](https://www.nextflow.io/docs/latest/install.html).
 2. Ensure one container runtime is available:
    - **Laptop / Linux workstation**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine (`-profile docker`)

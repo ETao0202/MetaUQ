@@ -190,6 +190,37 @@ process METAUQ_CALIBRATE_PATHWAYS {
     """
 }
 
+process METAUQ_VERIFY_STAGE {
+    tag "${meta.id}:${stage}"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/00_stage_receipts", mode: 'copy'
+
+    input:
+    tuple val(meta), val(stage), path(target_file), val(kind), val(required_cols), val(min_records), val(input_sources), val(tool_version), val(db_version)
+
+    output:
+    tuple val(meta), path("${meta.id}_${stage}.verified.json"), emit: receipt
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def req_arg = required_cols ? "--required-cols '${required_cols}'" : ""
+    """
+    ${p0_env}
+    metauq verify-stage --stage '${stage}' --path '${target_file}' --kind '${kind}' \\
+        ${req_arg} --min-records ${min_records} \\
+        --input-sources '${input_sources}' \\
+        --tool-version '${tool_version}' \\
+        --db-version '${db_version}' \\
+        --receipt '${meta.id}_${stage}.verified.json'
+    """
+
+    stub:
+    """
+    echo '{"stage":"${stage}","passed":true,"db_version":"${db_version}","status":"stub"}' > '${meta.id}_${stage}.verified.json'
+    """
+}
+
 process METAUQ_VERIFY_REFERENCE_MAP {
     tag "${meta.id}:${arm}"
     label 'process_single'
