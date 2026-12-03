@@ -111,19 +111,21 @@ See [`results/core_pipeline_acceptance_v110/`](results/core_pipeline_acceptance_
 
 ## Quick Start
 
-### 1. Run the <1-Minute Smoke Test (No Heavy Databases Required)
+> New to MetaUQ? Follow the **[Step-by-Step User Tutorial](docs/tutorial.md)** (macOS / Linux / any SLURM HPC).
+
+### 1. Run the <1-Minute Smoke Test Anywhere (No Clone or Databases Required)
 ```bash
-pip install -e .
-nextflow run main.nf -profile test
+# Laptop / server with Docker (or replace docker with apptainer / singularity on HPC)
+nextflow run ETao0202/MetaUQ -r main -profile test,docker
 ```
 
 ### 2. Run End-to-End directly from SRA/ENA (`--sra`) or Local Samplesheet (`--input`)
 ```bash
-# Download core databases (~19 GB: Sylph GTDB-R220, geNomad, CheckM2)
+# Download core databases (~19 GB: Sylph GTDB-R220, geNomad, CheckM2; auto-uses Docker/Apptainer)
 bash scripts/metauq_download_dbs.sh --db-dir ./metauq_dbs --tier core
 
 # Run Clinical + AMP Frontier Stack on SRA accessions with Docker/Apptainer
-nextflow run main.nf -profile docker,v1_gut \
+nextflow run ETao0202/MetaUQ -r main -profile docker,v1_gut \
     --sra ERR9190637,ERR9190638 \
     --sylph_db ./metauq_dbs/gtdb-r220-c200-dbv1.syldb \
     --genomad_db ./metauq_dbs/genomad_db \
@@ -143,6 +145,7 @@ nextflow run main.nf -profile docker,v1_gut \
 ---
 
 ## Documentation
+- **[Step-by-Step User Tutorial (Start Here)](docs/tutorial.md)**
 - [Installation & Database Setup](docs/installation.md)
 - [Usage Guide & CLI Reference](docs/usage.md)
 - [6-Tier Module Catalog](docs/modules.md)

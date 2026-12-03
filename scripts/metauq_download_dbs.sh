@@ -22,8 +22,22 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-mkdir -p "${DB_DIR}"
+DB_DIR="$(mkdir -p "${DB_DIR}" && cd "${DB_DIR}" && pwd)"
 echo "[MetaUQ DB Setup] Target directory: ${DB_DIR} | Tier: ${TIER}"
+
+run_with_container() {
+  local image="$1"; shift
+  if command -v docker >/dev/null 2>&1; then
+    docker run --rm -v "${DB_DIR}:${DB_DIR}" -w "${DB_DIR}" "${image}" "$@"
+  elif command -v apptainer >/dev/null 2>&1; then
+    apptainer exec --bind "${DB_DIR}:${DB_DIR}" "docker://${image}" "$@"
+  elif command -v singularity >/dev/null 2>&1; then
+    singularity exec --bind "${DB_DIR}:${DB_DIR}" "docker://${image}" "$@"
+  else
+    echo "  -> Neither local binary nor docker/apptainer/singularity found; skipping: $*" >&2
+    return 1
+  fi
+}
 
 # 1. Sylph GTDB-R220 pre-sketched database (~13 GB)
 if [ ! -f "${DB_DIR}/gtdb-r220-c200-dbv1.syldb" ]; then
@@ -41,7 +55,7 @@ if [ ! -d "${DB_DIR}/genomad_db" ]; then
   if command -v genomad >/dev/null 2>&1; then
     genomad download-database "${DB_DIR}"
   else
-    echo "  -> 'genomad' not in PATH; run inside container: genomad download-database ${DB_DIR}"
+    run_with_container "quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0" genomad download-database "${DB_DIR}" || true
   fi
 else
   echo "[2/4] geNomad database already exists."
@@ -50,11 +64,11 @@ fi
 # 3. CheckM2 database (~3.0 GB)
 if [ ! -d "${DB_DIR}/checkm2_db" ]; then
   echo "[3/4] Downloading CheckM2 database..."
+  mkdir -p "${DB_DIR}/checkm2_db"
   if command -v checkm2 >/dev/null 2>&1; then
-    mkdir -p "${DB_DIR}/checkm2_db"
     checkm2 database --download --path "${DB_DIR}/checkm2_db"
   else
-    echo "  -> 'checkm2' not in PATH; run inside container: checkm2 database --download --path ${DB_DIR}/checkm2_db"
+    run_with_container "quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0" checkm2 database --download --path "${DB_DIR}/checkm2_db" || true
   fi
 else
   echo "[3/4] CheckM2 database already exists."
@@ -65,16 +79,26 @@ if [[ "${TIER}" == "clinical" || "${TIER}" == "full" ]]; then
   echo "[4/4] Setting up Clinical Tier databases (AMRFinderPlus / CheckV / GUNC)..."
   if command -v amrfinder_update >/dev/null 2>&1; then
     amrfinder_update --database "${DB_DIR}/amrfinder_db" || true
+  else
+    run_with_container "quay.io/biocontainers/ncbi-amrfinderplus:3.12.8--h283d18e_0" amrfinder_update --database "${DB_DIR}/amrfinder_db" || true
   fi
-  if command -v checkv >/dev/null 2>&1 && [ ! -d "${DB_DIR}/checkv_db" ]; then
-    checkv download_database "${DB_DIR}/checkv_db" || true
+  if [ ! -d "${DB_DIR}/checkv_db" ]; then
+    if command -v checkv >/dev/null 2>&1; then
+      checkv download_database "${DB_DIR}/checkv_db" || true
+    else
+      run_with_container "quay.io/biocontainers/checkv:1.0.3--pyhdfd78af_0" checkv download_database "${DB_DIR}/checkv_db" || true
+    fi
   fi
-  if command -v gunc >/dev/null 2>&1 && [ ! -d "${DB_DIR}/gunc_db" ]; then
+  if [ ! -d "${DB_DIR}/gunc_db" ]; then
     mkdir -p "${DB_DIR}/gunc_db"
-    gunc download_db "${DB_DIR}/gunc_db" || true
+    if command -v gunc >/dev/null 2>&1; then
+      gunc download_db "${DB_DIR}/gunc_db" || true
+    else
+      run_with_container "quay.io/biocontainers/gunc:1.0.6--pyhdfd78af_0" gunc download_db "${DB_DIR}/gunc_db" || true
+    fi
   fi
 else
   echo "[4/4] Core tier selected; skipping optional clinical databases."
 fi
 
-echo "[MetaUQ DB Setup] Done. Pass --sylph_db, --genomad_db, --checkm2_db to 'nextflow run main.nf'."
+echo "[MetaUQ DB Setup] Done. Pass --sylph_db, --genomad_db, --checkm2_db to 'nextflow run ETao0202/MetaUQ'."
