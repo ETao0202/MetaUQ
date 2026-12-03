@@ -142,7 +142,16 @@ REF_CANDS="/fs/scratch/PCON0721/MetaUQ/db/gate0b_regimes/species_missing.txt"
 REF_DIR="/fs/scratch/PCON0721/MetaUQ/db/gate0b_regimes/complete"
 GENOMAD_DB="/fs/scratch/PCON0721/MetaUQ/db/genomad_db/genomad_db"
 
-# Create a compact Arm A (native Nextflow: no auto-retry, errorStrategy=finish) config overlay
+# Create typed boolean config overlay for Core V1 acceptance (avoids Nextflow 26 CLI string-bool parsing)
+cat > "${OUT_ROOT}/core_osc.config" <<'CFG'
+params {
+    enable_fastqc      = false
+    enable_checkm2     = false
+    enable_nrmag_derep = false
+}
+CFG
+
+# Create a compact Arm A/B (no auto-retry, errorStrategy=finish) config overlay
 cat > "${OUT_ROOT}/arm_no_retry.config" <<'CFG'
 process {
     errorStrategy = 'finish'
@@ -202,7 +211,7 @@ run_dataset_suite() {
 
   local common_args=(
     --mode v1_stack --tier core
-    --enable_fastqc=false --enable_checkm2=false --enable_nrmag_derep=false
+    -c "${OUT_ROOT}/core_osc.config"
     --input "${ss}"
     --sylph_db "${SYLPH_DB}"
     --reference_candidates "${REF_CANDS}"
@@ -308,7 +317,7 @@ run_dataset_suite() {
   t0=$(date +%s)
   "${NF_BIN}" run main.nf \
     --mode v1_stack --tier core \
-    --enable_fastqc=false --enable_checkm2=false --enable_nrmag_derep=false \
+    -c "${OUT_ROOT}/core_osc.config" \
     --input "${ss}" \
     --sylph_db "${SYLPH_DB}" \
     --reference_candidates "${REF_CANDS}" \
