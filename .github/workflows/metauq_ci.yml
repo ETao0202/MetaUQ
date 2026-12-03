@@ -1,4 +1,4 @@
-name: MetaUQ v1.0.0 CI (Python Unit Tests + Nextflow DSL2 Smoke & Stub Validation)
+name: MetaUQ v1.1.0 CI (Unit Tests + Strict Entrypoint, Guardrail & Stub Assertions)
 
 on:
   push:
@@ -17,19 +17,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install MetaUQ v1.0.0 (zero heavy dependencies)
+      - name: Install MetaUQ (zero heavy dependencies)
         run: pip install --no-cache-dir -e .
 
-      - name: Run all unit, Stage 3 guardrail & verification tests
+      - name: Run all unit, scientific-guardrail, provenance & nf-core/mag ingest tests
         run: |
           python3 -m unittest \
             tests/test_math_invariants.py \
             tests/test_sylph_decoy_pruner.py \
             tests/test_metauq_cli.py \
             tests/test_metauq_guards.py \
-            tests/test_metauq_verify.py -v
+            tests/test_metauq_verify.py \
+            tests/test_pipeline_integrity.py -v
 
-      - name: Run end-to-end 5-command CLI smoke audit + verify-stage
+      - name: Run real CLI smoke audit + verify-stage provenance receipts
         run: |
           mkdir -p ci_smoke/staged ci_smoke/audit
           for SID in S01_gut S02_lowbio; do
@@ -51,10 +52,13 @@ jobs:
               --tau 0.30 --focus-modules M00176
           done
           metauq audit --input-dir ci_smoke/staged --output-dir ci_smoke/audit --export-parslet
-          metauq verify-stage --stage ci_ledger --path ci_smoke/audit/cohort_evidence_ledger.json --kind json
-          metauq verify-stage --stage ci_summary --path ci_smoke/audit/cohort_evidence_summary.tsv --kind tsv --required-cols sample_id,assembly_grade --min-records 2
+          metauq verify-stage --stage ci_ledger --path ci_smoke/audit/cohort_evidence_ledger.json --kind json \
+            --input-sources ci_smoke/staged --tool-version metauq:1.1.0 --db-version smoke_fixture \
+            --receipt ci_smoke/audit/ledger.verified.json
+          metauq verify-stage --stage ci_summary --path ci_smoke/audit/cohort_evidence_summary.tsv --kind tsv \
+            --required-cols sample_id,terminal_state,terminal_reason,assembly_grade --min-records 2
 
-  nextflow-dsl2-validation:
+  nextflow-real-plugin-and-stub-validation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,12 +75,69 @@ jobs:
         with:
           version: '24.04.4'
 
-      - name: Validate real plugin_only smoke test (-profile test)
-        run: nextflow run main.nf -profile test
-
-      - name: Validate full 6-tier V1 stack wiring (-stub-run --tier full --sra)
+      - name: "[REAL] Validate plugin_only smoke test (-profile test) with strict assertions"
         run: |
-          nextflow run main.nf -stub-run \
-            --mode v1_stack --tier full \
-            --sra ERR9190637,ERR9190638 \
-            --outdir ci_stub_full
+          nextflow run main.nf -profile test
+          python3 - <<'PY'
+          import csv, json
+          from pathlib import Path
+
+          out = Path("results/smoke_test_out")
+          summary = out / "05_cohort_audit/cohort_evidence_summary.tsv"
+          ledger = out / "05_cohort_audit/cohort_evidence_ledger.json"
+          trace = out / "pipeline_info/execution_trace.tsv"
+          assert summary.exists() and summary.stat().st_size > 0
+          assert ledger.exists() and ledger.stat().st_size > 0
+          assert trace.exists() and trace.stat().st_size > 0
+
+          rows = list(csv.DictReader(summary.open(), delimiter="\t"))
+          sids = {r["sample_id"] for r in rows}
+          assert sids == {"S01_gut", "S02_lowbio"}, f"Missing expected samples: {sids}"
+          for r in rows:
+              assert r["terminal_state"] in {"SUCCESS", "NOT_DETECTED", "MISSING_REF", "INSUFFICIENT_EVIDENCE", "STEP_FAILED"}
+
+          trows = list(csv.DictReader(trace.open(), delimiter="\t"))
+          completed = [r for r in trows if r.get("status") == "COMPLETED"]
+          assert len(completed) >= 9, f"Expected >=9 completed tasks, got {len(completed)}"
+          print(f"[CI REAL PASS] samples={sorted(sids)}, completed_tasks={len(completed)}")
+          PY
+
+      - name: "[REAL NEGATIVE] Assert empty plugin_only input fails non-zero"
+        run: |
+          mkdir -p ci_empty_dir
+          if nextflow run main.nf --mode plugin_only --input ci_empty_dir --outdir ci_empty_out; then
+            echo "ERROR: empty plugin_only unexpectedly exited 0!"
+            exit 1
+          else
+            echo "[CI PASS] empty plugin_only correctly rejected with non-zero exit."
+          fi
+
+      - name: "[STUB DATAFLOW] Validate grouped coassembly join + full 6-tier stub wiring"
+        run: |
+          mkdir -p ci_stub_in
+          printf 'sample_id,group_id,fastq_1,fastq_2\nS1,grpA,ci_stub_in/S1_R1.fq.gz,ci_stub_in/S1_R2.fq.gz\nS2,grpA,ci_stub_in/S2_R1.fq.gz,ci_stub_in/S2_R2.fq.gz\n' > ci_stub_in/samplesheet.csv
+          touch ci_stub_in/S1_R1.fq.gz ci_stub_in/S1_R2.fq.gz ci_stub_in/S2_R1.fq.gz ci_stub_in/S2_R2.fq.gz
+          nextflow run main.nf -stub-run --mode v1_stack --tier core --assembly_mode grouped \
+            --input ci_stub_in/samplesheet.csv --outdir ci_stub_grouped
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          trows = list(csv.DictReader(Path("ci_stub_grouped/pipeline_info/execution_trace.tsv").open(), delimiter="\t"))
+          names = [r["name"] for r in trows if r.get("status") == "COMPLETED"]
+          assert any("V1_MEGAHIT_COASSEMBLE" in n for n in names), "Coassembly task did not run"
+          assert sum("V1_CONTIG_MAP_STROBEALIGN" in n for n in names) == 2, f"Expected 2 aligned samples in grouped mode, got {names}"
+          assert sum("V1_SEMIBIN2_BIN" in n for n in names) == 2, f"Expected 2 binned samples in grouped mode, got {names}"
+          print("[CI STUB GROUPED PASS] coassembly->align->bin join verified for all samples.")
+          PY
+
+          nextflow run main.nf -stub-run --mode v1_stack --tier full \
+            --sra ERR9190637,ERR9190638 --outdir ci_stub_full
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          trows = list(csv.DictReader(Path("ci_stub_full/pipeline_info/execution_trace.tsv").open(), delimiter="\t"))
+          completed = [r["name"] for r in trows if r.get("status") == "COMPLETED"]
+          assert any("V1_CHECKV_IPHOP_VIRAL" in n for n in completed), "V1_CHECKV_IPHOP_VIRAL did not complete"
+          assert any("METAUQ_AUDIT" in n for n in completed), "METAUQ_AUDIT did not complete"
+          print(f"[CI STUB FULL PASS] completed_tasks={len(completed)}")
+          PY

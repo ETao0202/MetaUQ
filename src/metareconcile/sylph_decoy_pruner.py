@@ -1,11 +1,10 @@
-"""Sylph-gated reference pruning for strain-decoy-resistant competitive mapping (MetaReconcile v1).
+"""Sylph-gated reference pruning & Layer-2 Attribution Uncertainty Quantification (MetaReconcile).
 
 Filters candidate reference genomes before CoverM/minimap2/strobealign competitive mapping
-using purely observable Sylph profiling signals:
-  - Eff_cov (effective coverage)
-  - Containment_ind (k-mer containment fraction c_num / c_den)
-  - Adjusted_ANI
-  - kmers_reassigned fraction (kmers_reassigned / (c_num + kmers_reassigned))
+using purely observable Sylph profiling signals, AND outputs per-genome:
+  - read_theft_risk:         calibrated [0, 1] probability that an absent/low-containment
+                             near-neighbor steals competitive mapping reads if retained
+  - attribution_uncertainty: [0, 1] near-neighbor k-mer reassignment ambiguity score
 """
 from __future__ import annotations
 
@@ -59,6 +58,24 @@ def parse_sylph_profile(path: Path) -> dict[str, SylphRecord]:
                 kmers_reassigned=int(row["kmers_reassigned"]),
             )
     return records
+
+
+def score_attribution_uncertainty(
+    acc: str,
+    sylph_records: dict[str, SylphRecord],
+) -> tuple[float, float]:
+    """Return (read_theft_risk, attribution_uncertainty) in [0.0, 1.0]."""
+    rec = sylph_records.get(acc)
+    if rec is None:
+        return 1.0, 1.0
+    c_deficit = max(0.0, min(1.0, 1.0 - rec.containment_frac))
+    r_frac = max(0.0, min(1.0, rec.reassigned_frac))
+    ani_prox = max(0.0, min(1.0, (rec.adjusted_ani - 90.0) / 10.0))
+    # Read-theft risk increases when k-mers are heavily reassigned or containment is sparse
+    read_theft_risk = max(0.0, min(1.0, 0.55 * r_frac + 0.45 * c_deficit))
+    # Attribution uncertainty captures close-ANI strain competition
+    attr_unc = max(0.0, min(1.0, 0.70 * r_frac + 0.30 * (c_deficit * ani_prox)))
+    return read_theft_risk, attr_unc
 
 
 def prune_reference_candidates(

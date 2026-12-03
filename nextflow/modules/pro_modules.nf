@@ -286,8 +286,8 @@ process V1_CHECKV_IPHOP_VIRAL {
 
     input:
     tuple val(meta), path(virus_fasta)
-    path(checkv_db)
-    path(iphop_db)
+    path(checkv_db, stageAs: 'checkv_db_in')
+    path(iphop_db, stageAs: 'iphop_db_in')
 
     output:
     tuple val(meta), path("${meta.id}_checkv_quality.tsv"), emit: checkv_quality

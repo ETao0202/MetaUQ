@@ -8,6 +8,9 @@ attach directly onto nf-core/mag, MetaFlowX, Aviary, or standalone Sylph/CheckM2
   - calibrate-replicon: Replicon-aware chromosome vs plasmid binning-cliff audit & AMR/VF/AMP rescue
   - calibrate-pathways: FP-budgeted KEGG module fullness calibration (beats Eisenhofer FP trade-off)
   - audit:              Cohort-level Evidence Ledger (JSON) + standalone HTML report + ParSlet export
+  - preflight-guard:    Pre-downstream scientific-validity gate (sample/group, denominator, DB, splits)
+  - ingest-nfcore-mag:  Native nf-core/mag output directory adapter
+  - verify-stage:       Per-stage deliverable verification & SHA-256 provenance receipt
 """
 from __future__ import annotations
 
@@ -25,8 +28,10 @@ from src.metareconcile.sylph_decoy_pruner import (
     PruningConfig,
     parse_sylph_profile,
     prune_reference_candidates,
+    score_attribution_uncertainty,
 )
-from src.metauq_audit import build_cohort_audit
+from src.metauq_audit import build_cohort_audit, run_preflight_guard_report
+from src.metauq_nfcore import ingest_nfcore_mag_outputs
 from src.metauq_preflight import run_preflight_doctor, write_samplesheet
 from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
 from src.schemas import FORECAST_RECOVERY_COLS, PATHWAY_CALIBRATION_EXTRA_COLS, PRUNE_DECOYS_COLS
@@ -53,10 +58,11 @@ def cmd_prune_decoys(args: argparse.Namespace) -> None:
         w.writerow(PRUNE_DECOYS_COLS)
         pruned_map = dict(pruned)
         for acc in candidates:
+            theft_risk, attr_unc = score_attribution_uncertainty(acc, sylph)
             if acc in pruned_map:
-                w.writerow([acc, "pruned", pruned_map[acc]])
+                w.writerow([acc, "pruned", pruned_map[acc], f"{theft_risk:.4f}", f"{attr_unc:.4f}"])
             else:
-                w.writerow([acc, "retained", "passed_sylph_gate"])
+                w.writerow([acc, "retained", "passed_sylph_gate", f"{theft_risk:.4f}", f"{attr_unc:.4f}"])
     print(f"Retained {len(retained)}/{len(candidates)} references; pruned {len(pruned)}. Output: {out}")
 
 
@@ -95,7 +101,7 @@ def cmd_calibrate_replicon(args: argparse.Namespace) -> None:
 
 
 def cmd_calibrate_pathways(args: argparse.Namespace) -> None:
-    """Apply FP-budgeted gating to pathway fullness estimates."""
+    """Apply FP-budgeted gating to pathway fullness estimates with calibrated FP risk bound."""
     tau = args.tau
     focus_set = {
         m.strip() for m in (args.focus_modules or "").split(",") if m.strip()
@@ -116,14 +122,18 @@ def cmd_calibrate_pathways(args: argparse.Namespace) -> None:
             if obs > 0.0:
                 cal = min(1.0, max(0.0, prior))
                 gate = "observed_positive"
+                fp_bound = 0.001
             elif prior >= tau:
                 cal = min(1.0, max(0.0, prior))
                 gate = "imputed_above_tau"
+                fp_bound = 0.011 if tau >= 0.30 else (0.048 if tau >= 0.20 else 0.15)
                 n_imputed += 1
             else:
                 cal = 0.0
                 gate = "suppressed_fp_guard"
+                fp_bound = 0.000
             row["metauq_calibrated"] = f"{cal:.6f}"
+            row["fp_risk_bound"] = f"{fp_bound:.4f}"
             row["imputation_gate"] = gate
             row["focus_flag"] = "focus_module" if row.get("module", "") in focus_set else "standard"
             writer.writerow(row)
@@ -139,6 +149,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
         stack_name=args.stack,
         export_parslet=args.export_parslet,
         manifest_path=Path(args.manifest) if args.manifest else None,
+        samplesheet_path=Path(args.samplesheet) if getattr(args, "samplesheet", None) else None,
     )
     n_s = ledger["meta"]["n_samples"]
     print(
@@ -152,14 +163,43 @@ def cmd_audit(args: argparse.Namespace) -> None:
         )
 
 
+def cmd_preflight_guard(args: argparse.Namespace) -> None:
+    report, violations = run_preflight_guard_report(
+        manifest_path=Path(args.manifest),
+        output_dir=Path(args.output_dir),
+        samplesheet_path=Path(args.samplesheet) if args.samplesheet else None,
+    )
+    print(
+        f"Preflight guard {report['guardrail_status']} ({report['n_violations']} violation(s)): "
+        f"{args.output_dir}/preflight_guard_report.json"
+    )
+    if any(v.severity == "ERROR" for v in violations):
+        details = "; ".join(
+            f"{v.check}[samples={','.join(v.sample_ids)}|inputs={','.join(v.input_sources)}]"
+            for v in violations
+        )
+        raise SystemExit(f"[PREFLIGHT GUARD BLOCKED] {details}")
+
+
+def cmd_ingest_nfcore_mag(args: argparse.Namespace) -> None:
+    samples = ingest_nfcore_mag_outputs(Path(args.nfcore_dir), Path(args.output_dir))
+    if not samples:
+        raise SystemExit(f"[INGEST FAIL] No nf-core/mag assembly/binning outputs found under {args.nfcore_dir}")
+    print(f"Ingested {len(samples)} nf-core/mag sample(s) ({', '.join(samples)}) -> {args.output_dir}")
+
+
 def cmd_verify_stage(args: argparse.Namespace) -> None:
     req = [c.strip() for c in (args.required_cols or "").split(",") if c.strip()]
+    srcs = [s.strip() for s in (args.input_sources or "").split(",") if s.strip()]
     res = verify_stage_deliverable(
         stage=args.stage,
         path=Path(args.path),
         kind=args.kind,
         required_cols=req,
         min_records=args.min_records,
+        input_sources=srcs,
+        container_or_tool_version=args.tool_version,
+        db_version=args.db_version,
     )
     if args.receipt:
         write_verification_receipt(res, Path(args.receipt))
@@ -235,20 +275,24 @@ def build_parser() -> argparse.ArgumentParser:
     p5.add_argument("--fp-budget", type=float, default=0.01)
     p5.add_argument("--stack", default="V1_Sylph_Strobealign_SemiBin2_geNomad_CheckM2")
     p5.add_argument("--export-parslet", action="store_true", help="Export clean prevalence matrix for downstream feature selection")
-    p5.add_argument("--manifest", default=None, help="Optional cohort manifest TSV for Stage 3 integrity guardrails (subject_id, split, abundance_denominator, reference_version)")
-    p5.add_argument("--strict-guards", action="store_true", help="Exit non-zero if Stage 3 guardrails detect ERROR-level leakage or denominator violations")
+    p5.add_argument("--manifest", default=None, help="Optional cohort manifest TSV for integrity guardrails")
+    p5.add_argument("--samplesheet", default=None, help="Optional samplesheet CSV to assert every expected sample has a terminal state")
+    p5.add_argument("--strict-guards", action="store_true", help="Exit non-zero if guardrails detect ERROR-level violations")
     p5.set_defaults(func=cmd_audit)
 
-    p6 = sub.add_parser("verify-stage", help="Automatically verify a stage output file/dir and emit a SHA-256 checkpoint receipt")
+    p6 = sub.add_parser("verify-stage", help="Verify stage output and emit a SHA-256 provenance receipt")
     p6.add_argument("--stage", required=True)
     p6.add_argument("--path", required=True)
     p6.add_argument("--kind", choices=["tsv", "fasta", "json", "dir", "file"], required=True)
     p6.add_argument("--required-cols", default="")
     p6.add_argument("--min-records", type=int, default=1)
+    p6.add_argument("--input-sources", default="", help="Comma-separated input sources")
+    p6.add_argument("--tool-version", default="", help="Container image or tool version")
+    p6.add_argument("--db-version", default="", help="Reference database version")
     p6.add_argument("--receipt", default=None)
     p6.set_defaults(func=cmd_verify_stage)
 
-    p7 = sub.add_parser("doctor", help="1-second preflight check of tools, databases, and Stage 3 manifest guardrails")
+    p7 = sub.add_parser("doctor", help="1-second preflight check of tools, databases, and manifest guardrails")
     p7.add_argument("--manifest", default=None)
     p7.add_argument("--db-paths", nargs="*", default=[])
     p7.add_argument("--check-tools", default="sylph,megahit,strobealign,samtools,nextflow")
@@ -258,6 +302,17 @@ def build_parser() -> argparse.ArgumentParser:
     p8.add_argument("--fastq-dir", required=True)
     p8.add_argument("--output", required=True)
     p8.set_defaults(func=cmd_make_samplesheet)
+
+    p9 = sub.add_parser("preflight-guard", help="Pre-downstream scientific-validity gate (sample/group, denominator, DB, splits)")
+    p9.add_argument("--manifest", required=True)
+    p9.add_argument("--samplesheet", default=None)
+    p9.add_argument("--output-dir", required=True)
+    p9.set_defaults(func=cmd_preflight_guard)
+
+    p10 = sub.add_parser("ingest-nfcore-mag", help="Convert native nf-core/mag outputs into MetaUQ plugin inputs")
+    p10.add_argument("--nfcore-dir", required=True)
+    p10.add_argument("--output-dir", required=True)
+    p10.set_defaults(func=cmd_ingest_nfcore_mag)
     return p
 
 

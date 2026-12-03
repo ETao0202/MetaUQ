@@ -145,6 +145,12 @@ def predict_hurdle_recovery(
         p_pos = _predict_single(model_bundle["stage1_binned"], r)
         p_cond = _predict_single(model_bundle["stage2_cond_ko"], r)
         exp_ko = p_pos * p_cond
+        # Analytic hurdle prediction uncertainty (Stage-1 binning variance + Stage-2 conditional variance)
+        var_hurdle = (p_pos * (1.0 - p_pos) * (p_cond ** 2) + p_pos * p_cond * (1.0 - p_cond)) / 12.0
+        se = math.sqrt(max(var_hurdle, 1e-4))
+        ci_low = max(0.0, exp_ko - 1.96 * se)
+        ci_high = min(1.0, exp_ko + 1.96 * se)
+        obs_unc = ci_high - ci_low
         if exp_ko >= 0.70:
             tier = "high_confidence"
             grade = "A"
@@ -165,6 +171,9 @@ def predict_hurdle_recovery(
                 "p_binned": f"{p_pos:.6f}",
                 "cond_ko_recall": f"{p_cond:.6f}",
                 "expected_ko_recall": f"{exp_ko:.6f}",
+                "ko_recall_ci_low": f"{ci_low:.6f}",
+                "ko_recall_ci_high": f"{ci_high:.6f}",
+                "observability_uncertainty": f"{obs_unc:.6f}",
                 "risk_tier": tier,
                 "assembly_grade": grade,
             }

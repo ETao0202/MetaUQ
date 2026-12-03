@@ -1,8 +1,9 @@
-// MetaUQ v1.0.0 — Complete 6-Tier Resumable Nextflow DSL2 End-to-End Stack
+// MetaUQ v1.1.0 — Complete 6-Tier Resumable Nextflow DSL2 End-to-End Stack
 // Every heavy stage is an isolated atomic process with portable containers, `stub:` blocks,
-// and `metauq verify-stage` SHA-256 receipts so `-resume` reuses all completed upstream work.
+// and `metauq verify-stage` SHA-256 provenance receipts so `-resume` reuses all completed upstream work.
 
 include {
+    METAUQ_PREFLIGHT_GUARD;
     METAUQ_PRUNE_DECOYS;
     METAUQ_FORECAST_RECOVERY;
     METAUQ_CALIBRATE_REPLICON;
@@ -63,7 +64,9 @@ process V1_FASTP_HOST_CLEAN {
     tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"),               emit: qc_reports
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     fastp -i ${r1} -I ${r2} -o qc_R1.fq.gz -O qc_R2.fq.gz -w ${task.cpus} \\
         --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
     minimap2 -ax sr -t ${task.cpus} ${host_index} qc_R1.fq.gz qc_R2.fq.gz \\
@@ -91,23 +94,29 @@ process V1_SYLPH_PROFILE {
     input:
     tuple val(meta), path(r1), path(r2)
     path(sylph_db)
+    val(db_version)
 
     output:
     tuple val(meta), path("${meta.id}_sylph.tsv"),           emit: profile
     tuple val(meta), path("${meta.id}_sylph.verified.json"), emit: receipt
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     sylph profile -t ${task.cpus} ${sylph_db} -1 ${r1} -2 ${r2} -o ${meta.id}_sylph.tsv
     metauq verify-stage --stage sylph_profile --path ${meta.id}_sylph.tsv --kind tsv \\
         --required-cols Genome_file,Eff_cov,Adjusted_ANI --min-records 0 \\
+        --input-sources "${r1.name},${r2.name},${sylph_db.name}" \\
+        --tool-version "quay.io/biocontainers/sylph:0.8.0--ha6fb395_0" \\
+        --db-version "${db_version}" \\
         --receipt ${meta.id}_sylph.verified.json
     """
 
     stub:
     """
     printf 'Sample_file\\tGenome_file\\tTaxonomic_abundance\\tSequence_abundance\\tAdjusted_ANI\\tEff_cov\\n${meta.id}\\tGCF_000001.fna\\t55.0\\t55.0\\t99.1\\t18.5\\n' > ${meta.id}_sylph.tsv
-    echo '{"stage":"sylph_profile","status":"stub"}' > ${meta.id}_sylph.verified.json
+    echo '{"stage":"sylph_profile","passed":true,"db_version":"${db_version}","status":"stub"}' > ${meta.id}_sylph.verified.json
     """
 }
 
@@ -120,6 +129,7 @@ process V1_PRUNED_COMPETITIVE_MAP {
     input:
     tuple val(meta), path(r1), path(r2), path(pruned_table)
     path(ref_genome_dir)
+    val(db_version)
 
     output:
     tuple val(meta), path("${meta.id}_pruned_abundance.tsv"),     emit: pruned_abundance
@@ -127,7 +137,9 @@ process V1_PRUNED_COMPETITIVE_MAP {
     tuple val(meta), path("${meta.id}_pruned_map.verified.json"), emit: receipt
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     awk -F'\\t' 'NR>1 && \$2=="retained" {print \$1}' ${pruned_table} > ${meta.id}_retained_refs.txt
     mkdir -p pruned_refs
     while read -r acc; do
@@ -148,6 +160,9 @@ process V1_PRUNED_COMPETITIVE_MAP {
     fi
     metauq verify-stage --stage pruned_competitive_map --path ${meta.id}_pruned_abundance.tsv --kind tsv \\
         --required-cols Genome --min-records 0 \\
+        --input-sources "${r1.name},${r2.name},${pruned_table.name}" \\
+        --tool-version "quay.io/biocontainers/coverm:0.7.0--hb4818e0_2" \\
+        --db-version "${db_version}" \\
         --receipt ${meta.id}_pruned_map.verified.json
     """
 
@@ -155,7 +170,7 @@ process V1_PRUNED_COMPETITIVE_MAP {
     """
     echo "GCF_000001" > ${meta.id}_retained_refs.txt
     printf 'Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength\\nGCF_000001\\t18.5\\t12000\\t0.94\\t3200000\\n' > ${meta.id}_pruned_abundance.tsv
-    echo '{"stage":"pruned_competitive_map","status":"stub"}' > ${meta.id}_pruned_map.verified.json
+    echo '{"stage":"pruned_competitive_map","passed":true,"db_version":"${db_version}","status":"stub"}' > ${meta.id}_pruned_map.verified.json
     """
 }
 
@@ -173,18 +188,24 @@ process V1_MEGAHIT_ASSEMBLE {
     tuple val(meta), path("${meta.id}_assembly.verified.json"), emit: receipt
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     megahit -1 ${r1} -2 ${r2} -t ${task.cpus} -o megahit_out
     mv megahit_out/final.contigs.fa ${meta.id}_contigs.fa
     rm -rf megahit_out
     metauq verify-stage --stage megahit_assembly --path ${meta.id}_contigs.fa --kind fasta \\
-        --min-records 1 --receipt ${meta.id}_assembly.verified.json
+        --min-records 1 \\
+        --input-sources "${r1.name},${r2.name}" \\
+        --tool-version "quay.io/biocontainers/megahit:1.2.9--h43eeafb_5" \\
+        --db-version "denovo" \\
+        --receipt ${meta.id}_assembly.verified.json
     """
 
     stub:
     """
     printf '>contig_1\\nACGTACGTACGT\\n>contig_p1\\nTGCATGCATGCA\\n>contig_v1\\nGGCCAATTGGCC\\n' > ${meta.id}_contigs.fa
-    echo '{"stage":"megahit_assembly","status":"stub"}' > ${meta.id}_assembly.verified.json
+    echo '{"stage":"megahit_assembly","passed":true,"status":"stub"}' > ${meta.id}_assembly.verified.json
     """
 }
 
@@ -200,7 +221,9 @@ process V1_CONTIG_MAP_STROBEALIGN {
     tuple val(meta), path("${meta.id}_mapped.sorted.bam"), path("${meta.id}_mapped.sorted.bam.bai"), emit: bam
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     strobealign -t ${task.cpus} ${contigs} ${r1} ${r2} \\
         | samtools sort -@ 4 -T \${TMPDIR:-.}/${meta.id}_sort -o ${meta.id}_mapped.sorted.bam
     samtools quickcheck ${meta.id}_mapped.sorted.bam
@@ -231,6 +254,12 @@ process V1_SEMIBIN2_BIN {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def sb_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_semibin2/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    if [ "${params.inject_fault_stage}" = "semibin2" ] && [ -n "${params.inject_fault_marker}" ] && [ ! -f "${params.inject_fault_marker}" ]; then
+        mkdir -p "\$(dirname "${params.inject_fault_marker}")"
+        touch "${params.inject_fault_marker}"
+        echo "[INJECTED FAULT] Simulated SemiBin2 transient failure (exit ${params.inject_fault_exit}) for ${meta.id}" >&2
+        exit ${params.inject_fault_exit}
+    fi
     ${sb_env}
     SemiBin2 single_easy_bin \\
         -i ${contigs} -b ${bam} -o semibin2_out \\
@@ -255,6 +284,9 @@ PY
     ${p0_env}
     metauq verify-stage --stage semibin2_binning --path ${meta.id}_contig2bin.tsv --kind tsv \\
         --required-cols contig_id,bin_id --min-records 0 \\
+        --input-sources "${contigs.name},${bam.name}" \\
+        --tool-version "quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0" \\
+        --db-version "human_gut" \\
         --receipt ${meta.id}_semibin2.verified.json
     """
 
@@ -263,7 +295,7 @@ PY
     mkdir -p ${meta.id}_bins
     printf '>contig_1\\nACGTACGTACGT\\n' > ${meta.id}_bins/bin.0.fa
     printf 'contig_id\\tbin_id\\ncontig_1\\tbin.0.fa\\n' > ${meta.id}_contig2bin.tsv
-    echo '{"stage":"semibin2_binning","status":"stub"}' > ${meta.id}_semibin2.verified.json
+    echo '{"stage":"semibin2_binning","passed":true,"status":"stub"}' > ${meta.id}_semibin2.verified.json
     """
 }
 
@@ -309,6 +341,9 @@ PY
     ${p0_env}
     metauq verify-stage --stage genomad_classify --path ${meta.id}_plasmid_summary.tsv --kind tsv \\
         --required-cols seq_name,plasmid_score --min-records 0 \\
+        --input-sources "${contigs.name},${genomad_db.name}" \\
+        --tool-version "quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0" \\
+        --db-version "${genomad_db.name}" \\
         --receipt ${meta.id}_genomad.verified.json
     """
 
@@ -316,7 +351,7 @@ PY
     """
     printf 'seq_name\\tplasmid_score\\ncontig_p1\\t0.92\\n' > ${meta.id}_plasmid_summary.tsv
     printf 'seq_name\\tvirus_score\\ncontig_v1\\t0.95\\n' > ${meta.id}_virus_summary.tsv
-    echo '{"stage":"genomad_classify","status":"stub"}' > ${meta.id}_genomad.verified.json
+    echo '{"stage":"genomad_classify","passed":true,"status":"stub"}' > ${meta.id}_genomad.verified.json
     """
 }
 
@@ -351,13 +386,16 @@ process V1_CHECKM2_QUALITY {
     ${p0_env}
     metauq verify-stage --stage checkm2_quality --path ${meta.id}_checkm2_quality.tsv --kind tsv \\
         --required-cols Name,Completeness,Contamination --min-records 0 \\
+        --input-sources "${bin_dir.name}" \\
+        --tool-version "quay.io/biocontainers/checkm2:1.0.2--pyh7cba7a3_0" \\
+        --db-version "${checkm2_db.name}" \\
         --receipt ${meta.id}_checkm2.verified.json
     """
 
     stub:
     """
     printf 'Name\\tCompleteness\\tContamination\\nbin.0\\t95.0\\t0.5\\n' > ${meta.id}_checkm2_quality.tsv
-    echo '{"stage":"checkm2_quality","status":"stub"}' > ${meta.id}_checkm2.verified.json
+    echo '{"stage":"checkm2_quality","passed":true,"status":"stub"}' > ${meta.id}_checkm2.verified.json
     """
 }
 
@@ -426,8 +464,20 @@ workflow V1_REFERENCE_STACK {
     iphop_db
     bakta_db
     no_feat
+    manifest_file
+    samplesheet_file
 
     main:
+    // 0. Pre-Downstream Scientific-Validity Gate (blocks BEFORE assembly/binning/mapping compute)
+    if (params.manifest) {
+        METAUQ_PREFLIGHT_GUARD(manifest_file, samplesheet_file)
+        ch_reads_gated = ch_reads
+            .combine(METAUQ_PREFLIGHT_GUARD.out.guard_ok)
+            .map { meta, r1, r2, _ok -> tuple(meta, r1, r2) }
+    } else {
+        ch_reads_gated = ch_reads
+    }
+
     // Resolve tier presets + explicit feature flags
     def is_clinical = params.tier in ['clinical', 'full']
     def is_gem      = params.tier in ['gem_strain', 'full']
@@ -458,20 +508,20 @@ workflow V1_REFERENCE_STACK {
     // 1. Pre-QC (FastQC) & Host Decontamination (fastp+minimap2 or Hostile)
     ch_qc_collect = Channel.empty()
     if (do_fastqc) {
-        V1_FASTQC(ch_reads)
+        V1_FASTQC(ch_reads_gated)
         ch_qc_collect = ch_qc_collect.mix(V1_FASTQC.out.zip.map { it[1] })
     }
 
     if (params.dehoster == 'hostile') {
-        V1_HOSTILE_DEHOST(ch_reads)
+        V1_HOSTILE_DEHOST(ch_reads_gated)
         ch_clean_reads = V1_HOSTILE_DEHOST.out.clean_reads
         ch_qc_collect  = ch_qc_collect.mix(V1_HOSTILE_DEHOST.out.stats.map { it[1] })
     } else if (host_index.name != 'NO_FEATURES') {
-        V1_FASTP_HOST_CLEAN(ch_reads, host_index)
+        V1_FASTP_HOST_CLEAN(ch_reads_gated, host_index)
         ch_clean_reads = V1_FASTP_HOST_CLEAN.out.clean_reads
         ch_qc_collect  = ch_qc_collect.mix(V1_FASTP_HOST_CLEAN.out.qc_reports.map { it[1] })
     } else {
-        ch_clean_reads = ch_reads
+        ch_clean_reads = ch_reads_gated
     }
 
     if (do_fastqc || params.dehoster == 'hostile' || host_index.name != 'NO_FEATURES') {
@@ -479,24 +529,32 @@ workflow V1_REFERENCE_STACK {
     }
 
     // 2. Pre-Assembly Profiling -> Zero-Shot Forecast & Decoy Pruning -> Competitive Mapping
-    V1_SYLPH_PROFILE(ch_clean_reads, sylph_db)
+    V1_SYLPH_PROFILE(ch_clean_reads, sylph_db, params.db_version)
     METAUQ_FORECAST_RECOVERY(V1_SYLPH_PROFILE.out.profile)
     METAUQ_PRUNE_DECOYS(
         V1_SYLPH_PROFILE.out.profile.map { meta, prof -> tuple(meta, prof, candidate_list) }
     )
 
     ch_for_pruned_map = ch_clean_reads.join(METAUQ_PRUNE_DECOYS.out.pruned_table)
-    V1_PRUNED_COMPETITIVE_MAP(ch_for_pruned_map, ref_genome_dir)
+    V1_PRUNED_COMPETITIVE_MAP(ch_for_pruned_map, ref_genome_dir, params.db_version)
 
     if (do_metaphlan4) {
         V1_METAPHLAN4_ORTHOGONAL(ch_clean_reads)
     }
 
     // 3. Assembly (Short-Read Single / Grouped / Co-Assembly OR Tier 5 Long-Read / Hybrid)
+    def ch_contigs = Channel.empty()
+    def ch_sample_contigs = Channel.empty()
+    def ch_for_align = Channel.empty()
+    def ch_asm_receipts = Channel.empty()
+
     if (params.read_type in ['hifi', 'ont', 'hybrid']) {
         ch_lr_join = ch_long_reads.join(ch_clean_reads)
         V1_LONGREAD_HYBRID_ASSEMBLE(ch_lr_join)
-        ch_contigs = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
+        ch_contigs        = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
+        ch_sample_contigs = ch_contigs
+        ch_for_align      = ch_contigs.join(ch_clean_reads)
+        ch_asm_receipts   = V1_LONGREAD_HYBRID_ASSEMBLE.out.receipt.map { it[1] }
     } else if (params.assembly_mode in ['grouped', 'coassembly']) {
         ch_grouped_reads = ch_clean_reads
             .map { meta, r1, r2 ->
@@ -506,21 +564,34 @@ workflow V1_REFERENCE_STACK {
             .groupTuple()
         V1_MEGAHIT_COASSEMBLE(ch_grouped_reads)
         ch_contigs = V1_MEGAHIT_COASSEMBLE.out.contigs
+        ch_asm_receipts = V1_MEGAHIT_COASSEMBLE.out.receipt.map { it[1] }
+
+        ch_contigs_by_group = ch_contigs.map { meta, fa -> tuple(meta.id, fa) }
+        ch_reads_by_group   = ch_clean_reads.map { meta, r1, r2 ->
+            def grp = (params.assembly_mode == 'coassembly') ? 'cohort_coasm' : (meta.group ?: 'group_all')
+            tuple(grp, meta, r1, r2)
+        }
+        ch_for_align = ch_contigs_by_group
+            .combine(ch_reads_by_group, by: 0)
+            .map { grp, contigs, meta, r1, r2 -> tuple(meta, contigs, r1, r2) }
+        ch_sample_contigs = ch_for_align.map { meta, contigs, r1, r2 -> tuple(meta, contigs) }
     } else {
         V1_MEGAHIT_ASSEMBLE(ch_clean_reads)
-        ch_contigs = V1_MEGAHIT_ASSEMBLE.out.contigs
+        ch_contigs        = V1_MEGAHIT_ASSEMBLE.out.contigs
+        ch_sample_contigs = ch_contigs
+        ch_for_align      = ch_contigs.join(ch_clean_reads)
+        ch_asm_receipts   = V1_MEGAHIT_ASSEMBLE.out.receipt.map { it[1] }
     }
 
     // 4. Alignment -> Deep Binning (SemiBin2 + optional COMEBin & Binette) + geNomad Virome/Plasmidome
-    ch_for_align = ch_contigs.join(ch_clean_reads)
     V1_CONTIG_MAP_STROBEALIGN(ch_for_align)
 
-    ch_for_bin = ch_contigs.join(V1_CONTIG_MAP_STROBEALIGN.out.bam)
+    ch_for_bin = ch_sample_contigs.join(V1_CONTIG_MAP_STROBEALIGN.out.bam)
     V1_SEMIBIN2_BIN(ch_for_bin)
 
     if (do_bin_refine) {
         V1_COMEBIN_BIN(ch_for_bin)
-        ch_for_refine = ch_contigs
+        ch_for_refine = ch_sample_contigs
             .join(V1_SEMIBIN2_BIN.out.bin_dir)
             .join(V1_COMEBIN_BIN.out.bin_dir)
         V1_BINETTE_REFINE(ch_for_refine, checkm2_db)
@@ -529,7 +600,7 @@ workflow V1_REFERENCE_STACK {
         ch_final_bins = V1_SEMIBIN2_BIN.out.bin_dir
     }
 
-    V1_GENOMAD_CLASSIFY(ch_contigs, genomad_db)
+    V1_GENOMAD_CLASSIFY(ch_sample_contigs, genomad_db)
 
     // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani 95% ANI nrMAG Catalog
     if (do_checkm2) {
@@ -552,15 +623,15 @@ workflow V1_REFERENCE_STACK {
     // 6. Tier 2 & Tier 6 Contig-Level Clinical & Frontier Rescue (AMRFinderPlus + Macrel AMPs -> Replicon Audit)
     ch_feature_streams = Channel.empty()
     if (do_amr) {
-        V1_AMRFINDERPLUS(ch_contigs)
+        V1_AMRFINDERPLUS(ch_sample_contigs)
         ch_feature_streams = ch_feature_streams.mix(V1_AMRFINDERPLUS.out.feature_table)
     }
     if (do_amp) {
-        V1_MACREL_AMP_MINING(ch_contigs)
+        V1_MACREL_AMP_MINING(ch_sample_contigs)
         ch_feature_streams = ch_feature_streams.mix(V1_MACREL_AMP_MINING.out.feature_table)
     }
 
-    ch_for_rep_tbl = ch_contigs
+    ch_for_rep_tbl = ch_sample_contigs
         .join(V1_SEMIBIN2_BIN.out.contig2bin)
         .join(V1_GENOMAD_CLASSIFY.out.plasmid_summary)
     V1_BUILD_REPLICON_TABLE(ch_for_rep_tbl)
@@ -578,7 +649,7 @@ workflow V1_REFERENCE_STACK {
 
     // 7. Replicon-Extracted Plasmid & Viral Downstream (MOB-suite, CheckV+iPHoP, SpacePHARER)
     if (do_mobsuite || do_virome_host || do_spacepharer) {
-        ch_rep_extract = ch_contigs
+        ch_rep_extract = ch_sample_contigs
             .join(V1_GENOMAD_CLASSIFY.out.plasmid_summary)
             .join(V1_GENOMAD_CLASSIFY.out.virus_summary)
         V1_EXTRACT_REPLICON_FASTAS(ch_rep_extract)
@@ -590,7 +661,7 @@ workflow V1_REFERENCE_STACK {
             V1_CHECKV_IPHOP_VIRAL(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, checkv_db, iphop_db)
         }
         if (do_spacepharer) {
-            V1_EXTRACT_CRISPR_SPACERS(ch_contigs)
+            V1_EXTRACT_CRISPR_SPACERS(ch_sample_contigs)
             ch_sp_in = V1_EXTRACT_CRISPR_SPACERS.out.spacers
                 .join(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta)
             V1_SPACEPHARER_CRISPR_HOST(ch_sp_in)
@@ -616,15 +687,15 @@ workflow V1_REFERENCE_STACK {
     }
     if (do_strains) {
         ch_strain_in = V1_CONTIG_MAP_STROBEALIGN.out.bam
-            .join(ch_contigs)
+            .join(ch_sample_contigs)
             .join(V1_SEMIBIN2_BIN.out.contig2bin)
         V1_INSTRAIN_COPTR_STRAINS(ch_strain_in)
     }
     if (do_euk) {
-        V1_EUK_TIARA_EUKDETECT_EUKCC(ch_contigs.join(ch_clean_reads))
+        V1_EUK_TIARA_EUKDETECT_EUKCC(ch_sample_contigs.join(ch_clean_reads))
     }
     if (do_invertons) {
-        V1_PHASEFINDER_INVERTONS(ch_contigs.join(ch_clean_reads))
+        V1_PHASEFINDER_INVERTONS(ch_sample_contigs.join(ch_clean_reads))
     }
     if (do_hgt) {
         V1_METACHIP_HGT(
@@ -633,15 +704,20 @@ workflow V1_REFERENCE_STACK {
         )
     }
 
-    // 9. Unified Cohort Evidence Ledger & Interactive HTML Audit Report
+    // 9. Unified Cohort Evidence Ledger & Interactive HTML Audit Report (with all stage provenance receipts)
     ch_all = Channel.empty()
         .mix(METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] })
         .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
         .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
         .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
+        .mix(V1_SYLPH_PROFILE.out.receipt.map { it[1] })
+        .mix(V1_PRUNED_COMPETITIVE_MAP.out.receipt.map { it[1] })
+        .mix(ch_asm_receipts)
+        .mix(V1_SEMIBIN2_BIN.out.receipt.map { it[1] })
+        .mix(V1_GENOMAD_CLASSIFY.out.receipt.map { it[1] })
         .collect()
 
-    METAUQ_AUDIT(ch_all)
+    METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)
 
     emit:
     pruned_abundance = V1_PRUNED_COMPETITIVE_MAP.out.pruned_abundance

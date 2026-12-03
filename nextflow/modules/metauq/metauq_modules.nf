@@ -1,5 +1,69 @@
-// Atomic MetaUQ v1.0.0 DSL2 Modules (all 5 calibration & audit commands)
+// Atomic MetaUQ v1.1.0 DSL2 Modules (Preflight Guard + Native nf-core/mag Ingest + 5 Calibration/Audit Commands)
 // Portable across Docker, Apptainer/Singularity, Conda, and OSC Micromamba.
+
+process METAUQ_PREFLIGHT_GUARD {
+    tag "preflight_guard"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/00_preflight_guard", mode: 'copy'
+    errorStrategy 'terminate'
+
+    input:
+    path(manifest_file, stageAs: 'manifest_in.tsv')
+    path(samplesheet_file, stageAs: 'samplesheet_in.csv')
+
+    output:
+    path("preflight_guard_report.json"), emit: report_json
+    path("preflight_guard_report.html"), emit: report_html
+    path("guard_ok.flag"),               emit: guard_ok
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def ss_arg = samplesheet_file.name != 'NO_FEATURES' && samplesheet_file.size() > 0 && !samplesheet_file.text.trim().isEmpty() ? "--samplesheet ${samplesheet_file}" : ""
+    """
+    ${p0_env}
+    metauq preflight-guard \\
+        --manifest ${manifest_file} \\
+        ${ss_arg} \\
+        --output-dir .
+    touch guard_ok.flag
+    """
+
+    stub:
+    """
+    echo '{"guardrail_status":"PASSED","n_violations":0,"violations":[]}' > preflight_guard_report.json
+    echo '<html><body>Preflight Guard Stub PASSED</body></html>' > preflight_guard_report.html
+    touch guard_ok.flag
+    """
+}
+
+process METAUQ_INGEST_NFCORE_MAG {
+    tag "ingest_nfcore_mag"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/00_ingested_nfcore_mag", mode: 'copy'
+
+    input:
+    path(nfcore_dir)
+
+    output:
+    path("ingested/*_contigs.tsv"),  emit: contigs
+    path("ingested/*_sylph.tsv"),    optional: true, emit: sylph
+    path("ingested/*_pathways.tsv"), optional: true, emit: pathways
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq ingest-nfcore-mag --nfcore-dir ${nfcore_dir} --output-dir ingested
+    """
+
+    stub:
+    """
+    mkdir -p ingested
+    printf 'contig_id\\tlength_bp\\tbin_id\\tplasmid_score\\ncontig_1\\t25000\\tbin.1.fa\\t0.0100\\n' > ingested/S01_contigs.tsv
+    """
+}
 
 process METAUQ_PRUNE_DECOYS {
     tag "$meta.id"
@@ -14,7 +78,9 @@ process METAUQ_PRUNE_DECOYS {
     tuple val(meta), path("${meta.id}_pruned_references.tsv"), emit: pruned_table
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     metauq prune-decoys \\
         --sylph-profile ${sylph_profile} \\
         --candidates ${candidate_list} \\
@@ -23,7 +89,7 @@ process METAUQ_PRUNE_DECOYS {
 
     stub:
     """
-    printf 'accession\\tstatus\\treason\\nGCF_000001\\tretained\\tstub\\n' > ${meta.id}_pruned_references.tsv
+    printf 'accession\\tstatus\\treason\\tread_theft_risk\\tattribution_uncertainty\\nGCF_000001\\tretained\\tstub\\t0.0100\\t0.0200\\n' > ${meta.id}_pruned_references.tsv
     """
 }
 
@@ -40,7 +106,9 @@ process METAUQ_FORECAST_RECOVERY {
     tuple val(meta), path("${meta.id}_ko_recovery_forecast.tsv"), emit: forecast
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
+    ${p0_env}
     metauq forecast-recovery \\
         --sylph-profile ${sylph_profile} \\
         --output ${meta.id}_ko_recovery_forecast.tsv
@@ -48,7 +116,7 @@ process METAUQ_FORECAST_RECOVERY {
 
     stub:
     """
-    printf 'sample_id\\tgenome\\teff_cov\\tpred_ko_recall\\n${meta.id}\\tGCF_000001\\t15.0\\t0.92\\n' > ${meta.id}_ko_recovery_forecast.tsv
+    printf 'sample_id\\tgenome\\teff_cov\\texpected_ko_recall\\trisk_tier\\n${meta.id}\\tGCF_000001\\t15.0\\t0.92\\trecoverable\\n' > ${meta.id}_ko_recovery_forecast.tsv
     """
 }
 
@@ -66,8 +134,10 @@ process METAUQ_CALIBRATE_REPLICON {
     tuple val(meta), path("${meta.id}_replicon_summary.tsv"), emit: summary
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def feat_arg = feature_table.name != 'NO_FEATURES' ? "--feature-table ${feature_table}" : ""
     """
+    ${p0_env}
     metauq calibrate-replicon \\
         --input ${contig_table} \\
         --out-contigs ${meta.id}_replicon_contigs.tsv \\
@@ -78,8 +148,8 @@ process METAUQ_CALIBRATE_REPLICON {
 
     stub:
     """
-    printf 'contig_id\\tlength_bp\\treplicon_class\\trescued\\ncontig_p1\\t5000\\tplasmid\\ttrue\\n' > ${meta.id}_replicon_contigs.tsv
-    printf 'sample_id\\tplasmid_rescued_count\\n${meta.id}\\t1\\n' > ${meta.id}_replicon_summary.tsv
+    printf 'contig_id\\tlength_bp\\tbin_id\\tplasmid_score\\treplicon_class\\tmetauq_action\\ncontig_p1\\t5000\\tunbinned\\t0.92\\tplasmid\\tunbinned_plasmid_rescue\\n' > ${meta.id}_replicon_contigs.tsv
+    printf 'replicon_class\\ttotal_contigs\\tbinned_contigs\\tbp_retention\\tunbinned_rescue_contigs\\trescued_feature_count\\nchromosome\\t1\\t1\\t1.0000\\t0\\t0\\nplasmid\\t1\\t0\\t0.0000\\t1\\t0\\n' > ${meta.id}_replicon_summary.tsv
     """
 }
 
@@ -96,8 +166,10 @@ process METAUQ_CALIBRATE_PATHWAYS {
     tuple val(meta), path("${meta.id}_calibrated_pathways.tsv"), emit: pathways
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def focus_arg = params.focus_modules ? "--focus-modules '${params.focus_modules}'" : ""
     """
+    ${p0_env}
     metauq calibrate-pathways \\
         --input ${pathway_table} \\
         --output ${meta.id}_calibrated_pathways.tsv \\
@@ -107,7 +179,7 @@ process METAUQ_CALIBRATE_PATHWAYS {
 
     stub:
     """
-    printf 'module_id\\tcalibrated_completeness\\nM00176\\t0.95\\n' > ${meta.id}_calibrated_pathways.tsv
+    printf 'bin_id\\tmodule\\tobserved\\tprior_calibrated\\tmetauq_calibrated\\tfp_risk_bound\\timputation_gate\\tfocus_flag\\nbin.0\\tM00176\\t0.90\\t0.95\\t0.950000\\t0.0010\\tobserved_positive\\tstandard\\n' > ${meta.id}_calibrated_pathways.tsv
     """
 }
 
@@ -119,6 +191,8 @@ process METAUQ_AUDIT {
 
     input:
     path(stage_files)
+    path(manifest_file, stageAs: 'audit_manifest.tsv')
+    path(samplesheet_file, stageAs: 'audit_samplesheet.csv')
 
     output:
     path("cohort_evidence_ledger.json"), emit: ledger_json
@@ -127,8 +201,13 @@ process METAUQ_AUDIT {
     path("exports/*"), optional: true,   emit: exports
 
     script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def parslet_arg = params.export_parslet ? "--export-parslet" : ""
+    def has_manifest = params.manifest ? "--manifest ${manifest_file}" : ""
+    def has_ss       = (params.mode == 'v1_stack' && params.input) ? "--samplesheet ${samplesheet_file}" : ""
+    def strict_arg   = (params.manifest && params.strict_guards) ? "--strict-guards" : ""
     """
+    ${p0_env}
     mkdir -p staged_inputs
     cp -L ${stage_files} staged_inputs/
     metauq audit \\
@@ -136,14 +215,17 @@ process METAUQ_AUDIT {
         --output-dir . \\
         --fp-budget ${params.fp_budget} \\
         --stack "${params.stack_label}" \\
-        ${parslet_arg}
+        ${parslet_arg} \\
+        ${has_manifest} \\
+        ${has_ss} \\
+        ${strict_arg}
     """
 
     stub:
     """
     mkdir -p exports
-    echo '{"version":"1.0.0","status":"stub"}' > cohort_evidence_ledger.json
-    printf 'sample_id\\tassembly_grade\\nS01\\tA\\n' > cohort_evidence_summary.tsv
+    echo '{"meta":{"metauq_version":"1.1.0","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
+    printf 'sample_id\\tterminal_state\\tassembly_grade\\nERR9190637\\tSUCCESS\\tA\\nERR9190638\\tSUCCESS\\tA\\n' > cohort_evidence_summary.tsv
     echo '<html><body>MetaUQ Audit Stub</body></html>' > metauq_report.html
     """
 }

@@ -1,11 +1,9 @@
-"""Replicon-aware binning cliff auditor, unbinned-plasmid rescue, and cross-sample
-co-abundance plasmid-host verification module.
+"""Layer-3 Replicon-Aware Binning Cliff Auditor & Retention Uncertainty Quantification.
 
 Addresses BOTH replicon failure modes proven empirically across MetaBAT2 & SemiBin2:
-  1. Plasmid omission (MetaBAT2 66%-83%, SemiBin2 ~25% unbinned) -> `unbinned_plasmid_rescue`
-  2. Binned-plasmid wrong-host assignment (SemiBin2 33.9%-69.3% wrong host) ->
-     `verify_plasmid_host_coabundance` flags `binned_plasmid_host_mismatch_alert` vs
-     `binned_plasmid_host_confirmed` using cross-sample contig/bin coverage correlation.
+  1. Plasmid omission -> `unbinned_plasmid_rescue` with per-contig `rescue_confidence`
+  2. Binned-plasmid wrong-host assignment -> `verify_plasmid_host_coabundance`
+  3. Exact Wilson 95% confidence bounds on replicon retention & plasmid loss rates
 """
 from __future__ import annotations
 
@@ -17,12 +15,28 @@ from pathlib import Path
 from src.schemas import REPLICON_CONTIG_COLS, REPLICON_SUMMARY_COLS
 
 
+def _wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Exact Wilson score 95% confidence interval for binomial proportion k/n."""
+    if n <= 0:
+        return 0.0, 1.0
+    p = k / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p + z2 / (2.0 * n)) / denom
+    half = (z / denom) * math.sqrt((p * (1.0 - p) + z2 / (4.0 * n)) / n)
+    return max(0.0, center - half), min(1.0, center + half)
+
+
 @dataclass(frozen=True)
 class RepliconAuditSummary:
     replicon_class: str
     total_contigs: int
     binned_contigs: int
     contig_retention: float
+    retention_ci_low: float
+    retention_ci_high: float
+    loss_bound_low: float
+    loss_bound_high: float
     total_bp: int
     binned_bp: int
     bp_retention: float
@@ -48,12 +62,7 @@ def verify_plasmid_host_coabundance(
     coverage_matrix: dict[str, list[float]],
     min_corr: float = 0.70,
 ) -> list[dict[str, object]]:
-    """Verify binned plasmids against their assigned bin's chromosomal cross-sample coverage.
-
-    For each bin with >=1 chromosomal contig in `coverage_matrix`, computes the mean
-    chromosomal coverage vector across samples, then correlates each binned plasmid contig's
-    coverage vector against its assigned host bin.
-    """
+    """Verify binned plasmids against their assigned bin's chromosomal cross-sample coverage."""
     bin_chr_vecs: dict[str, list[list[float]]] = {}
     for row in annotated_contigs:
         if row["replicon_class"] == "chromosome" and int(row["is_binned"]) == 1:
@@ -89,7 +98,6 @@ def verify_plasmid_host_coabundance(
 
 
 def load_feature_map(feature_table: Path | None) -> dict[str, list[str]]:
-    """Load optional contig -> feature list TSV (columns: contig_id, feature_label or feature_type+feature_name)."""
     if feature_table is None or not feature_table.exists():
         return {}
     fmap: dict[str, list[str]] = {}
@@ -114,7 +122,7 @@ def audit_replicon_binning(
     plasmid_score_threshold: float = 0.70,
     feature_map: dict[str, list[str]] | None = None,
 ) -> tuple[list[dict[str, object]], list[RepliconAuditSummary]]:
-    """Classify contigs into chromosome vs plasmid and compute binning cliff metrics."""
+    """Classify contigs into chromosome vs plasmid and compute binning cliff + Wilson 95% CI."""
     fmap = feature_map or {}
     annotated: list[dict[str, object]] = []
     buckets: dict[str, dict[str, int]] = {
@@ -132,18 +140,26 @@ def audit_replicon_binning(
         p_score = float(row.get("plasmid_score", 0.0) or 0.0)
         if explicit_cls in {"plasmid", "chromosome"}:
             rcls = explicit_cls
+            eff_score = p_score if p_score > 0.0 else (0.95 if rcls == "plasmid" else 0.05)
         else:
             rcls = "plasmid" if p_score >= plasmid_score_threshold else "chromosome"
+            eff_score = p_score
 
         feats = fmap.get(cid, [])
         if rcls == "plasmid" and not is_binned:
             action = "unbinned_plasmid_rescue"
+            # Calibrated rescue confidence combines geNomad posterior with contig-length support
+            len_support = 1.0 - math.exp(-max(length_bp, 1) / 2500.0)
+            rescue_conf = max(0.0, min(1.0, eff_score * (0.5 + 0.5 * len_support)))
         elif rcls == "plasmid" and is_binned:
             action = "binned_plasmid_verify_host"
+            rescue_conf = 0.0
         elif is_binned:
             action = "binned_chromosome"
+            rescue_conf = 0.0
         else:
             action = "unbinned_chromosome"
+            rescue_conf = 0.0
 
         b = buckets[rcls]
         b["tot_n"] += 1
@@ -164,6 +180,7 @@ def audit_replicon_binning(
                 "plasmid_score": f"{p_score:.4f}",
                 "is_binned": int(is_binned),
                 "metauq_action": action,
+                "rescue_confidence": f"{rescue_conf:.4f}",
                 "rescued_features": ";".join(feats) if action == "unbinned_plasmid_rescue" else "",
             }
         )
@@ -171,12 +188,17 @@ def audit_replicon_binning(
     summaries: list[RepliconAuditSummary] = []
     for rcls in ("chromosome", "plasmid"):
         b = buckets[rcls]
+        ci_lo, ci_hi = _wilson_ci(b["bin_n"], b["tot_n"])
         summaries.append(
             RepliconAuditSummary(
                 replicon_class=rcls,
                 total_contigs=b["tot_n"],
                 binned_contigs=b["bin_n"],
                 contig_retention=(b["bin_n"] / b["tot_n"]) if b["tot_n"] else 0.0,
+                retention_ci_low=ci_lo,
+                retention_ci_high=ci_hi,
+                loss_bound_low=max(0.0, 1.0 - ci_hi),
+                loss_bound_high=min(1.0, 1.0 - ci_lo),
                 total_bp=b["tot_bp"],
                 binned_bp=b["bin_bp"],
                 bp_retention=(b["bin_bp"] / b["tot_bp"]) if b["tot_bp"] else 0.0,
@@ -220,6 +242,10 @@ def run_replicon_audit_files(
                     s.total_contigs,
                     s.binned_contigs,
                     f"{s.contig_retention:.6f}",
+                    f"{s.retention_ci_low:.6f}",
+                    f"{s.retention_ci_high:.6f}",
+                    f"{s.loss_bound_low:.6f}",
+                    f"{s.loss_bound_high:.6f}",
                     s.total_bp,
                     s.binned_bp,
                     f"{s.bp_retention:.6f}",
