@@ -202,7 +202,7 @@ run_dataset_suite() {
 
   local common_args=(
     --mode v1_stack --tier core
-    --enable_fastqc false --enable_checkm2 false --enable_nrmag_derep false
+    --enable_fastqc=false --enable_checkm2=false --enable_nrmag_derep=false
     --input "${ss}"
     --sylph_db "${SYLPH_DB}"
     --reference_candidates "${REF_CANDS}"
@@ -238,8 +238,17 @@ run_dataset_suite() {
   record_run "${ds_name}_armC_H1" "REAL" "${ds_name}" "Arm_C" "H1_healthy" "$rc" "$((t1-t0))" \
     "${ds_dir}/out_armC_H1/pipeline_info/execution_trace.tsv" '{}'
 
-  # Scientific Error Cases S1, S2, S3 across Arm B & Arm C (Arm A has no manifest guard -> 0/3 intercepted)
+  # Scientific Error Cases S1, S2, S3 across Arm A (no guard -> passes unblocked), Arm B & Arm C (must abort BEFORE downstream compute)
   for scase in S1_group_mismatch S2_mixed_denom S3_split_leakage; do
+    echo "=== [${ds_name}] Arm_A: ${scase} (native Nextflow without manifest guard -> unblocked) ==="
+    t0=$(date +%s)
+    "${NF_BIN}" run main.nf "${common_args[@]}" -c "${OUT_ROOT}/arm_no_retry.config" \
+      -resume -work-dir "${ds_dir}/work_armA" --outdir "${ds_dir}/out_Arm_A_${scase}" \
+      > "${ds_dir}/Arm_A_${scase}.log" 2>&1
+    rc=$?; t1=$(date +%s)
+    record_run "${ds_name}_Arm_A_${scase}" "REAL" "${ds_name}" "Arm_A" "${scase}" "$rc" "$((t1-t0))" \
+      "${ds_dir}/out_Arm_A_${scase}/pipeline_info/execution_trace.tsv" '{"expected_blocked":false}'
+
     for arm in Arm_B Arm_C; do
       local cfg_arg=()
       if [ "$arm" = "Arm_B" ]; then cfg_arg=(-c "${OUT_ROOT}/arm_no_retry.config"); fi
@@ -299,7 +308,7 @@ run_dataset_suite() {
   t0=$(date +%s)
   "${NF_BIN}" run main.nf \
     --mode v1_stack --tier core \
-    --enable_fastqc false --enable_checkm2 false --enable_nrmag_derep false \
+    --enable_fastqc=false --enable_checkm2=false --enable_nrmag_derep=false \
     --input "${ss}" \
     --sylph_db "${SYLPH_DB}" \
     --reference_candidates "${REF_CANDS}" \
