@@ -14,7 +14,6 @@ include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
-include { validateParameters } from 'plugin/nf-schema'
 
 def printBanner() {
     log.info """
@@ -35,15 +34,7 @@ def printBanner() {
 }
 
 workflow {
-    validateParameters()
     printBanner()
-
-    if (params.reference_truth && !params.compare_references) {
-        error "[CONFIG ERROR] --reference_truth requires --compare_references."
-    }
-    if (params.compare_references && params.mode != 'v1_stack') {
-        error "[CONFIG ERROR] --compare_references requires --mode v1_stack."
-    }
 
     def no_feat       = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")
     def manifest_file = params.manifest ? file(params.manifest) : no_feat
@@ -118,8 +109,8 @@ workflow {
         ATTACH_METAUQ_PLUGIN(ch_sylph_candidates, ch_sylph_only, ch_replicon, ch_pathways, manifest_file, no_feat)
 
     } else if (params.mode == 'v1_stack') {
-        if (!params.input && !params.sra && !params.sra_list) {
-            error "[CONFIG ERROR] v1_stack mode requires --input samplesheet.csv, --sra <SRR/ERR_ID>, or --sra_list <file.txt>."
+        if ([params.input, params.sra, params.sra_list].count { it } != 1) {
+            error "[CONFIG ERROR] v1_stack requires exactly one input source: --input, --sra, or --sra_list."
         }
         if (!workflow.stubRun && (!params.sylph_db || !params.reference_candidates || !params.ref_genome_dir || !params.genomad_db)) {
             error "[CONFIG ERROR] v1_stack mode requires --sylph_db, --reference_candidates, --ref_genome_dir, and --genomad_db (or run with -stub-run)."
@@ -131,10 +122,13 @@ workflow {
         def ss_file       = no_feat
 
         if (params.sra || params.sra_list) {
-            ch_sra_ids = params.sra
-                ? Channel.from(params.sra.toString().split(',').collect { it.trim() }.findAll { it })
-                : Channel.fromPath(params.sra_list, checkIfExists: true).splitText().map { it.trim() }.filter { it && !it.startsWith('#') }
-            V1_SRA_FETCH(ch_sra_ids)
+            def sra_ids = (params.sra ? params.sra.toString().split(',').toList() :
+                file(params.sra_list, checkIfExists: true).readLines())
+                .collect { it.trim() }.findAll { it && !it.startsWith('#') }
+            if (!sra_ids || sra_ids.any { !(it ==~ /(?:SRR|ERR|DRR)\d+/) } || sra_ids.toSet().size() != sra_ids.size()) {
+                error "[INPUT ERROR] Supply unique SRR, ERR or DRR accessions for paired sequencing runs."
+            }
+            V1_SRA_FETCH(Channel.fromList(sra_ids))
             ch_reads = V1_SRA_FETCH.out.reads
         } else {
             ss_file = file(params.input)
@@ -146,7 +140,7 @@ workflow {
                 error "[INPUT ERROR] Samplesheet '${params.input}' has no sample rows."
             }
             def header = lines[0].split(',').collect { it.trim() }
-            for (reqCol in ['sample_id', 'fastq_1', 'fastq_2']) {
+            ['sample_id', 'fastq_1', 'fastq_2'].each { reqCol ->
                 if (!(reqCol in header)) {
                     error "[INPUT ERROR] Samplesheet '${params.input}' missing required column '${reqCol}'. Found: ${header}"
                 }
