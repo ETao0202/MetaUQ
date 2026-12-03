@@ -19,12 +19,15 @@ process METAUQ_PREFLIGHT_GUARD {
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
-    def ss_arg = samplesheet_file.name != 'NO_FEATURES' && samplesheet_file.size() > 0 && !samplesheet_file.text.trim().isEmpty() ? "--samplesheet ${samplesheet_file}" : ""
     """
     ${p0_env}
+    SS_ARG=""
+    if [ -s "${samplesheet_file}" ] && [ "\$(tr -d '[:space:]' < "${samplesheet_file}" | wc -c)" -gt 0 ]; then
+        SS_ARG="--samplesheet ${samplesheet_file}"
+    fi
     metauq preflight-guard \\
         --manifest ${manifest_file} \\
-        ${ss_arg} \\
+        \${SS_ARG} \\
         --output-dir .
     touch guard_ok.flag
     """
@@ -89,7 +92,7 @@ process METAUQ_PRUNE_DECOYS {
 
     stub:
     """
-    printf 'accession\\tstatus\\treason\\tread_theft_risk\\tattribution_uncertainty\\nGCF_000001\\tretained\\tstub\\t0.0100\\t0.0200\\n' > ${meta.id}_pruned_references.tsv
+    printf 'accession\\tstatus\\treason\\tread_theft_risk\\tattribution_uncertainty\\nGCF_000001\\tretained\\tstub\\t0.0100\\t0.0200\\nGCF_000002\\tpruned\\tnot_detected_by_sylph\\t1.0000\\t1.0000\\n' > ${meta.id}_pruned_references.tsv
     """
 }
 
@@ -180,6 +183,104 @@ process METAUQ_CALIBRATE_PATHWAYS {
     stub:
     """
     printf 'bin_id\\tmodule\\tobserved\\tprior_calibrated\\tmetauq_calibrated\\tfp_risk_bound\\timputation_gate\\tfocus_flag\\nbin.0\\tM00176\\t0.90\\t0.95\\t0.950000\\t0.0010\\tobserved_positive\\tstandard\\n' > ${meta.id}_calibrated_pathways.tsv
+    """
+}
+
+process METAUQ_VERIFY_REFERENCE_MAP {
+    tag "${meta.id}:${arm}"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/v1_competitive_map", mode: 'copy'
+
+    input:
+    tuple val(meta), val(arm), path(profile), val(receipt_sources)
+    val(db_version)
+
+    output:
+    tuple val(meta), path("${meta.id}_${arm}_map.verified.json"), emit: receipt
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq verify-stage --stage '${arm}_competitive_map' --path '${profile}' --kind tsv \\
+        --required-cols Genome --min-records 0 --input-sources '${receipt_sources}' \\
+        --tool-version 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2' --db-version '${db_version}' \\
+        --receipt '${meta.id}_${arm}_map.verified.json'
+    """
+
+    stub:
+    """
+    echo '{"stage":"${arm}_competitive_map","passed":true,"db_version":"${db_version}","status":"stub"}' > ${meta.id}_${arm}_map.verified.json
+    """
+}
+
+process METAUQ_PLAN_REFERENCE_REVIEW {
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/v1_reference_comparison", mode: 'copy'
+
+    input:
+    path(pruning_tables)
+    val(limit)
+    val(threshold)
+
+    output:
+    path('reference_review_plan.tsv'), emit: decisions
+    path('reference_review_plan.json'), emit: json
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq plan-reference-review --limit ${limit} --threshold ${threshold} \\
+        --output reference_review_plan.tsv --json reference_review_plan.json -- ./*_pruned_references.tsv
+    """
+
+    stub:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq plan-reference-review --limit ${limit} --threshold ${threshold} \\
+        --output reference_review_plan.tsv --json reference_review_plan.json -- ./*_pruned_references.tsv
+    """
+}
+
+process METAUQ_COMPARE_REFERENCES {
+    tag "$meta.id"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/v1_reference_comparison", mode: 'copy'
+
+    input:
+    tuple val(meta), path(full_profile), path(pruned_profile), path(candidates)
+    path(truth)
+    val(db_version)
+
+    output:
+    tuple val(meta), path("${meta.id}_reference_comparison.tsv"), emit: summary
+    tuple val(meta), path("${meta.id}_reference_comparison_detail.tsv"), emit: details
+    tuple val(meta), path("${meta.id}_reference_comparison.json"), emit: json
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def truth_arg = truth.name == 'NO_FEATURES' ? '' : "--truth '${truth}'"
+    """
+    ${p0_env}
+    metauq compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
+        --candidates '${candidates}' --full '${full_profile}' --pruned '${pruned_profile}' \\
+        --summary ${meta.id}_reference_comparison.tsv --details ${meta.id}_reference_comparison_detail.tsv \\
+        --json ${meta.id}_reference_comparison.json ${truth_arg}
+    """
+
+    stub:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
+        --candidates '${candidates}' --full '${full_profile}' --pruned '${pruned_profile}' \\
+        --summary ${meta.id}_reference_comparison.tsv --details ${meta.id}_reference_comparison_detail.tsv \\
+        --json ${meta.id}_reference_comparison.json
     """
 }
 

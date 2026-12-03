@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 from src.metarecbias.replicon_auditor import run_replicon_audit_files
@@ -24,6 +25,8 @@ from src.metarecbias.sylph_forecaster import (
     load_model_bundle,
     predict_hurdle_recovery,
 )
+from src.metareconcile.reference_comparison import compare_references, write_comparison
+from src.metareconcile.reference_review import reference_review_plan
 from src.metareconcile.sylph_decoy_pruner import (
     PruningConfig,
     parse_sylph_profile,
@@ -31,8 +34,10 @@ from src.metareconcile.sylph_decoy_pruner import (
     score_attribution_uncertainty,
 )
 from src.metauq_audit import build_cohort_audit, run_preflight_guard_report
+from src.metauq_assembly_evidence import audit_assemblies
 from src.metauq_nfcore import ingest_nfcore_mag_outputs
 from src.metauq_preflight import run_preflight_doctor, write_samplesheet
+from src.metauq_recovery import inspect_recovery
 from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
 from src.schemas import FORECAST_RECOVERY_COLS, PATHWAY_CALIBRATION_EXTRA_COLS, PRUNE_DECOYS_COLS
 
@@ -188,6 +193,32 @@ def cmd_ingest_nfcore_mag(args: argparse.Namespace) -> None:
     print(f"Ingested {len(samples)} nf-core/mag sample(s) ({', '.join(samples)}) -> {args.output_dir}")
 
 
+def cmd_compare_references(args: argparse.Namespace) -> None:
+    row, details = compare_references(args.sample_id, args.candidates, args.full, args.pruned,
+                                      args.reference_version, args.truth)
+    write_comparison(args.summary, [row])
+    write_comparison(args.details, details)
+    if args.json:
+        args.json.write_text(json.dumps(row, indent=2) + "\n")
+
+
+def cmd_inspect_recovery(args: argparse.Namespace) -> None:
+    result = inspect_recovery(args.trace, args.accounting)
+    args.output.write_text(json.dumps(result, indent=2) + "\n")
+
+
+def cmd_audit_assemblies(args: argparse.Namespace) -> None:
+    write_comparison(args.output, audit_assemblies(args.manifest))
+
+
+def cmd_plan_reference_review(args: argparse.Namespace) -> None:
+    rows = reference_review_plan(args.pruning, args.limit, args.threshold)
+    write_comparison(args.output, rows)
+    if args.json:
+        summary = {"sample_limit": args.limit, "ambiguity_threshold": args.threshold, "samples": rows}
+        args.json.write_text(json.dumps(summary, indent=2) + "\n")
+
+
 def cmd_verify_stage(args: argparse.Namespace) -> None:
     req = [c.strip() for c in (args.required_cols or "").split(",") if c.strip()]
     srcs = [s.strip() for s in (args.input_sources or "").split(",") if s.strip()]
@@ -265,7 +296,7 @@ def build_parser() -> argparse.ArgumentParser:
     p4 = sub.add_parser("calibrate-pathways", help="Apply FP-budgeted gating to pathway fullness scores")
     p4.add_argument("--input", required=True)
     p4.add_argument("--output", required=True)
-    p4.add_argument("--tau", type=float, default=0.30, help="Zero-observed imputation threshold (0.30 ~= 1% FP, 0.20 ~= 5% FP)")
+    p4.add_argument("--tau", type=float, default=0.30, help="Zero-observed imputation threshold (0.30 ~= 1%% FP, 0.20 ~= 5%% FP)")
     p4.add_argument("--focus-modules", default="", help="Comma-separated KEGG module IDs to highlight (e.g. M00176,M00596)")
     p4.set_defaults(func=cmd_calibrate_pathways)
 
@@ -313,6 +344,34 @@ def build_parser() -> argparse.ArgumentParser:
     p10.add_argument("--nfcore-dir", required=True)
     p10.add_argument("--output-dir", required=True)
     p10.set_defaults(func=cmd_ingest_nfcore_mag)
+
+    compare = sub.add_parser("compare-references", help="Compare paired full and pruned CoverM profiles")
+    compare.add_argument("--sample-id", required=True)
+    compare.add_argument("--reference-version", required=True)
+    for name in ("candidates", "full", "pruned", "summary", "details"):
+        compare.add_argument(f"--{name}", type=Path, required=True)
+    compare.add_argument("--truth", type=Path, help="Optional TSV with sample_id, accession and status")
+    compare.add_argument("--json", type=Path)
+    compare.set_defaults(func=cmd_compare_references)
+
+    review = sub.add_parser("plan-reference-review", help="Select a bounded number of full-reference comparisons")
+    review.add_argument("--limit", required=True, type=int)
+    review.add_argument("--threshold", default=0.10, type=float)
+    review.add_argument("--output", required=True, type=Path)
+    review.add_argument("--json", type=Path)
+    review.add_argument("pruning", nargs="+", type=Path)
+    review.set_defaults(func=cmd_plan_reference_review)
+
+    assemblies = sub.add_parser("audit-assemblies", help="Check assembly and bin membership across workflows")
+    assemblies.add_argument("--manifest", type=Path, required=True)
+    assemblies.add_argument("--output", type=Path, required=True)
+    assemblies.set_defaults(func=cmd_audit_assemblies)
+
+    recovery = sub.add_parser("inspect-recovery", help="Audit failed attempts from Nextflow and Slurm records")
+    recovery.add_argument("--trace", required=True, type=Path)
+    recovery.add_argument("--accounting", type=Path, help="Pipe-delimited sacct output with JobIDRaw and State")
+    recovery.add_argument("--output", required=True, type=Path)
+    recovery.set_defaults(func=cmd_inspect_recovery)
     return p
 
 

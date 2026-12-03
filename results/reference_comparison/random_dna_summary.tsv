@@ -1,0 +1,2 @@
+sample_id	reference_version	count_unit	first_observed_difference	evidence_state	truth_state	candidate_references	retained_references	truth_labeled_references	full_assigned_reads	pruned_assigned_reads	assigned_reads_delta	full_absent_assignments	pruned_absent_assignments	absent_assignments_delta	full_absent_share	pruned_absent_share	true_reference_count	full_detected_true_references	pruned_detected_true_references
+demo	random_dna_patch_fixture_v1	coverm_genome_read_count	competitive_mapping	COMPARED	complete	3	2	3	16000.0	16000.0	0.0	324.0	0	-324.0	0.02025	0.0	2	2	2

@@ -11,26 +11,24 @@ process V1_SRA_FETCH {
     val(sra_id)
 
     output:
-    tuple val([id: sra_id]), path("${sra_id}_1.fastq.gz"), path("${sra_id}_2.fastq.gz"), emit: reads
+    tuple val(meta), path("${sra_id}_1.fastq.gz"), path("${sra_id}_2.fastq.gz"), emit: reads
 
     script:
+    meta = [id: sra_id]
     """
     fasterq-dump --split-files --threads ${task.cpus} --temp \${TMPDIR:-.} ${sra_id}
     if [ -f "${sra_id}_1.fastq" ] && [ -f "${sra_id}_2.fastq" ]; then
         gzip -c ${sra_id}_1.fastq > ${sra_id}_1.fastq.gz
         gzip -c ${sra_id}_2.fastq > ${sra_id}_2.fastq.gz
         rm -f ${sra_id}_1.fastq ${sra_id}_2.fastq
-    elif [ -f "${sra_id}.fastq" ]; then
-        gzip -c ${sra_id}.fastq > ${sra_id}_1.fastq.gz
-        cp ${sra_id}_1.fastq.gz ${sra_id}_2.fastq.gz
-        rm -f ${sra_id}.fastq
     else
-        echo "ERROR: fasterq-dump did not produce FASTQ files for ${sra_id}" >&2
+        echo "ERROR: ${sra_id} did not produce two paired FASTQ files" >&2
         exit 1
     fi
     """
 
     stub:
+    meta = [id: sra_id]
     """
     printf '@r1/1\\nACGTACGT\\n+\\nIIIIIIII\\n' | gzip -c > ${sra_id}_1.fastq.gz
     printf '@r1/2\\nTGCATGCA\\n+\\nIIIIIIII\\n' | gzip -c > ${sra_id}_2.fastq.gz

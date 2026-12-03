@@ -8,6 +8,9 @@ include {
     METAUQ_FORECAST_RECOVERY;
     METAUQ_CALIBRATE_REPLICON;
     METAUQ_CALIBRATE_PATHWAYS;
+    METAUQ_COMPARE_REFERENCES;
+    METAUQ_PLAN_REFERENCE_REVIEW;
+    METAUQ_VERIFY_REFERENCE_MAP;
     METAUQ_AUDIT
 } from '../modules/metauq/metauq_modules'
 
@@ -121,56 +124,64 @@ process V1_SYLPH_PROFILE {
 }
 
 process V1_PRUNED_COMPETITIVE_MAP {
-    tag "$meta.id"
+    tag "${meta.id}:${arm}"
     label 'process_medium'
     container 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2'
     publishDir "${params.outdir}/v1_competitive_map", mode: 'copy'
 
     input:
-    tuple val(meta), path(r1), path(r2), path(pruned_table)
-    path(ref_genome_dir)
+    tuple val(meta), path(r1), path(r2), path(pruned_table), val(arm)
+    path(ref_genome_dir, stageAs: 'candidate_fasta_root')
     val(db_version)
 
     output:
-    tuple val(meta), path("${meta.id}_pruned_abundance.tsv"),     emit: pruned_abundance
-    tuple val(meta), path("${meta.id}_retained_refs.txt"),        emit: retained_list
-    tuple val(meta), path("${meta.id}_pruned_map.verified.json"), emit: receipt
+    tuple val(meta), val(arm), path("${meta.id}_${arm}_abundance.tsv"), val(receipt_sources), emit: abundance
+    tuple val(meta), path("${meta.id}_${arm == 'pruned' ? 'retained' : 'full'}_refs.txt"), emit: reference_list
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def ref_list = "${meta.id}_${arm == 'pruned' ? 'retained' : 'full'}_refs.txt"
+    receipt_sources = "${r1.name},${r2.name},${pruned_table.name}"
     """
     ${p0_env}
-    awk -F'\\t' 'NR>1 && \$2=="retained" {print \$1}' ${pruned_table} > ${meta.id}_retained_refs.txt
-    mkdir -p pruned_refs
+    set -euo pipefail
+    awk -F'\\t' -v arm='${arm}' 'NR>1 && (arm=="full" || \$2=="retained") {print \$1}' '${pruned_table}' > '${ref_list}'
+    mkdir mapped_catalogue
+    shopt -s nullglob
     while read -r acc; do
-        [ -z "\$acc" ] && continue
-        for f in ${ref_genome_dir}/\${acc}*.fna ${ref_genome_dir}/\${acc}*.fa ${ref_genome_dir}/\${acc}*.fasta; do
-            [ -f "\$f" ] && ln -sf "\$(readlink -f "\$f")" pruned_refs/
+        if [[ ! "\$acc" =~ ^[A-Za-z0-9_.-]+\$ ]]; then echo "Invalid reference identifier" >&2; exit 2; fi
+        files=()
+        for f in '${ref_genome_dir}'/"\$acc".{fna,fa,fasta} '${ref_genome_dir}'/"\${acc}"_*.{fna,fa,fasta}; do
+            if [[ -s "\$f" ]]; then files+=("\$f"); fi
         done
-    done < ${meta.id}_retained_refs.txt
+        if (( \${#files[@]} != 1 )); then
+            echo "Expected exactly one FASTA for reference \$acc; found \${#files[@]}" >&2
+            exit 2
+        fi
+        ln -s "\$(cd "\$(dirname "\${files[0]}")" && pwd)/\$(basename "\${files[0]}")" "mapped_catalogue/\$acc.fna"
+    done < '${ref_list}'
 
-    if [ "\$(ls -1 pruned_refs | wc -l)" -gt 0 ]; then
-        coverm genome -t ${task.cpus} -1 ${r1} -2 ${r2} \\
-            --genome-fasta-directory pruned_refs -x fna \\
+    if [[ -s '${ref_list}' ]]; then
+        coverm genome -t ${task.cpus} -1 '${r1}' -2 '${r2}' \\
+            --genome-fasta-directory mapped_catalogue -x fna \\
             -m mean count covered_fraction length \\
             --min-covered-fraction 0 \\
-            -o ${meta.id}_pruned_abundance.tsv
+            -o ${meta.id}_${arm}_abundance.tsv
     else
-        echo -e "Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength" > ${meta.id}_pruned_abundance.tsv
+        printf 'Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength\\n' > ${meta.id}_${arm}_abundance.tsv
     fi
-    metauq verify-stage --stage pruned_competitive_map --path ${meta.id}_pruned_abundance.tsv --kind tsv \\
-        --required-cols Genome --min-records 0 \\
-        --input-sources "${r1.name},${r2.name},${pruned_table.name}" \\
-        --tool-version "quay.io/biocontainers/coverm:0.7.0--hb4818e0_2" \\
-        --db-version "${db_version}" \\
-        --receipt ${meta.id}_pruned_map.verified.json
     """
 
     stub:
+    def ref_list = "${meta.id}_${arm == 'pruned' ? 'retained' : 'full'}_refs.txt"
+    receipt_sources = "${r1.name},${r2.name},${pruned_table.name}"
     """
-    echo "GCF_000001" > ${meta.id}_retained_refs.txt
-    printf 'Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength\\nGCF_000001\\t18.5\\t12000\\t0.94\\t3200000\\n' > ${meta.id}_pruned_abundance.tsv
-    echo '{"stage":"pruned_competitive_map","passed":true,"db_version":"${db_version}","status":"stub"}' > ${meta.id}_pruned_map.verified.json
+    echo "GCF_000001" > '${ref_list}'
+    printf 'Genome\\tMean\\tRead Count\\tCovered Fraction\\tLength\\nGCF_000001\\t18.5\\t12000\\t0.94\\t3200000\\n' > ${meta.id}_${arm}_abundance.tsv
+    if [[ '${arm}' == 'full' ]]; then
+        echo "GCF_000002" >> '${ref_list}'
+        printf 'GCF_000002\\t0\\t0\\t0\\t3200000\\n' >> ${meta.id}_${arm}_abundance.tsv
+    fi
     """
 }
 
@@ -254,11 +265,15 @@ process V1_SEMIBIN2_BIN {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     def sb_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_semibin2/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
-    if [ "${params.inject_fault_stage}" = "semibin2" ] && [ -n "${params.inject_fault_marker}" ] && [ ! -f "${params.inject_fault_marker}" ]; then
+    if [ "${params.inject_fault_stage}" = "semibin2" ] && [ -n "${params.inject_fault_marker}" ]; then
         mkdir -p "\$(dirname "${params.inject_fault_marker}")"
-        touch "${params.inject_fault_marker}"
-        echo "[INJECTED FAULT] Simulated SemiBin2 transient failure (exit ${params.inject_fault_exit}) for ${meta.id}" >&2
-        exit ${params.inject_fault_exit}
+        if (set -o noclobber; : > "${params.inject_fault_marker}") 2>/dev/null; then
+            echo "[INJECTED FAULT] Simulated SemiBin2 transient failure (exit ${params.inject_fault_exit}) for ${meta.id}" >&2
+            exit ${params.inject_fault_exit}
+        elif [ ! -f "${params.inject_fault_marker}" ]; then
+            echo "Could not write the SemiBin2 fault marker" >&2
+            exit 2
+        fi
     fi
     ${sb_env}
     SemiBin2 single_easy_bin \\
@@ -466,6 +481,9 @@ workflow V1_REFERENCE_STACK {
     no_feat
     manifest_file
     samplesheet_file
+    compare_references
+    review_limit
+    review_threshold
 
     main:
     // 0. Pre-Downstream Scientific-Validity Gate (blocks BEFORE assembly/binning/mapping compute)
@@ -478,32 +496,33 @@ workflow V1_REFERENCE_STACK {
         ch_reads_gated = ch_reads
     }
 
-    // Resolve tier presets + explicit feature flags
+    // Resolve tier presets + explicit feature flags (coerce string booleans safely for Nextflow 26 CLI)
+    def asBool      = { v -> (v instanceof Boolean) ? v : (v != null && v.toString().trim().toLowerCase() in ['true', '1', 'yes']) }
     def is_clinical = params.tier in ['clinical', 'full']
     def is_gem      = params.tier in ['gem_strain', 'full']
     def is_frontier = params.tier in ['frontier', 'full']
     def is_full     = params.tier == 'full'
 
-    def do_fastqc      = params.enable_fastqc
-    def do_checkm2     = params.enable_checkm2 && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_nrmag       = params.enable_nrmag_derep && do_checkm2
-    def do_amr         = params.enable_amr || is_clinical
-    def do_mobsuite    = params.enable_mobsuite || is_clinical
-    def do_bin_refine  = (params.enable_bin_refine || is_clinical) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_gunc        = (params.enable_gunc || is_clinical) && (gunc_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_gtdbtk      = (params.enable_gtdbtk || is_clinical) && (gtdbtk_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_dram        = params.enable_dram || is_clinical
-    def do_bgc         = params.enable_bgc || is_clinical
-    def do_virome_host = (params.enable_virome_host || is_clinical) && (checkv_db.name != 'NO_FEATURES' || workflow.stubRun) && (iphop_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_gem         = params.enable_gem || is_gem
-    def do_pangenome   = (params.enable_pangenome || is_gem) && do_nrmag && (bakta_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_strains     = params.enable_strains || is_gem
-    def do_metaphlan4  = params.enable_metaphlan4 || is_gem
-    def do_euk         = params.enable_euk || is_full
-    def do_amp         = params.enable_amp || is_frontier
-    def do_invertons   = params.enable_invertons || is_frontier
-    def do_hgt         = (params.enable_hgt || is_frontier) && do_nrmag && do_gtdbtk
-    def do_spacepharer = params.enable_spacepharer || is_frontier
+    def do_fastqc      = asBool(params.enable_fastqc)
+    def do_checkm2     = asBool(params.enable_checkm2) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_nrmag       = asBool(params.enable_nrmag_derep) && do_checkm2
+    def do_amr         = asBool(params.enable_amr) || is_clinical
+    def do_mobsuite    = asBool(params.enable_mobsuite) || is_clinical
+    def do_bin_refine  = (asBool(params.enable_bin_refine) || is_clinical) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gunc        = (asBool(params.enable_gunc) || is_clinical) && (gunc_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gtdbtk      = (asBool(params.enable_gtdbtk) || is_clinical) && (gtdbtk_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_dram        = asBool(params.enable_dram) || is_clinical
+    def do_bgc         = asBool(params.enable_bgc) || is_clinical
+    def do_virome_host = (asBool(params.enable_virome_host) || is_clinical) && (checkv_db.name != 'NO_FEATURES' || workflow.stubRun) && (iphop_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_gem         = asBool(params.enable_gem) || is_gem
+    def do_pangenome   = (asBool(params.enable_pangenome) || is_gem) && do_nrmag && (bakta_db.name != 'NO_FEATURES' || workflow.stubRun)
+    def do_strains     = asBool(params.enable_strains) || is_gem
+    def do_metaphlan4  = asBool(params.enable_metaphlan4) || is_gem
+    def do_euk         = asBool(params.enable_euk) || is_full
+    def do_amp         = asBool(params.enable_amp) || is_frontier
+    def do_invertons   = asBool(params.enable_invertons) || is_frontier
+    def do_hgt         = (asBool(params.enable_hgt) || is_frontier) && do_nrmag && do_gtdbtk
+    def do_spacepharer = asBool(params.enable_spacepharer) || is_frontier
 
     // 1. Pre-QC (FastQC) & Host Decontamination (fastp+minimap2 or Hostile)
     ch_qc_collect = Channel.empty()
@@ -535,18 +554,58 @@ workflow V1_REFERENCE_STACK {
         V1_SYLPH_PROFILE.out.profile.map { meta, prof -> tuple(meta, prof, candidate_list) }
     )
 
-    ch_for_pruned_map = ch_clean_reads.join(METAUQ_PRUNE_DECOYS.out.pruned_table)
-    V1_PRUNED_COMPETITIVE_MAP(ch_for_pruned_map, ref_genome_dir, params.db_version)
+    ch_map_inputs = ch_clean_reads.join(METAUQ_PRUNE_DECOYS.out.pruned_table, failOnMismatch: true, failOnDuplicate: true)
+    ch_map_arms = ch_map_inputs.map { meta, r1, r2, table -> tuple(meta, r1, r2, table, 'pruned') }
+    ch_review_plan = Channel.empty()
+    ch_selected = Channel.empty()
+    if (compare_references) {
+        ch_selected = ch_map_inputs
+    } else if (review_limit > 0) {
+        METAUQ_PLAN_REFERENCE_REVIEW(
+            METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] }.collect(), review_limit, review_threshold
+        )
+        ch_decisions = METAUQ_PLAN_REFERENCE_REVIEW.out.decisions.splitCsv(header: true, sep: '\t')
+            .map { row -> tuple(row.sample_id, row.decision) }
+        ch_selected = ch_map_inputs.map { meta, r1, r2, table -> tuple(meta.id, meta, r1, r2, table) }
+            .join(ch_decisions, failOnMismatch: true, failOnDuplicate: true)
+            .filter { id, meta, r1, r2, table, decision -> decision == 'run_full' }
+            .map { id, meta, r1, r2, table, decision -> tuple(meta, r1, r2, table) }
+        ch_review_plan = METAUQ_PLAN_REFERENCE_REVIEW.out.json
+    }
+    if (compare_references || review_limit > 0) {
+        ch_map_arms = ch_map_arms.mix(ch_selected.map { meta, r1, r2, table -> tuple(meta, r1, r2, table, 'full') })
+    }
+    V1_PRUNED_COMPETITIVE_MAP(ch_map_arms, ref_genome_dir, params.db_version)
+    METAUQ_VERIFY_REFERENCE_MAP(V1_PRUNED_COMPETITIVE_MAP.out.abundance, params.db_version)
+    ch_pruned_abundance = V1_PRUNED_COMPETITIVE_MAP.out.abundance
+        .filter { meta, arm, profile, sources -> arm == 'pruned' }.map { meta, arm, profile, sources -> tuple(meta, profile) }
+    ch_reference_comparisons = Channel.empty()
+    if (compare_references || review_limit > 0) {
+        ch_full_abundance = V1_PRUNED_COMPETITIVE_MAP.out.abundance
+            .filter { meta, arm, profile, sources -> arm == 'full' }.map { meta, arm, profile, sources -> tuple(meta, profile) }
+        ch_required = ch_selected.map { meta, r1, r2, table -> tuple(meta, table) }
+            .join(ch_full_abundance, failOnMismatch: true, failOnDuplicate: true)
+            .map { meta, table, full -> tuple(meta, tuple(table, full)) }
+        ch_pairs = ch_required.join(ch_pruned_abundance, remainder: true, failOnDuplicate: true)
+            .filter { meta, required, pruned -> required != null }
+            .map { meta, required, pruned ->
+                if (pruned == null) { error "Missing pruned reference profile for ${meta.id}" }
+                tuple(meta, required[1], pruned, required[0])
+            }
+        truth = params.reference_truth ? file(params.reference_truth, checkIfExists: true) : no_feat
+        METAUQ_COMPARE_REFERENCES(ch_pairs, truth, params.db_version)
+        ch_reference_comparisons = METAUQ_COMPARE_REFERENCES.out.json.map { it[1] }
+    }
 
     if (do_metaphlan4) {
         V1_METAPHLAN4_ORTHOGONAL(ch_clean_reads)
     }
 
     // 3. Assembly (Short-Read Single / Grouped / Co-Assembly OR Tier 5 Long-Read / Hybrid)
-    def ch_contigs = Channel.empty()
-    def ch_sample_contigs = Channel.empty()
-    def ch_for_align = Channel.empty()
-    def ch_asm_receipts = Channel.empty()
+    ch_contigs = Channel.empty()
+    ch_sample_contigs = Channel.empty()
+    ch_for_align = Channel.empty()
+    ch_asm_receipts = Channel.empty()
 
     if (params.read_type in ['hifi', 'ont', 'hybrid']) {
         ch_lr_join = ch_long_reads.join(ch_clean_reads)
@@ -678,7 +737,7 @@ workflow V1_REFERENCE_STACK {
     if (do_gem) {
         V1_CARVEME_OR_GAPSEQ_GEM(ch_final_bins)
         V1_MICOM_COMMUNITY_FBA(
-            V1_PRUNED_COMPETITIVE_MAP.out.pruned_abundance.map { it[1] }.collect(),
+            ch_pruned_abundance.map { it[1] }.collect(),
             V1_CARVEME_OR_GAPSEQ_GEM.out.gem_dir.map { it[1] }.collect()
         )
     }
@@ -711,7 +770,9 @@ workflow V1_REFERENCE_STACK {
         .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
         .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
         .mix(V1_SYLPH_PROFILE.out.receipt.map { it[1] })
-        .mix(V1_PRUNED_COMPETITIVE_MAP.out.receipt.map { it[1] })
+        .mix(METAUQ_VERIFY_REFERENCE_MAP.out.receipt.map { it[1] })
+        .mix(ch_reference_comparisons)
+        .mix(ch_review_plan)
         .mix(ch_asm_receipts)
         .mix(V1_SEMIBIN2_BIN.out.receipt.map { it[1] })
         .mix(V1_GENOMAD_CLASSIFY.out.receipt.map { it[1] })
@@ -720,7 +781,7 @@ workflow V1_REFERENCE_STACK {
     METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)
 
     emit:
-    pruned_abundance = V1_PRUNED_COMPETITIVE_MAP.out.pruned_abundance
+    pruned_abundance = ch_pruned_abundance
     ledger           = METAUQ_AUDIT.out.ledger_json
     report           = METAUQ_AUDIT.out.html_report
 }

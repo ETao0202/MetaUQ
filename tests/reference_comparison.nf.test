@@ -1,0 +1,88 @@
+nextflow_pipeline {
+    name 'Reference comparison entrypoint'
+    script 'main.nf'
+    options '-stub-run'
+
+    test('Compares both reference arms for every paired SRA input') {
+        when {
+            params {
+                mode = 'v1_stack'
+                sra = 'DRR466876,DRR466894'
+                compare_references = true
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.success
+            ['DRR466876', 'DRR466894'].each { sample ->
+                ['full', 'pruned'].each { arm ->
+                    def mapping = new File("${outputDir}/results/v1_competitive_map/${sample}_${arm}_abundance.tsv")
+                    def receipt = new File("${outputDir}/results/v1_competitive_map/${sample}_${arm}_map.verified.json")
+                    assert mapping.isFile()
+                    assert receipt.isFile()
+                }
+                def report = new File("${outputDir}/results/v1_reference_comparison/${sample}_reference_comparison.tsv")
+                assert report.exists()
+                assert report.readLines().size() == 2
+                def row = [report.readLines()[0].split('\t'), report.readLines()[1].split('\t', -1)]
+                    .transpose().collectEntries { it }
+                assert row.sample_id == sample
+                assert row.evidence_state == 'COMPARED'
+                assert row.truth_state == 'unavailable'
+                assert row.full_absent_share == ''
+            }
+        }
+    }
+
+    test('Schedules only the chosen full arm under a sample limit') {
+        when {
+            params {
+                mode = 'v1_stack'
+                sra = 'DRR466894,DRR466876'
+                reference_review_limit = 1
+                reference_review_threshold = 0
+                outdir = "${outputDir}/adaptive"
+            }
+        }
+        then {
+            assert workflow.success
+            def reports = new File("${outputDir}/adaptive/v1_reference_comparison")
+            assert new File(reports, 'DRR466876_reference_comparison.tsv').isFile()
+            assert !new File(reports, 'DRR466894_reference_comparison.tsv').exists()
+            assert new File(reports, 'reference_review_plan.tsv').readLines().find { it.startsWith('DRR466894\t') }.endsWith('\treview_budget_exhausted')
+            assert new File("${outputDir}/adaptive/v1_competitive_map/DRR466894_pruned_abundance.tsv").isFile()
+        }
+    }
+
+    test('Rejects an invalid assembly mode before launching a workflow') {
+        when {
+            params {
+                mode = 'v1_stack'
+                sra = 'DRR466876'
+                assembly_mode = 'not_a_mode'
+                outdir = "${outputDir}/invalid"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join('\n').contains('Invalid --assembly_mode')
+        }
+    }
+
+    test('Rejects duplicate sample identifiers even across assembly groups') {
+        when {
+            params {
+                def samplesheet = new File("${outputDir}/duplicates.csv")
+                samplesheet.text = 'sample_id,fastq_1,fastq_2,group_id\nS1,a.fq,b.fq,G1\nS1,c.fq,d.fq,G2\n'
+                mode = 'v1_stack'
+                input = samplesheet.toString()
+                compare_references = true
+                outdir = "${outputDir}/invalid"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join('\n').contains('unique, nonempty sample_id')
+        }
+    }
+}

@@ -36,6 +36,34 @@ def printBanner() {
 workflow {
     printBanner()
 
+    if (!(params.assembly_mode in ['single', 'grouped', 'coassembly'])) {
+        error "[CONFIG ERROR] Invalid --assembly_mode '${params.assembly_mode}'. Use single, grouped, or coassembly."
+    }
+    def comparison_flag = params.compare_references.toString().toLowerCase()
+    if (!(comparison_flag in ['true', 'false'])) {
+        error "[CONFIG ERROR] --compare_references must be true or false."
+    }
+    def compare_references = comparison_flag == 'true'
+    def review_limit_value = params.reference_review_limit.toString()
+    def review_threshold_value = params.reference_review_threshold.toString()
+    if (!review_limit_value.isInteger() || review_limit_value.toInteger() < 0) {
+        error "[CONFIG ERROR] --reference_review_limit must be a nonnegative integer."
+    }
+    if (!review_threshold_value.isBigDecimal() || !(review_threshold_value.toBigDecimal() in 0..1) &&
+        (review_threshold_value.toBigDecimal() < 0 || review_threshold_value.toBigDecimal() > 1)) {
+        error "[CONFIG ERROR] --reference_review_threshold must be between 0 and 1."
+    }
+    def review_limit = review_limit_value.toInteger()
+    if (compare_references && review_limit > 0) {
+        error "[CONFIG ERROR] Choose either --compare_references or --reference_review_limit."
+    }
+    if (params.reference_truth && !compare_references && review_limit == 0) {
+        error "[CONFIG ERROR] --reference_truth requires a reference comparison mode."
+    }
+    if ((compare_references || review_limit > 0) && params.mode != 'v1_stack') {
+        error "[CONFIG ERROR] Reference comparison requires --mode v1_stack."
+    }
+
     def no_feat       = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")
     def manifest_file = params.manifest ? file(params.manifest) : no_feat
     if (params.manifest && !manifest_file.exists()) {
@@ -163,7 +191,13 @@ workflow {
                 }
             }
 
-            ch_sheet = Channel.fromPath(params.input, checkIfExists: true).splitCsv(header: true)
+            ch_sheet = Channel.fromPath(params.input, checkIfExists: true).splitCsv(header: true).toList().flatMap { rows ->
+                def sample_ids = rows.collect { row -> row.sample_id?.trim() }
+                if (!sample_ids || sample_ids.any { !it } || sample_ids.toSet().size() != sample_ids.size()) {
+                    error "[INPUT ERROR] Samplesheet must contain a unique, nonempty sample_id on every row."
+                }
+                rows
+            }
             ch_reads = ch_sheet.map { row ->
                 def meta = [id: row.sample_id.trim(), group: row.containsKey('group_id') && row.group_id ? row.group_id.trim() : 'group_all']
                 tuple(meta, file(row.fastq_1.trim()), file(row.fastq_2.trim()))
@@ -192,7 +226,10 @@ workflow {
             params.bakta_db             ? file(params.bakta_db)             : no_feat,
             no_feat,
             manifest_file,
-            ss_file
+            ss_file,
+            compare_references,
+            review_limit,
+            review_threshold_value
         )
     } else {
         error "[CONFIG ERROR] Unknown --mode '${params.mode}'. Supported: 'plugin_only', 'v1_stack'."

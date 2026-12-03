@@ -18,6 +18,8 @@ venv/
 # Nextflow & Container Runtime
 work/
 .nextflow/
+.nf-test/
+.nf-test.log
 .nextflow.log*
 *.sif
 *.img

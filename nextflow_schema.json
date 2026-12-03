@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "MetaUQ v1.0.0 Pipeline Parameters",
+  "title": "MetaUQ v1.1.0 Pipeline Parameters",
   "description": "Evidence-calibrated, 6-tier modular Nextflow DSL2 shotgun metagenomics platform.",
   "type": "object",
   "properties": {
@@ -40,6 +40,17 @@
       "type": ["string", "null"],
       "description": "Text file with one SRA/ENA accession per line."
     },
+    "compare_references": {
+      "type": "boolean",
+      "default": false,
+      "description": "Run full and pruned reference catalogues with the same CoverM settings."
+    },
+    "reference_truth": {
+      "type": ["string", "null"],
+      "description": "Optional TSV of sample-specific reference presence and absence for benchmark scoring."
+    },
+    "reference_review_limit": {"type": "integer", "minimum": 0},
+    "reference_review_threshold": {"type": "number", "minimum": 0, "maximum": 1},
     "outdir": {
       "type": "string",
       "default": "./results_metauq",
@@ -47,18 +58,68 @@
     },
     "fp_budget": {
       "type": "number",
+      "minimum": 0,
+      "maximum": 1,
       "default": 0.01,
       "description": "Target false-positive budget for pathway completeness calibration (0.00, 0.01, 0.05)."
     },
     "pathway_tau": {
       "type": "number",
+      "minimum": 0,
       "default": 0.30,
       "description": "Empirical Bayes pathway calibration threshold."
     },
     "plasmid_threshold": {
       "type": "number",
+      "minimum": 0,
+      "maximum": 1,
       "default": 0.70,
       "description": "geNomad plasmid score threshold for replicon-aware binning-cliff rescue."
-    }
+    },
+    "dehoster": {"type": "string", "enum": ["minimap2", "hostile"]},
+    "manifest": {"type": ["string", "null"]},
+    "strict_guards": {"type": "boolean"},
+    "db_version": {"type": "string"},
+    "save_sra_reads": {"type": "boolean"},
+    "enable_fastqc": {"type": "boolean"},
+    "enable_checkm2": {"type": "boolean"},
+    "enable_nrmag_derep": {"type": "boolean"},
+    "enable_amr": {"type": "boolean"},
+    "enable_mobsuite": {"type": "boolean"},
+    "enable_bin_refine": {"type": "boolean"},
+    "enable_gunc": {"type": "boolean"},
+    "enable_gtdbtk": {"type": "boolean"},
+    "enable_dram": {"type": "boolean"},
+    "enable_bgc": {"type": "boolean"},
+    "enable_virome_host": {"type": "boolean"},
+    "enable_gem": {"type": "boolean"},
+    "enable_pangenome": {"type": "boolean"},
+    "enable_strains": {"type": "boolean"},
+    "enable_metaphlan4": {"type": "boolean"},
+    "enable_euk": {"type": "boolean"},
+    "enable_amp": {"type": "boolean"},
+    "enable_invertons": {"type": "boolean"},
+    "enable_hgt": {"type": "boolean"},
+    "enable_spacepharer": {"type": "boolean"},
+    "focus_modules": {"type": "string"},
+    "export_parslet": {"type": "boolean"},
+    "skip_low_grade_mag": {"type": "boolean"},
+    "stack_label": {"type": "string"},
+    "inject_fault_stage": {"type": "string"},
+    "inject_fault_exit": {"type": "integer", "minimum": 1, "maximum": 255},
+    "inject_fault_marker": {"type": "string"},
+    "host_index": {"type": ["string", "null"]},
+    "sylph_db": {"type": ["string", "null"]},
+    "reference_candidates": {"type": ["string", "null"]},
+    "ref_genome_dir": {"type": ["string", "null"]},
+    "genomad_db": {"type": ["string", "null"]},
+    "checkm2_db": {"type": ["string", "null"]},
+    "gunc_db": {"type": ["string", "null"]},
+    "gtdbtk_db": {"type": ["string", "null"]},
+    "checkv_db": {"type": ["string", "null"]},
+    "iphop_db": {"type": ["string", "null"]},
+    "bakta_db": {"type": ["string", "null"]},
+    "osc_envs_root": {"type": ["string", "null"]},
+    "metauq_container": {"type": "string"}
   }
 }

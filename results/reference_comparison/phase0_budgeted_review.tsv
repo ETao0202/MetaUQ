@@ -1,0 +1,5 @@
+sample_id	trigger	priority	candidate_references	retained_references	observed_pruned_references	max_observed_ambiguity	decision	exhaustive_mapping_changed	exhaustive_absent_assignments_delta	exhaustive_true_reference_delta
+COMM_01_LOW_SINGLE_STAG	observed_reference_pruned	2	37	20	5	0.6033317813888833	run_full	True	-748030.0	-5
+COMM_02_MED_SINGLE_STAG	attribution_ambiguity	1	37	25	0	0.39230613309019385	run_full	True	-161222.0	-2
+COMM_03_HIGH_SINGLE_STAG	attribution_ambiguity	1	37	25	0	0.33312674865480985	review_budget_exhausted	True	-2171320.0	0
+COMM_07_MED_SINGLE_UNIF	attribution_ambiguity	1	37	25	0	0.2848507779121028	review_budget_exhausted	True	-1096633.0	0

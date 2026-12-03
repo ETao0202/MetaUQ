@@ -11,10 +11,11 @@ process V1_MEGAHIT_COASSEMBLE {
     tuple val(group_id), path(r1_list), path(r2_list)
 
     output:
-    tuple val([id: group_id]), path("${group_id}_contigs.fa"),             emit: contigs
-    tuple val([id: group_id]), path("${group_id}_assembly.verified.json"), emit: receipt
+    tuple val(meta), path("${group_id}_contigs.fa"),             emit: contigs
+    tuple val(meta), path("${group_id}_assembly.verified.json"), emit: receipt
 
     script:
+    meta = [id: group_id]
     def r1_csv = r1_list.collect { it.name }.join(',')
     def r2_csv = r2_list.collect { it.name }.join(',')
     """
@@ -26,6 +27,7 @@ process V1_MEGAHIT_COASSEMBLE {
     """
 
     stub:
+    meta = [id: group_id]
     """
     printf '>contig_1\\nACGTACGTACGT\\n' > ${group_id}_contigs.fa
     echo '{"stage":"megahit_coassembly","status":"stub"}' > ${group_id}_assembly.verified.json

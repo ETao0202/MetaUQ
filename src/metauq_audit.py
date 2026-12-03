@@ -13,6 +13,7 @@ from __future__ import annotations
 import csv
 import html
 import json
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -347,6 +348,10 @@ def build_cohort_audit(
         "guard_violations": [asdict(v) for v in violations],
         "sample_readiness": sample_list,
         "stage_provenance": stage_provenance,
+        "reference_comparisons": [json.loads(path.read_text()) for path in
+                                  sorted(input_dir.rglob("*_reference_comparison.json"))],
+        "reference_review_plan": next((json.loads(path.read_text()) for path in
+                                       input_dir.rglob("reference_review_plan.json")), None),
         "replicon_rescue": replicon_rescue_records[:5000],
         "pathway_calibration": pathway_risk_records[:5000],
     }
@@ -452,6 +457,40 @@ def _render_html_report(ledger: dict[str, object]) -> str:
             "</tr>"
         )
 
+    comparison_rows = []
+    for row in ledger.get("reference_comparisons", []):
+        absent_shares = " → ".join(
+            f"{row[key]:.2%}" if row[key] is not None else "NA"
+            for key in ("full_absent_share", "pruned_absent_share")
+        )
+        comparison_rows.append(
+            "<tr>"
+            f"<td>{html.escape(row['sample_id'])}</td>"
+            f"<td>{html.escape(row['first_observed_difference'])}</td>"
+            f"<td>{html.escape(row['evidence_state'])}</td>"
+            f"<td>{html.escape(row['truth_state'])}</td>"
+            f"<td>{row['full_assigned_reads']:g} → {row['pruned_assigned_reads']:g}</td>"
+            f"<td>{absent_shares}</td>"
+            "</tr>"
+        )
+    review = ledger.get("reference_review_plan")
+    comparison_html = ""
+    if review:
+        decisions = Counter(row["decision"] for row in review["samples"])
+        comparison_html = (
+            "<h2>Reference Review Decisions</h2>"
+            f"<p>{decisions['run_full']} selected, "
+            f"{decisions['review_budget_exhausted']} deferred by budget, "
+            f"{decisions['not_triggered']} below the review criteria.</p>"
+        )
+    if comparison_rows:
+        comparison_html += f"""
+  <h2>Competitive Mapping Reference Comparison</h2>
+  <table>
+    <thead><tr><th>Sample</th><th>First Observed Difference</th><th>Mapping Evidence</th><th>Truth Labels</th><th>Assigned Reads (Full → Pruned)</th><th>Assigned Share to Known-Absent References</th></tr></thead>
+    <tbody>{''.join(comparison_rows)}</tbody>
+  </table>"""
+
     prov_html = []
     for rp in provenance[:200]:
         srcs = ", ".join(rp.get("input_sources") or []) or "-"
@@ -519,6 +558,7 @@ def _render_html_report(ledger: dict[str, object]) -> str:
     <thead><tr><th>Sample</th><th>Terminal State</th><th>Grade</th><th>Decoys Pruned</th><th>Mean Pred KO Rec.</th><th>Chr bp Ret.</th><th>Plasmid bp Ret.</th><th>Rescued Plasmids</th><th>Pathway FP Guarded</th></tr></thead>
     <tbody>{''.join(rows_html) or '<tr><td colspan="9">No samples found.</td></tr>'}</tbody>
   </table>
+  {comparison_html}
   <h2>Per-Stage Provenance & Checksum Receipts</h2>
   <table>
     <thead><tr><th>Stage</th><th>Output</th><th>Input Sources</th><th>Tool / Container Version</th><th>DB Version</th><th>SHA-256 (16)</th><th>Status</th></tr></thead>
