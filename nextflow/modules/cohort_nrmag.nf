@@ -64,7 +64,7 @@ for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
         for r in csv.DictReader(fh, delimiter="\\t"):
             comp = float(r.get("Completeness", 0.0))
             cont = float(r.get("Contamination", 100.0))
-            if comp >= 50.0 and cont <= 10.0:
+            if comp >= float("${params.mag_min_completeness}") and cont <= float("${params.mag_max_contamination}"):
                 qual[f"{sid}__{r['Name']}"] = (comp - 5.0 * cont, comp, cont)
 
 staged = []
@@ -124,7 +124,7 @@ if Path("skani_pairs.tsv").stat().st_size > 0:
             a, b = Path(parts[0]).stem, Path(parts[1]).stem
             ani = float(parts[2])
             af1, af2 = float(parts[3]), float(parts[4])
-            if a in parent and b in parent and ani >= 95.0 and max(af1, af2) >= 50.0:
+            if a in parent and b in parent and ani >= float("${params.derep_ani}") and max(af1, af2) >= float("${params.derep_af}"):
                 ra, rb = find(a), find(b)
                 if ra != rb:
                     parent[rb] = ra
@@ -179,7 +179,7 @@ process V1_QUANTIFY_NRMAG_MATRIX {
         coverm genome -t ${task.cpus} -1 ${r1} -2 ${r2} \\
             --genome-fasta-directory ${nrmag_dir} -x fa \\
             -m relative_abundance mean covered_fraction \\
-            --min-covered-fraction 10 \\
+            --min-covered-fraction ${params.coverm_min_covered_fraction} \\
             -o ${meta.id}_nrmag_abundance.tsv
     else
         echo -e "Genome\\tRelative Abundance (%)\\tMean\\tCovered Fraction" > ${meta.id}_nrmag_abundance.tsv

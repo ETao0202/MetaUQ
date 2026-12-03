@@ -14,6 +14,8 @@ from src.metauq_guards import (
 from src.metauq_nfcore import ingest_nfcore_mag_outputs
 from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
 
+REPO = Path(__file__).resolve().parents[1]
+
 
 class TestPipelineIntegrity(unittest.TestCase):
     def test_five_state_sample_terminal_taxonomy(self) -> None:
@@ -130,6 +132,50 @@ class TestPipelineIntegrity(unittest.TestCase):
             self.assertEqual(by_id["k141_plasmid_2"]["bin_id"], "unbinned")
             self.assertGreaterEqual(float(by_id["k141_plasmid_2"]["plasmid_score"]), 0.70)
 
+
+
+    def test_configurable_ani_af_qc_and_pruning_parameters_wired(self):
+        cfg = (REPO / "nextflow.config").read_text()
+        schema = json.loads((REPO / "nextflow_schema.json").read_text())
+        cohort_nf = (REPO / "nextflow/modules/cohort_nrmag.nf").read_text()
+        stack_nf = (REPO / "nextflow/workflows/v1_reference_stack.nf").read_text()
+        mod_nf = (REPO / "nextflow/modules/metauq/metauq_modules.nf").read_text()
+
+        expected_params = [
+            "derep_ani",
+            "derep_af",
+            "mag_min_completeness",
+            "mag_max_contamination",
+            "coverm_min_covered_fraction",
+            "min_contig_len",
+            "semibin_environment",
+            "prune_min_ani",
+            "prune_min_eff_cov",
+            "prune_min_containment_frac",
+            "prune_max_reassigned_frac",
+            "skip_qc",
+            "skip_fastp",
+            "skip_host_removal",
+            "save_clean_reads",
+            "fastp_q",
+            "fastp_min_len",
+        ]
+        schema_props = schema.get("properties", {})
+        for p in expected_params:
+            self.assertIn(p, cfg, f"Missing {p} in nextflow.config")
+            self.assertIn(p, schema_props, f"Missing {p} in nextflow_schema.json")
+
+        self.assertIn("params.derep_ani", cohort_nf)
+        self.assertIn("params.derep_af", cohort_nf)
+        self.assertIn("params.mag_min_completeness", cohort_nf)
+        self.assertIn("params.mag_max_contamination", cohort_nf)
+        self.assertIn("params.coverm_min_covered_fraction", cohort_nf)
+        self.assertIn("process V1_FASTP_TRIM", stack_nf)
+        self.assertIn("process V1_MINIMAP2_DEHOST", stack_nf)
+        self.assertIn("params.semibin_environment", stack_nf)
+        self.assertIn("params.min_contig_len", stack_nf)
+        self.assertIn("params.prune_min_ani", mod_nf)
+        self.assertIn("params.prune_min_eff_cov", mod_nf)
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,25 +27,11 @@
 
 ---
 
-## Architecture Overview
+## Full 6-Tier Architecture & Verification Status
 
-```mermaid
-flowchart LR
-    IN["FASTQ samplesheet / --sra"] --> QC["FastQC + fastp/Hostile + MultiQC"]
-    QC --> SYLPH["Sylph GTDB-R220"]
-    SYLPH --> FORE["MetaUQ Zero-Shot Forecast<br/>(Assembly Grade A/B/C/Skip)"]
-    SYLPH --> PRUNE["MetaUQ Prune Decoys"] --> MAP["CoverM Competitive Map"]
-    QC --> ASM["MEGAHIT / metaMDBG / metaFlye+Polypolish"]
-    ASM --> ALIGN["strobealign + samtools quickcheck"]
-    ALIGN --> BIN["SemiBin2 (+ COMEBin + Binette)"]
-    BIN --> QCMAG["CheckM2 + GUNC + GTDB-Tk + skani nrMAG"]
-    ASM --> GENO["geNomad (Virome + Plasmidome)"]
-    ASM --> RESCUE["AMRFinderPlus + Macrel AMPs"]
-    BIN & GENO & RESCUE --> REPCAL["MetaUQ Replicon Rescue"]
-    GENO --> VHOST["MOB-suite / CheckV+iPHoP / SpacePHARER"]
-    QCMAG --> FRONT["DRAM / gutSMASH / CarveMe→MICOM / Bakta+Panaroo / MetaCHIP"]
-    FORE & PRUNE & REPCAL --> AUDIT["MetaUQ Cohort Ledger + HTML Report + ParSlet Export"]
-```
+![MetaUQ v1.1.0 6-Tier Architecture](docs/assets/metauq_architecture.svg)
+
+> **Transparency Legend**: Every module is explicitly tagged by its verification tier: **REAL** (verified end-to-end on real shotgun reads or real assembly/MAG outputs), **PARTIAL** (verified on real controlled/pilot datasets alongside stub tests), or **STUB** (wired in Nextflow DSL2 and stub-tested for channel & schema integrity, awaiting full external database execution).
 
 ---
 

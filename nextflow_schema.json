@@ -7,37 +7,64 @@
     "mode": {
       "type": "string",
       "default": "plugin_only",
-      "enum": ["v1_stack", "plugin_only"],
+      "enum": [
+        "v1_stack",
+        "plugin_only"
+      ],
       "description": "Run end-to-end 6-tier WMS pipeline ('v1_stack') or attach MetaUQ calibration to existing nf-core/mag or TOFU-MAaPO outputs ('plugin_only')."
     },
     "tier": {
       "type": "string",
       "default": "core",
-      "enum": ["core", "clinical", "gem_strain", "frontier", "full"],
+      "enum": [
+        "core",
+        "clinical",
+        "gem_strain",
+        "frontier",
+        "full"
+      ],
       "description": "Modular feature tier preset controlling which downstream modules execute."
     },
     "assembly_mode": {
       "type": "string",
       "default": "single",
-      "enum": ["single", "grouped", "coassembly"],
+      "enum": [
+        "single",
+        "grouped",
+        "coassembly"
+      ],
       "description": "Short-read assembly strategy."
     },
     "read_type": {
       "type": "string",
       "default": "short",
-      "enum": ["short", "hifi", "ont", "hybrid"],
+      "enum": [
+        "short",
+        "hifi",
+        "ont",
+        "hybrid"
+      ],
       "description": "Sequencing technology (selects MEGAHIT vs metaMDBG / metaFlye / Polypolish)."
     },
     "input": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Path to samplesheet CSV (v1_stack) or cohort directory (plugin_only)."
     },
     "sra": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Comma-separated SRA/ENA run accessions to fetch automatically."
     },
     "sra_list": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Text file with one SRA/ENA accession per line."
     },
     "compare_references": {
@@ -46,11 +73,21 @@
       "description": "Run full and pruned reference catalogues with the same CoverM settings."
     },
     "reference_truth": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Optional TSV of sample-specific reference presence and absence for benchmark scoring."
     },
-    "reference_review_limit": {"type": "integer", "minimum": 0},
-    "reference_review_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+    "reference_review_limit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reference_review_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "outdir": {
       "type": "string",
       "default": "./results_metauq",
@@ -66,60 +103,280 @@
     "pathway_tau": {
       "type": "number",
       "minimum": 0,
-      "default": 0.30,
+      "default": 0.3,
       "description": "Empirical Bayes pathway calibration threshold."
     },
     "plasmid_threshold": {
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "default": 0.70,
+      "default": 0.7,
       "description": "geNomad plasmid score threshold for replicon-aware binning-cliff rescue."
     },
-    "dehoster": {"type": "string", "enum": ["minimap2", "hostile"]},
-    "manifest": {"type": ["string", "null"]},
-    "strict_guards": {"type": "boolean"},
-    "db_version": {"type": "string"},
-    "save_sra_reads": {"type": "boolean"},
-    "enable_fastqc": {"type": "boolean"},
-    "enable_checkm2": {"type": "boolean"},
-    "enable_nrmag_derep": {"type": "boolean"},
-    "enable_amr": {"type": "boolean"},
-    "enable_mobsuite": {"type": "boolean"},
-    "enable_bin_refine": {"type": "boolean"},
-    "enable_gunc": {"type": "boolean"},
-    "enable_gtdbtk": {"type": "boolean"},
-    "enable_dram": {"type": "boolean"},
-    "enable_bgc": {"type": "boolean"},
-    "enable_virome_host": {"type": "boolean"},
-    "enable_gem": {"type": "boolean"},
-    "enable_pangenome": {"type": "boolean"},
-    "enable_strains": {"type": "boolean"},
-    "enable_metaphlan4": {"type": "boolean"},
-    "enable_euk": {"type": "boolean"},
-    "enable_amp": {"type": "boolean"},
-    "enable_invertons": {"type": "boolean"},
-    "enable_hgt": {"type": "boolean"},
-    "enable_spacepharer": {"type": "boolean"},
-    "focus_modules": {"type": "string"},
-    "export_parslet": {"type": "boolean"},
-    "skip_low_grade_mag": {"type": "boolean"},
-    "stack_label": {"type": "string"},
-    "inject_fault_stage": {"type": "string"},
-    "inject_fault_exit": {"type": "integer", "minimum": 1, "maximum": 255},
-    "inject_fault_marker": {"type": "string"},
-    "host_index": {"type": ["string", "null"]},
-    "sylph_db": {"type": ["string", "null"]},
-    "reference_candidates": {"type": ["string", "null"]},
-    "ref_genome_dir": {"type": ["string", "null"]},
-    "genomad_db": {"type": ["string", "null"]},
-    "checkm2_db": {"type": ["string", "null"]},
-    "gunc_db": {"type": ["string", "null"]},
-    "gtdbtk_db": {"type": ["string", "null"]},
-    "checkv_db": {"type": ["string", "null"]},
-    "iphop_db": {"type": ["string", "null"]},
-    "bakta_db": {"type": ["string", "null"]},
-    "osc_envs_root": {"type": ["string", "null"]},
-    "metauq_container": {"type": "string"}
+    "dehoster": {
+      "type": "string",
+      "enum": [
+        "minimap2",
+        "hostile"
+      ]
+    },
+    "manifest": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "strict_guards": {
+      "type": "boolean"
+    },
+    "db_version": {
+      "type": "string"
+    },
+    "save_sra_reads": {
+      "type": "boolean"
+    },
+    "enable_fastqc": {
+      "type": "boolean"
+    },
+    "enable_checkm2": {
+      "type": "boolean"
+    },
+    "enable_nrmag_derep": {
+      "type": "boolean"
+    },
+    "enable_amr": {
+      "type": "boolean"
+    },
+    "enable_mobsuite": {
+      "type": "boolean"
+    },
+    "enable_bin_refine": {
+      "type": "boolean"
+    },
+    "enable_gunc": {
+      "type": "boolean"
+    },
+    "enable_gtdbtk": {
+      "type": "boolean"
+    },
+    "enable_dram": {
+      "type": "boolean"
+    },
+    "enable_bgc": {
+      "type": "boolean"
+    },
+    "enable_virome_host": {
+      "type": "boolean"
+    },
+    "enable_gem": {
+      "type": "boolean"
+    },
+    "enable_pangenome": {
+      "type": "boolean"
+    },
+    "enable_strains": {
+      "type": "boolean"
+    },
+    "enable_metaphlan4": {
+      "type": "boolean"
+    },
+    "enable_euk": {
+      "type": "boolean"
+    },
+    "enable_amp": {
+      "type": "boolean"
+    },
+    "enable_invertons": {
+      "type": "boolean"
+    },
+    "enable_hgt": {
+      "type": "boolean"
+    },
+    "enable_spacepharer": {
+      "type": "boolean"
+    },
+    "focus_modules": {
+      "type": "string"
+    },
+    "export_parslet": {
+      "type": "boolean"
+    },
+    "skip_low_grade_mag": {
+      "type": "boolean"
+    },
+    "stack_label": {
+      "type": "string"
+    },
+    "inject_fault_stage": {
+      "type": "string"
+    },
+    "inject_fault_exit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 255
+    },
+    "inject_fault_marker": {
+      "type": "string"
+    },
+    "host_index": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sylph_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reference_candidates": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "ref_genome_dir": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "genomad_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checkm2_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gunc_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gtdbtk_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checkv_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "iphop_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bakta_db": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "osc_envs_root": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metauq_container": {
+      "type": "string"
+    },
+    "skip_qc": {
+      "type": "boolean",
+      "default": false,
+      "description": "Skip both FastQC and fastp read QC."
+    },
+    "skip_fastp": {
+      "type": "boolean",
+      "default": false,
+      "description": "Skip fastp read trimming while keeping optional FastQC / host removal."
+    },
+    "skip_host_removal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Skip host decontamination even if host_index or hostile is set."
+    },
+    "save_clean_reads": {
+      "type": "boolean",
+      "default": false,
+      "description": "Publish trimmed / host-cleaned FASTQ files to outdir."
+    },
+    "fastp_q": {
+      "type": "integer",
+      "default": 20,
+      "description": "fastp qualified Phred quality threshold (-q)."
+    },
+    "fastp_min_len": {
+      "type": "integer",
+      "default": 50,
+      "description": "fastp minimum read length after trimming (-l)."
+    },
+    "derep_ani": {
+      "type": "number",
+      "default": 95.0,
+      "description": "skani ANI threshold (%) for species/strain-level nrMAG dereplication (e.g., 95 for species, 99 for strain)."
+    },
+    "derep_af": {
+      "type": "number",
+      "default": 50.0,
+      "description": "skani minimum aligned fraction (%) for nrMAG clustering."
+    },
+    "mag_min_completeness": {
+      "type": "number",
+      "default": 50.0,
+      "description": "Minimum CheckM2 completeness (%) to include a MAG in nrMAG dereplication."
+    },
+    "mag_max_contamination": {
+      "type": "number",
+      "default": 10.0,
+      "description": "Maximum CheckM2 contamination (%) to include a MAG in nrMAG dereplication."
+    },
+    "coverm_min_covered_fraction": {
+      "type": "number",
+      "default": 10,
+      "description": "Minimum genome covered fraction (%) for CoverM nrMAG quantification."
+    },
+    "min_contig_len": {
+      "type": "integer",
+      "default": 1000,
+      "description": "Minimum contig length (bp) for geNomad replicon classification."
+    },
+    "semibin_environment": {
+      "type": "string",
+      "default": "human_gut",
+      "description": "Pretrained SemiBin2 environment model (human_gut, global, mouse_gut, ocean, soil, dog_gut, cat_gut)."
+    },
+    "prune_min_ani": {
+      "type": "number",
+      "default": 95.0,
+      "description": "Minimum Sylph Adjusted_ANI (%) for decoy pruning retention."
+    },
+    "prune_min_eff_cov": {
+      "type": "number",
+      "default": 0.25,
+      "description": "Minimum Sylph effective coverage for decoy pruning retention."
+    },
+    "prune_min_containment_frac": {
+      "type": "number",
+      "default": 0.15,
+      "description": "Minimum containment fraction for decoy pruning retention."
+    },
+    "prune_max_reassigned_frac": {
+      "type": "number",
+      "default": 0.5,
+      "description": "Maximum reassigned read fraction for decoy pruning retention."
+    }
   }
 }

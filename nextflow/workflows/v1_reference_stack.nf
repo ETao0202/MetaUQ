@@ -52,11 +52,44 @@ include {
     V1_SPACEPHARER_CRISPR_HOST
 } from '../modules/pro_modules'
 
-process V1_FASTP_HOST_CLEAN {
+process V1_FASTP_TRIM {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/fastp:0.23.4--hadf994f_3'
+    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: "*_fastp.{json,html}"
+    publishDir "${params.outdir}/v1_qc/trimmed_reads", mode: 'copy', pattern: "*_trimmed_R*.fastq.gz", enabled: params.save_clean_reads
+
+    input:
+    tuple val(meta), path(r1), path(r2)
+
+    output:
+    tuple val(meta), path("${meta.id}_trimmed_R1.fastq.gz"), path("${meta.id}_trimmed_R2.fastq.gz"), emit: trimmed_reads
+    tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"),                   emit: qc_reports
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    fastp -i ${r1} -I ${r2} \\
+        -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
+        -q ${params.fastp_q} -l ${params.fastp_min_len} -w ${task.cpus} \\
+        --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    """
+
+    stub:
+    """
+    cp ${r1} ${meta.id}_trimmed_R1.fastq.gz
+    cp ${r2} ${meta.id}_trimmed_R2.fastq.gz
+    echo '{"summary":{"before_filtering":{"total_reads":100}}}' > ${meta.id}_fastp.json
+    echo '<html>fastp stub</html>' > ${meta.id}_fastp.html
+    """
+}
+
+process V1_MINIMAP2_DEHOST {
     tag "$meta.id"
     label 'process_medium'
     container 'quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:1679e915ddb9d6b4abda91880c4b48857d471bd8-0'
-    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: "*_fastp.{json,html}"
+    publishDir "${params.outdir}/v1_qc/clean_reads", mode: 'copy', pattern: "*_clean_R*.fastq.gz", enabled: params.save_clean_reads
 
     input:
     tuple val(meta), path(r1), path(r2)
@@ -64,27 +97,21 @@ process V1_FASTP_HOST_CLEAN {
 
     output:
     tuple val(meta), path("${meta.id}_clean_R1.fastq.gz"), path("${meta.id}_clean_R2.fastq.gz"), emit: clean_reads
-    tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"),               emit: qc_reports
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    fastp -i ${r1} -I ${r2} -o qc_R1.fq.gz -O qc_R2.fq.gz -w ${task.cpus} \\
-        --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
-    minimap2 -ax sr -t ${task.cpus} ${host_index} qc_R1.fq.gz qc_R2.fq.gz \\
+    minimap2 -ax sr -t ${task.cpus} ${host_index} ${r1} ${r2} \\
         | samtools fastq -@ ${task.cpus} -f 12 -F 256 \\
             -1 ${meta.id}_clean_R1.fastq.gz -2 ${meta.id}_clean_R2.fastq.gz \\
             -0 /dev/null -s /dev/null -n
-    rm -f qc_R1.fq.gz qc_R2.fq.gz
     """
 
     stub:
     """
     cp ${r1} ${meta.id}_clean_R1.fastq.gz
     cp ${r2} ${meta.id}_clean_R2.fastq.gz
-    echo '{"summary":{"before_filtering":{"total_reads":100}}}' > ${meta.id}_fastp.json
-    echo '<html>fastp stub</html>' > ${meta.id}_fastp.html
     """
 }
 
@@ -278,7 +305,7 @@ process V1_SEMIBIN2_BIN {
     ${sb_env}
     SemiBin2 single_easy_bin \\
         -i ${contigs} -b ${bam} -o semibin2_out \\
-        --threads ${task.cpus} --environment human_gut
+        --threads ${task.cpus} --environment ${params.semibin_environment}
     mkdir -p ${meta.id}_bins
     cp -L semibin2_out/output_bins/*.fa* ${meta.id}_bins/ || true
 
@@ -301,7 +328,7 @@ PY
         --required-cols contig_id,bin_id --min-records 0 \\
         --input-sources "${contigs.name},${bam.name}" \\
         --tool-version "quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0" \\
-        --db-version "human_gut" \\
+        --db-version "${params.semibin_environment}" \\
         --receipt ${meta.id}_semibin2.verified.json
     """
 
@@ -339,12 +366,12 @@ with open("${contigs}") as fin, open("contigs_ge1kb.fa", "w") as fout:
     hdr, seq = None, []
     for line in fin:
         if line.startswith(">"):
-            if hdr is not None and sum(len(s) for s in seq) >= 1000:
+            if hdr is not None and sum(len(s) for s in seq) >= int("${params.min_contig_len}"):
                 fout.write(hdr + "".join(seq))
             hdr, seq = line, []
         else:
             seq.append(line)
-    if hdr is not None and sum(len(s) for s in seq) >= 1000:
+    if hdr is not None and sum(len(s) for s in seq) >= int("${params.min_contig_len}"):
         fout.write(hdr + "".join(seq))
 PY
     ${gn_env}
@@ -506,7 +533,10 @@ workflow V1_REFERENCE_STACK {
     def is_frontier = params.tier in ['frontier', 'full']
     def is_full     = params.tier == 'full'
 
-    def do_fastqc      = asBool(params.enable_fastqc)
+    def do_skip_qc     = asBool(params.skip_qc)
+    def do_fastqc      = asBool(params.enable_fastqc) && !do_skip_qc
+    def do_fastp       = !asBool(params.skip_fastp) && !do_skip_qc
+    def do_dehost      = !asBool(params.skip_host_removal)
     def do_checkm2     = asBool(params.enable_checkm2) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
     def do_nrmag       = asBool(params.enable_nrmag_derep) && do_checkm2
     def do_amr         = asBool(params.enable_amr) || is_clinical
@@ -527,26 +557,33 @@ workflow V1_REFERENCE_STACK {
     def do_hgt         = (asBool(params.enable_hgt) || is_frontier) && do_nrmag && do_gtdbtk
     def do_spacepharer = asBool(params.enable_spacepharer) || is_frontier
 
-    // 1. Pre-QC (FastQC) & Host Decontamination (fastp+minimap2 or Hostile)
+    // 1. Decoupled Read QC (FastQC + fastp) & Optional Host Decontamination (minimap2 or Hostile)
     ch_qc_collect = Channel.empty()
     if (do_fastqc) {
         V1_FASTQC(ch_reads_gated)
         ch_qc_collect = ch_qc_collect.mix(V1_FASTQC.out.zip.map { it[1] })
     }
 
-    if (params.dehoster == 'hostile') {
-        V1_HOSTILE_DEHOST(ch_reads_gated)
-        ch_clean_reads = V1_HOSTILE_DEHOST.out.clean_reads
-        ch_qc_collect  = ch_qc_collect.mix(V1_HOSTILE_DEHOST.out.stats.map { it[1] })
-    } else if (host_index.name != 'NO_FEATURES') {
-        V1_FASTP_HOST_CLEAN(ch_reads_gated, host_index)
-        ch_clean_reads = V1_FASTP_HOST_CLEAN.out.clean_reads
-        ch_qc_collect  = ch_qc_collect.mix(V1_FASTP_HOST_CLEAN.out.qc_reports.map { it[1] })
+    if (do_fastp) {
+        V1_FASTP_TRIM(ch_reads_gated)
+        ch_trimmed_reads = V1_FASTP_TRIM.out.trimmed_reads
+        ch_qc_collect    = ch_qc_collect.mix(V1_FASTP_TRIM.out.qc_reports.map { it[1] })
     } else {
-        ch_clean_reads = ch_reads_gated
+        ch_trimmed_reads = ch_reads_gated
     }
 
-    if (do_fastqc || params.dehoster == 'hostile' || host_index.name != 'NO_FEATURES') {
+    if (do_dehost && params.dehoster == 'hostile') {
+        V1_HOSTILE_DEHOST(ch_trimmed_reads)
+        ch_clean_reads = V1_HOSTILE_DEHOST.out.clean_reads
+        ch_qc_collect  = ch_qc_collect.mix(V1_HOSTILE_DEHOST.out.stats.map { it[1] })
+    } else if (do_dehost && host_index.name != 'NO_FEATURES') {
+        V1_MINIMAP2_DEHOST(ch_trimmed_reads, host_index)
+        ch_clean_reads = V1_MINIMAP2_DEHOST.out.clean_reads
+    } else {
+        ch_clean_reads = ch_trimmed_reads
+    }
+
+    if (do_fastqc || do_fastp || (do_dehost && params.dehoster == 'hostile')) {
         V1_MULTIQC(ch_qc_collect.collect())
     }
 

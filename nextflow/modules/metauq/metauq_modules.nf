@@ -87,6 +87,10 @@ process METAUQ_PRUNE_DECOYS {
     metauq prune-decoys \\
         --sylph-profile ${sylph_profile} \\
         --candidates ${candidate_list} \\
+        --min-adjusted-ani ${params.prune_min_ani} \\
+        --min-eff-cov ${params.prune_min_eff_cov} \\
+        --min-containment-frac ${params.prune_min_containment_frac} \\
+        --max-reassigned-frac ${params.prune_max_reassigned_frac} \\
         --output ${meta.id}_pruned_references.tsv
     """
 
