@@ -14,6 +14,7 @@ include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
+include { validateParameters } from 'plugin/nf-schema'
 
 def printBanner() {
     log.info """
@@ -34,7 +35,15 @@ def printBanner() {
 }
 
 workflow {
+    validateParameters()
     printBanner()
+
+    if (params.reference_truth && !params.compare_references) {
+        error "[CONFIG ERROR] --reference_truth requires --compare_references."
+    }
+    if (params.compare_references && params.mode != 'v1_stack') {
+        error "[CONFIG ERROR] --compare_references requires --mode v1_stack."
+    }
 
     def no_feat       = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")
     def manifest_file = params.manifest ? file(params.manifest) : no_feat
@@ -64,10 +73,10 @@ workflow {
             error "[INPUT ERROR] plugin_only mode found 0 MetaUQ input files (*_sylph.tsv, *_contigs.tsv, *_pathways.tsv) and no native nf-core/mag directories (Assembly/, GenomeBinning/) under '${params.input}'."
         }
 
-        def ch_sylph_only       = Channel.empty()
-        def ch_sylph_candidates = Channel.empty()
-        def ch_replicon         = Channel.empty()
-        def ch_pathways         = Channel.empty()
+        ch_sylph_only       = Channel.empty()
+        ch_sylph_candidates = Channel.empty()
+        ch_replicon         = Channel.empty()
+        ch_pathways         = Channel.empty()
 
         if (is_nfcore && !has_direct_tsvs) {
             METAUQ_INGEST_NFCORE_MAG(Channel.value(root))
@@ -117,12 +126,12 @@ workflow {
         }
 
         // Fix Bug 1: declare ch_reads and ch_long_reads in outer workflow scope
-        def ch_reads      = Channel.empty()
-        def ch_long_reads = Channel.empty()
+        ch_reads      = Channel.empty()
+        ch_long_reads = Channel.empty()
         def ss_file       = no_feat
 
         if (params.sra || params.sra_list) {
-            def ch_sra_ids = params.sra
+            ch_sra_ids = params.sra
                 ? Channel.from(params.sra.toString().split(',').collect { it.trim() }.findAll { it })
                 : Channel.fromPath(params.sra_list, checkIfExists: true).splitText().map { it.trim() }.filter { it && !it.startsWith('#') }
             V1_SRA_FETCH(ch_sra_ids)
@@ -160,7 +169,7 @@ workflow {
                 }
             }
 
-            def ch_sheet = Channel.fromPath(params.input, checkIfExists: true).splitCsv(header: true)
+            ch_sheet = Channel.fromPath(params.input, checkIfExists: true).splitCsv(header: true)
             ch_reads = ch_sheet.map { row ->
                 def meta = [id: row.sample_id.trim(), group: row.containsKey('group_id') && row.group_id ? row.group_id.trim() : 'group_all']
                 tuple(meta, file(row.fastq_1.trim()), file(row.fastq_2.trim()))
