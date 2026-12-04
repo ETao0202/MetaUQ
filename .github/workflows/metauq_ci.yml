@@ -119,6 +119,23 @@ jobs:
             echo "[CI PASS] empty plugin_only correctly rejected with non-zero exit."
           fi
 
+      - name: Diagnose missing Apptainer and Singularity in smoke profiles
+        run: |
+          cd "$RUNNER_TEMP"
+          for engine in apptainer singularity; do
+            if command -v "$engine" >/dev/null 2>&1; then
+              continue
+            fi
+            if nextflow run "$GITHUB_WORKSPACE" -profile "test,$engine" -ansi-log false > "$engine.log" 2>&1; then
+              cat "$engine.log"
+              exit 1
+            fi
+            grep -F "'$engine' is missing from PATH" "$engine.log"
+            if grep -F 'Submitted process' "$engine.log"; then
+              exit 1
+            fi
+          done
+
       - name: "[STUB DATAFLOW] Validate grouped coassembly join + full 6-tier stub wiring"
         run: |
           mkdir -p ci_stub_in

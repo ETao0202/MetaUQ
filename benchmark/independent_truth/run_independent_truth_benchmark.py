@@ -18,6 +18,7 @@ import csv
 import json
 import math
 import random
+import resource
 import shutil
 import statistics
 import subprocess
@@ -39,6 +40,12 @@ from src.metareconcile.sylph_decoy_pruner import (
 
 ARMS = ("full", "simple_prune", "metauq_prune")
 DEFAULT_MAX_RECALL_LOSS_PP = 2.0
+FROZEN_PRUNING = PruningConfig(
+    min_eff_cov=0.05,
+    min_containment_frac=0.15,
+    min_adjusted_ani=95.0,
+    max_reassigned_frac=0.50,
+)
 
 
 def load_candidate_list(path: Path) -> list[str]:
@@ -63,15 +70,13 @@ def simple_prune_catalogue(
     sylph_profile: Path,
     min_tax_abund: float = 0.0,
 ) -> dict[str, str]:
-    """Simple baseline: retain any candidate observed in Sylph with Taxonomic_abundance > min_tax_abund."""
-    detected = parse_sylph_profile(sylph_profile)
-    states: dict[str, str] = {}
-    for acc in candidates:
-        rec = detected.get(acc)
-        if rec is not None and rec.taxonomic_abundance > min_tax_abund:
-            states[acc] = "retained"
-        else:
-            states[acc] = "pruned"
+    """Retain Sylph candidates with positive taxonomic abundance or effective coverage of at least 0.01."""
+    states = dict.fromkeys(candidates, "pruned")
+    with sylph_profile.open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            acc = Path(row["Genome_file"]).stem
+            if acc in states and (float(row["Taxonomic_abundance"]) > min_tax_abund or float(row["Eff_cov"]) >= 0.01):
+                states[acc] = "retained"
     return states
 
 
@@ -81,13 +86,11 @@ def metauq_prune_catalogue(
     config: PruningConfig | None = None,
 ) -> tuple[dict[str, str], set[str]]:
     """Run frozen MetaUQ decoy pruning and return (states, sylph_detected_accessions)."""
-    cfg = config or PruningConfig()
+    cfg = config or FROZEN_PRUNING
     detected = parse_sylph_profile(sylph_profile)
-    decisions = prune_reference_candidates(candidates, detected, cfg)
-    states = {
-        (d["accession"] if isinstance(d, dict) else d.accession): (d["status"] if isinstance(d, dict) else d.status)
-        for d in decisions
-    }
+    retained, _ = prune_reference_candidates(candidates, detected, cfg)
+    retained_set = set(retained)
+    states = {acc: "retained" if acc in retained_set else "pruned" for acc in candidates}
     return states, set(detected.keys())
 
 
@@ -112,11 +115,11 @@ def _run_coverm_arm(
     ref_dir: Path,
     out_tsv: Path,
     threads: int,
-) -> tuple[float, float]:
-    """Run CoverM with frozen parameters and return (wall_seconds, cpu_seconds)."""
+) -> None:
+    """Run CoverM with frozen parameters; an empty catalogue has a header-only result."""
     if not retained:
         out_tsv.write_text("Genome\tMean\tRead Count\tCovered Fraction\tLength\n")
-        return 0.0, 0.0
+        return
 
     with tempfile.TemporaryDirectory(prefix="metauq_coverm_") as tmp:
         cat_dir = Path(tmp) / "catalogue"
@@ -136,13 +139,14 @@ def _run_coverm_arm(
             "--min-covered-fraction", "0",
             "-o", str(out_tsv),
         ]
-        t0 = time.perf_counter()
         proc = subprocess.run(cmd, capture_output=True, text=True)
-        wall = time.perf_counter() - t0
         if proc.returncode != 0:
             raise RuntimeError(f"CoverM failed (rc={proc.returncode}): {proc.stderr[-500:]}")
-        # Approximate CPU time when external /usr/bin/time is unavailable
-        return round(wall, 4), round(wall * max(1, threads), 4)
+
+
+def _used_cpu_seconds() -> float:
+    child_usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return time.process_time() + child_usage.ru_utime + child_usage.ru_stime
 
 
 def score_arm_counts(
@@ -158,6 +162,10 @@ def score_arm_counts(
 ) -> dict[str, object]:
     """Score one (sample, arm) strictly post-hoc against truth (if complete)."""
     cand_set = set(candidates)
+    if not retained <= cand_set or (arm == "full" and retained != cand_set):
+        raise ValueError(f"{sample_id}/{arm}: invalid retained reference catalogue")
+    if set(counts) != retained:
+        raise ValueError(f"{sample_id}/{arm}: CoverM rows differ from the retained reference catalogue")
     complete_truth = bool(truth) and set(truth.keys()) == cand_set
 
     total_reads = sum(counts.values())
@@ -235,9 +243,17 @@ def summarize_benchmark(
     by_sample: dict[str, dict[str, dict[str, object]]] = {}
     for r in per_sample_rows:
         arm = str(r["arm"])
-        if arm in by_arm:
-            by_arm[arm].append(r)
-        by_sample.setdefault(str(r["sample_id"]), {})[arm] = r
+        sid = str(r["sample_id"])
+        sample_arms = by_sample.setdefault(sid, {})
+        if not sid or arm not in by_arm or arm in sample_arms:
+            raise ValueError(f"Invalid or repeated benchmark arm for {sid!r}: {arm!r}")
+        by_arm[arm].append(r)
+        sample_arms[arm] = r
+    if not by_sample:
+        raise ValueError("Expected at least one benchmark sample")
+    for sid, arms in by_sample.items():
+        if set(arms) != set(ARMS):
+            raise ValueError(f"{sid}: expected all three benchmark arms")
 
     arm_summary: list[dict[str, object]] = []
     for arm in ARMS:
@@ -354,25 +370,26 @@ def cmd_execute(args: argparse.Namespace) -> None:
         if proc.returncode != 0:
             raise RuntimeError(f"Sylph failed for {sid}: {proc.stderr[-500:]}")
 
-        simple_states = simple_prune_catalogue(candidates, sylph_tsv, min_tax_abund=args.simple_min_abund)
-        metauq_states, sylph_detected = metauq_prune_catalogue(candidates, sylph_tsv)
+        sylph_detected = set(parse_sylph_profile(sylph_tsv))
         truth = load_truth(truth_path, sid, cand_dict) if truth_path else {}
 
-        arm_retained = {
-            "full": candidates,
-            "simple_prune": [c for c in candidates if simple_states[c] == "retained"],
-            "metauq_prune": [c for c in candidates if metauq_states[c] == "retained"],
-        }
-
         for arm in ARMS:
+            arm_started = time.perf_counter()
+            arm_cpu_started = _used_cpu_seconds()
+            retained = candidates
+            if arm == "simple_prune":
+                states = simple_prune_catalogue(candidates, sylph_tsv, min_tax_abund=args.simple_min_abund)
+                retained = [c for c in candidates if states[c] == "retained"]
+            elif arm == "metauq_prune":
+                states, _ = metauq_prune_catalogue(candidates, sylph_tsv)
+                retained = [c for c in candidates if states[c] == "retained"]
             cov_tsv = sdir / f"{sid}_{arm}_coverm.tsv"
-            wall_s, cpu_s = _run_coverm_arm(r1, r2, arm_retained[arm], ref_dir, cov_tsv, args.threads)
+            _run_coverm_arm(r1, r2, retained, ref_dir, cov_tsv, args.threads)
             counts = read_counts(cov_tsv)
-            per_sample_rows.append(
-                score_arm_counts(
-                    sid, arm, candidates, set(arm_retained[arm]), counts, sylph_detected, truth, wall_s, cpu_s
-                )
-            )
+            result = score_arm_counts(sid, arm, candidates, set(retained), counts, sylph_detected, truth)
+            result["wall_seconds"] = round(time.perf_counter() - arm_started, 4)
+            result["cpu_seconds"] = round(_used_cpu_seconds() - arm_cpu_started, 4)
+            per_sample_rows.append(result)
 
     _emit_outputs(outdir, per_sample_rows, args.max_recall_loss_pp, args.db_version)
 

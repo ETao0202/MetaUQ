@@ -2,6 +2,12 @@
 
 All notable changes to **MetaUQ** are documented in this file.
 
+## Unreleased
+
+- Diagnose missing Apptainer or Singularity before starting fixture tasks, and document platform-specific quick starts and Nextflow launch-directory overrides.
+- Run the three-arm attribution benchmark with the frozen catalogue rules, measure CPU usage, and reject missing CoverM rows or unpaired observations.
+- Link the published acceptance record and document the status of independent benchmark evidence.
+
 ## [1.1.0] — 2026-12-03 (Automation Hardening, Reference Comparison & CLI Ergonomics)
 
 ### Added

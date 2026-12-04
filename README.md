@@ -8,34 +8,37 @@
 
 **MetaUQ** is a resumable Nextflow DSL2 pipeline and a standalone Python calibration and audit CLI. `--mode v1_stack` runs the short-read core and can enable additional analysis modules. Long-read assembly with paired short-read evidence is available for PacBio HiFi, ONT, and hybrid inputs. `--mode plugin_only` accepts native [`nf-core/mag`](https://nf-co.re/mag/5.3.0/) assembly layouts or MetaUQ's documented normalized tables.
 
-## Why MetaUQ? Comparison vs. nf-core/mag & TOFU-MAaPO (*Nat Commun* 2026)
+## Reference comparison and workflow audit
 
-| Capability | [nf-core/mag](https://nf-co.re/mag/5.3.0/) (v5.3+) | [TOFU-MAaPO](https://pmc.ncbi.nlm.nih.gov/articles/PMC13260335/) (*Nat Commun* 2026) | **MetaUQ v1.1.0** |
-| :--- | :---: | :---: | :---: |
-| **Root Nextflow DSL2 + Direct SRA/ENA Auto-Fetch (`--sra`)** | Samplesheet | Yes (63 processes) | **Yes** (`--input` or `--sra`) |
-| **Decoupled QC (`FastQC` + `fastp` + `MultiQC`) & Optional Host Removal** | Yes | Yes (`BBDuk`/`fastp`/`Bowtie2`) | **Yes** (`fastp` decoupled from `--host_index`; `minimap2`/`Hostile`) |
-| **One-Liner Dereplication & Quality CLI (`--derep_ani`, `--derep_af`, etc.)** | Partial | Fixed defaults | **Yes** (`--derep_ani 95 --derep_af 50 --mag_min_completeness 50`) |
-| **Assembly Modes (Single / Grouped / Co-Assembly)** | Short + Hybrid | Short-read only | **Short-read MEGAHIT and long-read metaFlye** with paired short-read evidence |
-| **MAG Quality & Fast Dereplication** | CheckM2 + GUNC + dRep | CheckM1 + MAGScoT | **CheckM2 + `Binette` + `GUNC` + `skani` nrMAG** (custom ANI/AF) |
-| **Pre-Execution Scientific Guardrails (Manifest/Denominator/Leakage)** | Schema only | No | **Yes** (blocks group mismatch, mixed denominators & split leakage before compute) |
-| **Reference-Competition Pruning & `--compare_references` Audit** | No | No | **Yes** (`full` vs. `pruned` CoverM + JSON/HTML attribution-shift audit) |
-| **5-State Sample Terminal Statuses & Per-Stage SHA-256 Receipts** | No | No | **Yes** (`SUCCESS` / `NOT_DETECTED` / `MISSING_REF` / `INSUFFICIENT_EVIDENCE` / `STEP_FAILED`) |
-| **Classified Bounded Retries (`OOM/137/140`) & Recovery Audit** | Generic retries | Generic retries | **Yes** (`metauq inspect-recovery` + DB-version cache invalidation) |
-| **Zero-Invasion Cross-Workflow Attachment (`--mode plugin_only`)** | No | No | **Yes** (attaches directly to native `nf-core/mag` directory layouts) |
-| **Virome, Plasmidome, Unbinned AMR/AMP Rescue, GEMs & Frontier Modules** | Partial (prokaryotic) | No | **Yes** (`geNomad`, `CheckV`, `iPHoP`, `AMRFinderPlus`, `Macrel`, `MICOM`, `inStrain`, `Tiara`) |
+MetaUQ can run the same reads and CoverM settings against full and pruned
+reference catalogues, report where the assignments changed, and attach the
+comparison to a sample-level evidence ledger. If truth labels are unavailable,
+the report shows the changes and leaves truth-dependent accuracy estimates blank.
+The optional cohort manifest checks group membership, abundance denominators,
+reference versions, and subject splits before downstream computation.
+
+[nf-core/mag](https://nf-co.re/mag/5.3.0/) documents group-wise assembly and
+binning. [TOFU-MAaPO](https://www.nature.com/articles/s41467-026-74033-9) reports
+large-scale SRA processing and runtime comparisons. MetaUQ's [held-out benchmark
+protocol](benchmark/independent_truth/PROTOCOL.md) specifies same-input mapping
+controls and tracks absent-reference assignments, present-reference recall, and
+compute cost. The independent CAMI II runs and matched cross-pipeline measurements
+remain pending.
 
 ---
 
 ## Full 6-Tier Architecture & Verification Status
 
 Start with the [installation and portability tutorial](docs/tutorial.md).
-The [CI and container runs](https://github.com/ETao0202/MetaUQ/actions) identify
-the tested Git revision and published image. Use the tutorial's complete
-database and reference inputs for the core examples.
+The [release acceptance record](https://github.com/ETao0202/MetaUQ/releases/download/v1.1.0/release-acceptance.md)
+links test inputs, the exact Git revision, container provenance and real-data
+traces. Use the tutorial's database and reference inputs for core examples.
 
 ![MetaUQ v1.1.0 6-Tier Architecture](docs/assets/metauq_architecture.svg)
 
-> **Transparency Legend**: Every module is explicitly tagged by its verification tier: **REAL** (verified end-to-end on real shotgun reads or real assembly/MAG outputs), **PARTIAL** (verified on real controlled/pilot datasets alongside stub tests), or **STUB** (wired in Nextflow DSL2 and stub-tested for channel & schema integrity, awaiting full external database execution).
+The verification column summarizes each tier. Individual paths within a tier
+have different evidence, including fixture tests, container probes, and
+database-backed runs. See the release acceptance record for the tested scope.
 
 ### Complete Wired Software & Verification Matrix (35+ Tools)
 
@@ -123,9 +126,15 @@ See [`results/core_pipeline_acceptance_v110/`](results/core_pipeline_acceptance_
 > Follow the **[step-by-step tutorial](docs/tutorial.md)** for Docker, Apptainer, and site-configured Slurm.
 
 ### 1. Run the public smoke test without a clone or databases
+
+Start from a fresh working directory. Choose the command for your runtime.
+
 ```bash
-# Laptop / server with Docker (or replace docker with apptainer / singularity on HPC)
-nextflow run ETao0202/MetaUQ -r main -profile test,docker
+# macOS with Docker Desktop, or a Linux host with Docker
+nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,docker
+
+# Linux or HPC shell where apptainer --version succeeds
+nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,apptainer
 ```
 
 ### 2. Run the core pipeline from paired FASTQs

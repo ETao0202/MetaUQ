@@ -15,6 +15,18 @@ include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
 
+def checkSmokeRuntime() {
+    def engine = workflow.containerEngine
+    if (!(engine in ['apptainer', 'singularity']) || !workflow.profile.tokenize(',').contains('test')) {
+        return
+    }
+
+    def lookup = new ProcessBuilder('sh', '-c', 'command -v "$1" >/dev/null 2>&1', 'metauq', engine)
+    if (lookup.start().waitFor() != 0) {
+        error "[RUNTIME ERROR] '${engine}' is missing from PATH. On macOS, use Docker Desktop with '-profile test,docker'. On Linux/HPC, install or load ${engine} and verify '${engine} --version' before retrying."
+    }
+}
+
 def resolveGenomeDatabase(root) {
     if (root.resolve('version.txt').isFile()) {
         return root
@@ -60,6 +72,7 @@ def printBanner() {
 }
 
 workflow {
+    checkSmokeRuntime()
     printBanner()
 
     if (!(params.assembly_mode in ['single', 'grouped', 'coassembly'])) {

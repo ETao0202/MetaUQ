@@ -8,28 +8,48 @@ runs locally or through a scheduler with a site configuration.
 | --- | --- | --- |
 | Linux x86-64 workstation | Docker or Apptainer | Local executor |
 | Linux x86-64 HPC | Apptainer or Singularity | Site scheduler profile and shared storage |
-| macOS on Apple Silicon | Docker Desktop or installed Python CLI | Use a Linux x86-64 host for the full container stack |
+| macOS on Apple Silicon | Docker Desktop | Use a Linux x86-64 host for the full container stack |
 | Windows | WSL2 with Docker integration | WSL2 or a Linux HPC host |
 
 ## 1. Run the public smoke test
 
-Install Docker or Apptainer and [Nextflow](https://www.nextflow.io/docs/latest/install.html).
-To reproduce our test, use Nextflow 24.04.4 and Java 17. On Mac or WSL2, start
-the container engine and verify it with `docker info`.
+Install [Nextflow](https://www.nextflow.io/docs/latest/install.html) and use one
+container runtime. CI uses Nextflow 24.04.4 and Java 17. The release was also
+tested with Nextflow 26.10.7. Run from a fresh working directory. Nextflow reads
+the launch directory's `nextflow.config` after the downloaded project's config,
+so running from an older checkout can override the release image or profile.
+
+**macOS and Docker hosts.** Start Docker Desktop on macOS or the Docker engine
+on Linux, then run these commands.
 
 ```bash
-nextflow run ETao0202/MetaUQ -r main -profile test,docker
-nextflow run ETao0202/MetaUQ -r main -profile test,apptainer
+docker info
+nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,docker
 ```
 
-Run the line for your runtime. For Singularity, use `test,singularity`.
+**Linux or HPC with Apptainer.** Load your site's module if required. For
+Singularity, check `singularity --version` and use `test,singularity`.
+
+```bash
+apptainer --version
+nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,apptainer
+```
+
+If `apptainer: command not found` appears, the selected profile cannot launch
+in that shell. Use the Docker command on native macOS. To use Apptainer on a Mac,
+run Nextflow inside a [Linux VM with Apptainer installed](https://apptainer.org/docs/admin/latest/installation.html#mac).
+The development branch checks for a missing Apptainer or Singularity command
+before submitting smoke-test tasks.
+
 No clone, databases, or GitHub login are required. A first run may take
 longer while the runtime downloads the public image. The fixture workflow
 writes `results_metauq_smoke/05_cohort_audit/metauq_report.html` and a
 `cohort_evidence_summary.tsv` containing `S01_gut` and `S02_lowbio`.
 See [GitHub Actions](https://github.com/ETao0202/MetaUQ/actions) for the published
 Docker check. The default MetaUQ image is pinned to its verified multi-platform
-digest. Use a tested Git tag or commit with `-r` for reproducible research.
+digest. See the [v1.1.0 acceptance record](https://github.com/ETao0202/MetaUQ/releases/download/v1.1.0/release-acceptance.md)
+for the tested environments and real-data runs. Use a tested Git tag or commit
+with `-r` for reproducible research.
 
 ## 2. Prepare the core databases and references
 

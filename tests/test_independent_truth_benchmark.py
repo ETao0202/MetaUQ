@@ -9,13 +9,41 @@ from pathlib import Path
 
 from benchmark.independent_truth.run_independent_truth_benchmark import (
     main as bench_main,
+    metauq_prune_catalogue,
     paired_bootstrap_ci,
     score_arm_counts,
+    simple_prune_catalogue,
     summarize_benchmark,
 )
 
 
 class TestIndependentTruthBenchmark(unittest.TestCase):
+    def test_frozen_catalogue_rules_accept_real_sylph_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp) / "sylph.tsv"
+            profile.write_text(
+                "Genome_file\tTaxonomic_abundance\tEff_cov\tAdjusted_ANI\tContainment_ind\tkmers_reassigned\n"
+                "/refs/G1.fna\t0\t0.01\t98\t80/100\t0\n"
+                "/refs/G2.fna\t10\t0.05\t98\t80/100\t0\n"
+                "/refs/G3.fna\t0\t0.009\t98\t80/100\t0\n"
+            )
+            candidates = ["G1", "G2", "G3", "G4"]
+            self.assertEqual(simple_prune_catalogue(candidates, profile), {
+                "G1": "retained", "G2": "retained", "G3": "pruned", "G4": "pruned",
+            })
+            states, detected = metauq_prune_catalogue(candidates, profile)
+            self.assertEqual(states, {"G1": "pruned", "G2": "retained", "G3": "pruned", "G4": "pruned"})
+            self.assertEqual(detected, {"G1", "G2", "G3"})
+
+    def test_incomplete_mapping_or_comparison_fails(self):
+        with self.assertRaisesRegex(ValueError, "CoverM rows differ"):
+            score_arm_counts("S1", "full", ["G1", "G2"], {"G1", "G2"}, {"G1": 10}, {"G1"}, {})
+        full = score_arm_counts("S1", "full", ["G1"], {"G1"}, {"G1": 10}, {"G1"}, {})
+        with self.assertRaisesRegex(ValueError, "all three benchmark arms"):
+            summarize_benchmark([full])
+        with self.assertRaisesRegex(ValueError, "repeated benchmark arm"):
+            summarize_benchmark([full, full])
+
     def test_scoring_and_failure_case_preservation(self):
         cands = ["G1", "G2", "G3_decoy"]
         truth = {"G1": "present", "G2": "present", "G3_decoy": "absent"}

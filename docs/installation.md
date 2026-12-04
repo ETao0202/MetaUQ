@@ -16,8 +16,12 @@ metauq doctor
 ## 3. Run Directly from GitHub (No Manual Clone Required)
 ```bash
 # Run the fixture audit without downloading reference databases.
-nextflow run ETao0202/MetaUQ -r main -profile test,docker
+nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,docker
 ```
+
+Use `test,apptainer` on a Linux shell with Apptainer installed. On native macOS,
+use Docker Desktop. Run the public smoke test from a fresh directory so a local
+checkout's configuration cannot override the tagged release.
 
 ## 4. Automated Reference Database Setup
 MetaUQ ships an automated database bootstrapper (`scripts/metauq_download_dbs.sh`) covering Sylph GTDB-R220, geNomad, CheckM2, and optional clinical databases (AMRFinderPlus, CheckV, GUNC):
