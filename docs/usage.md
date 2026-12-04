@@ -14,7 +14,9 @@ sample_id,fastq_1,fastq_2,group_id,long_reads
 S01,/data/S01_R1.fastq.gz,/data/S01_R2.fastq.gz,cohort_A,
 S02,/data/S02_R1.fastq.gz,/data/S02_R2.fastq.gz,cohort_A,
 ```
-`group_id` (for `--assembly_mode grouped`) and `long_reads` (for `--read_type hifi|ont|hybrid`) are optional columns.
+For short-read `--assembly_mode grouped` with a sample sheet, provide a
+nonempty `group_id` for every sample. Use `--assembly_mode coassembly` to assemble
+all samples together. Provide `long_reads` when using `--read_type hifi|ont|hybrid`.
 
 For cohort checks, pass `--manifest manifest.tsv` with the following columns.
 Match sample and group IDs to the sample sheet when supplying both files.

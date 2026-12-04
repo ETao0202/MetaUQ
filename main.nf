@@ -257,6 +257,12 @@ workflow {
                 if (!sample_ids || sample_ids.any { !it } || sample_ids.toSet().size() != sample_ids.size()) {
                     error "[INPUT ERROR] Samplesheet must contain a unique, nonempty sample_id on every row."
                 }
+                if (params.assembly_mode == 'grouped' && params.read_type == 'short') {
+                    def missing_group = rows.findAll { row -> !row.group_id?.trim() }.collect { row -> row.sample_id.trim() }
+                    if (missing_group) {
+                        error "[INPUT ERROR] Missing group_id for sample(s): ${missing_group.join(', ')}."
+                    }
+                }
                 if (params.read_type != 'short') {
                     def missing_long = rows.findAll { row -> !row.long_reads?.trim() ||
                         (!workflow.stubRun && !file(row.long_reads.trim()).isFile()) }

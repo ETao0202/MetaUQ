@@ -1,0 +1,82 @@
+nextflow_pipeline {
+    name 'Grouped assembly sample membership'
+    script 'main.nf'
+    options '-stub-run'
+
+    test('Maps every sample to its requested group across two assemblies') {
+        when {
+            params {
+                def sheet = new File("${outputDir}/grouped.csv")
+                ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'].each { name ->
+                    new File("${outputDir}/${name}.fq").text = '@read\nACGT\n+\nIIII\n'
+                }
+                sheet.text = "sample_id,group_id,fastq_1,fastq_2\nS1,G1,${outputDir}/a1.fq,${outputDir}/a2.fq\nS2,G1,${outputDir}/b1.fq,${outputDir}/b2.fq\nS3,G2,${outputDir}/c1.fq,${outputDir}/c2.fq\n"
+                mode = 'v1_stack'
+                input = sheet.path
+                assembly_mode = 'grouped'
+                outdir = "${outputDir}/outputs"
+            }
+        }
+        then {
+            assert workflow.success
+            def coassembly = new File("${outputDir}/outputs/v1_coassembly")
+            assert coassembly.list().findAll { it.endsWith('_contigs.fa') }.toSet() == ['G1_contigs.fa', 'G2_contigs.fa'].toSet()
+            def testRoot = new File(outputDir.toString()).parentFile
+            def trace = new File(testRoot, 'meta/trace.csv')
+            def tasks = trace.readLines().drop(1).collect { it.split('\t', -1) }
+            [S1: 'G1', S2: 'G1', S3: 'G2'].each { sample, group ->
+                def matching = tasks.findAll { it[3].endsWith("V1_CONTIG_MAP_STROBEALIGN (${sample})") }
+                assert matching.size() == 1
+                assert matching[0][4] == 'COMPLETED'
+                def taskWork = testRoot.toPath().resolve("work/${matching[0][1]}")
+                def taskParent = taskWork.parent.toFile()
+                def staged = taskParent.listFiles().find { it.name.startsWith(taskWork.fileName.toString()) }
+                assert staged != null
+                assert staged.list().findAll { it.endsWith('_contigs.fa') } == ["${group}_contigs.fa".toString()]
+            }
+        }
+    }
+
+    test('Rejects an unassigned sample when grouped assembly is requested') {
+        when {
+            params {
+                def sheet = new File("${outputDir}/missing_group.csv")
+                ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'].each { name ->
+                    new File("${outputDir}/${name}.fq").text = '@read\nACGT\n+\nIIII\n'
+                }
+                sheet.text = "sample_id,group_id,fastq_1,fastq_2\nS1,group_all,${outputDir}/a1.fq,${outputDir}/a2.fq\nS2,,${outputDir}/b1.fq,${outputDir}/b2.fq\nS3,G2,${outputDir}/c1.fq,${outputDir}/c2.fq\n"
+                mode = 'v1_stack'
+                input = sheet.path
+                assembly_mode = 'grouped'
+                outdir = "${outputDir}/outputs"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).join('\n').contains('Missing group_id for sample(s): S2.')
+            assert !new File("${outputDir}/outputs/v1_coassembly").exists()
+        }
+    }
+
+
+    test('Cohort coassembly accepts a sheet without group_id') {
+        when {
+            params {
+                ['a1', 'a2', 'b1', 'b2'].each { name ->
+                    new File("${outputDir}/${name}.fq").text = '@read\nACGT\n+\nIIII\n'
+                }
+                def sheet = new File("${outputDir}/coassembly.csv")
+                sheet.text = "sample_id,fastq_1,fastq_2\nS1,${outputDir}/a1.fq,${outputDir}/a2.fq\nS2,${outputDir}/b1.fq,${outputDir}/b2.fq\n"
+                mode = 'v1_stack'
+                input = sheet.path
+                assembly_mode = 'coassembly'
+                outdir = "${outputDir}/outputs"
+            }
+        }
+        then {
+            assert workflow.success
+            def coassembly = new File("${outputDir}/outputs/v1_coassembly")
+            assert coassembly.list().findAll { it.endsWith('_contigs.fa') } == ['cohort_coasm_contigs.fa']
+        }
+    }
+}
