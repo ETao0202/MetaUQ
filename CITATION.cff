@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use MetaUQ in research, please cite the software release and identify the tag or commit used."
+type: software
+title: MetaUQ
+authors:
+  - family-names: Tao
+    given-names: Yuxiang
+repository-code: https://github.com/ETao0202/MetaUQ
+url: https://github.com/ETao0202/MetaUQ/releases
+license: MIT

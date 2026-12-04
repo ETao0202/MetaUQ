@@ -62,7 +62,7 @@
     <text x="334" y="167" fill="#334155" font-size="11">• Duplicate sample ID &amp; schema check</text>
     <text x="334" y="184" fill="#334155" font-size="11">• Group mismatch &amp; mixed denominators</text>
     <text x="334" y="201" fill="#334155" font-size="11">• Subject train/val split-leakage block</text>
-    <text x="334" y="220" fill="#0f766e" font-size="10.5" font-weight="600">Fails fast (~7s) before heavy compute</text>
+    <text x="334" y="220" fill="#0f766e" font-size="10.5" font-weight="600">Checks metadata before downstream tasks</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
@@ -118,7 +118,7 @@
     <text x="50" y="378" fill="#0f172a" font-size="12" font-weight="600">strobealign + samtools sort/index</text>
     <text x="50" y="396" fill="#334155" font-size="11">• SHA-256 stage provenance receipts</text>
     <text x="50" y="418" fill="#64748b" font-size="10.5">Optional Long-Read/Hybrid (STUB):</text>
-    <text x="50" y="434" fill="#64748b" font-size="10.5">metaMDBG / metaFlye + Polypolish</text>
+    <text x="50" y="434" fill="#64748b" font-size="10.5">Flye + paired short-read evidence</text>
   </g>
 
   <!-- Arrow 5 -> 6 -->
@@ -201,11 +201,11 @@
     <text x="68" y="575" fill="#0f172a" font-size="11.5" font-weight="600">• AMR &amp; Plasmids:</text>
     <text x="182" y="575" fill="#334155" font-size="11.5">AMRFinderPlus (REAL), MOB-suite</text>
     <text x="68" y="598" fill="#0f172a" font-size="11.5" font-weight="600">• Bin Refinement:</text>
-    <text x="182" y="598" fill="#334155" font-size="11.5">COMEBin, MetaBAT2, Binette, GUNC</text>
+    <text x="182" y="598" fill="#334155" font-size="11.5">COMEBin, Binette, GUNC</text>
     <text x="68" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Taxonomy:</text>
     <text x="182" y="621" fill="#334155" font-size="11.5">GTDB-Tk (R220)</text>
     <text x="68" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Metabolism / BGC:</text>
-    <text x="182" y="644" fill="#334155" font-size="11.5">DRAM, gutSMASH, dbCAN3</text>
+    <text x="182" y="644" fill="#334155" font-size="11.5">DRAM and optional annotation tools</text>
     <text x="68" y="667" fill="#0f172a" font-size="11.5" font-weight="600">• Virome / Host:</text>
     <text x="182" y="667" fill="#334155" font-size="11.5">CheckV + iPHoP</text>
     <text x="68" y="690" fill="#64748b" font-size="10.5">Flags: --enable_amr, --enable_bin_refine, --enable_gtdbtk ...</text>
@@ -224,7 +224,7 @@
     <text x="466" y="598" fill="#0f172a" font-size="11.5" font-weight="600">• Pangenomics:</text>
     <text x="588" y="598" fill="#334155" font-size="11.5">Bakta + Panaroo</text>
     <text x="466" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Strain Dynamics:</text>
-    <text x="588" y="621" fill="#334155" font-size="11.5">inStrain + CoPTR</text>
+    <text x="588" y="621" fill="#334155" font-size="11.5">inStrain (CoPTR if available)</text>
     <text x="466" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Orthogonal Taxon:</text>
     <text x="588" y="644" fill="#334155" font-size="11.5">MetaPhlAn 4</text>
     <text x="466" y="690" fill="#64748b" font-size="10.5">Flags: --enable_gem, --enable_pangenome, --enable_strains</text>
@@ -245,10 +245,10 @@
     <text x="864" y="621" fill="#0f172a" font-size="11.5" font-weight="600">• Niche Dynamics:</text>
     <text x="976" y="621" fill="#334155" font-size="11.5">PhaseFinder, MetaCHIP, SpacePHARER</text>
     <text x="864" y="644" fill="#0f172a" font-size="11.5" font-weight="600">• Long/Hybrid:</text>
-    <text x="976" y="644" fill="#334155" font-size="11.5">metaMDBG, metaFlye, Polypolish</text>
+    <text x="976" y="644" fill="#334155" font-size="11.5">Flye (HiFi / ONT), short-read evidence</text>
     <text x="864" y="690" fill="#64748b" font-size="10.5">Flags: --enable_amp, --enable_euk, --read_type hifi|ont|hybrid</text>
   </g>
 
   <!-- Footer -->
-  <text x="36" y="744" fill="#64748b" font-size="11">MetaUQ v1.1.0  •  All verified modules emit SHA-256 receipts &amp; support -resume  •  https://github.com/ETao0202/MetaUQ</text>
+  <text x="36" y="744" fill="#64748b" font-size="11">MetaUQ v1.1.0  •  Stage receipts and Nextflow -resume  •  https://github.com/ETao0202/MetaUQ</text>
 </svg>

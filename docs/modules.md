@@ -1,19 +1,41 @@
 # Module catalogue
 
-See the [tutorial](tutorial.md) for the release's runtime requirements and the [verification matrix](../README.md#full-6-tier-architecture--verification-status) for test coverage.
+The [tutorial](tutorial.md) covers installation and inputs. Use the
+[verification record](verification.md) to see which paths have been exercised
+with real inputs. The [workflow diagram](assets/metauq_architecture.svg)
+illustrates the v1.1.0 layout.
 
-| Tier | Domain | Tools Wired in `main.nf` | Toggle Flag / Preset |
-| :---: | :--- | :--- | :--- |
-| **Tier 1** | **Core WMS + MetaUQ Calibration** | `SRA-tools`, `FastQC`, `fastp`, `minimap2`/`Hostile`, `MultiQC`, `Sylph`, `CoverM`, `MEGAHIT` (single/grouped/coasm), `strobealign`, `SemiBin2`, `geNomad`, `CheckM2`, `skani` (95% ANI nrMAG), `metauq` (5-stage calibration + SHA-256 `verify-stage`) | Always on (`--tier core`) |
-| **Tier 2** | **Clinical & Pro Microbiome** | `NCBI AMRFinderPlus 4.2`, `MOB-suite`, `COMEBin` + `Binette`, `GUNC`, `GTDB-Tk`, `DRAM`, `gutSMASH` + `dbCAN3`, `CheckV` + `iPHoP` | `--tier clinical` or `--enable_amr`, `--enable_mobsuite`, `--enable_bin_refine`, `--enable_gunc`, `--enable_gtdbtk`, `--enable_dram`, `--enable_bgc`, `--enable_virome_host` |
-| **Tier 3** | **GEMs & Strain-Resolved WMS** | `CarveMe` / `gapseq` → `MICOM` community FBA, `Bakta` + `Panaroo`, `inStrain` + `CoPTR`, `MetaPhlAn 4` | `--tier gem_strain` or `--enable_gem`, `--enable_pangenome`, `--enable_strains`, `--enable_metaphlan4` |
-| **Tier 4** | **Fungi & Microbial Eukaryotes** | `Tiara` (+ `EukDetect` / `EukCC`) | `--tier full` or `--enable_euk` |
-| **Tier 5** | **Long-Read & Hybrid Assembly** | `metaFlye` (PacBio HiFi or ONT), with paired short-read evidence via `strobealign` and `samtools` | `--read_type hifi\|ont\|hybrid` |
-| **Tier 6** | **Niche High-Impact Frontier** | `Macrel` (AMP mining + plasmid AMP rescue), `PhaseFinder` (DNA invertons), `MetaCHIP` (community HGT), `SpacePHARER` (CRISPR–phage host matching) | `--tier frontier` or `--enable_amp`, `--enable_invertons`, `--enable_hgt`, `--enable_spacepharer` |
+| Selection | Workflow stages | Requirements |
+| --- | --- | --- |
+| `--tier core` | Ingestion, read QC, Sylph profiling, CoverM mapping, MEGAHIT, strobealign, SemiBin2, geNomad, CheckM2, skani and MetaUQ audit | [Core databases and reference FASTAs](tutorial.md#2-prepare-the-core-databases-and-references) |
+| `--tier clinical` | Reference-backed annotation and quality modules, plus COMEBin and Binette | CheckM2, GUNC, GTDB-Tk, CheckV and iPHoP databases for their respective branches |
+| `--tier gem_strain` | CarveMe and MICOM, Bakta and Panaroo, inStrain and MetaPhlAn | Bakta requires its database and a non-redundant MAG catalogue |
+| `--enable_euk` | Tiara classification | Assembly contigs |
+| `--read_type hifi\|ont\|hybrid` | Flye assembly with paired short reads for downstream evidence | A long-read file and both mate files for each sample. Stub coverage |
+| `--tier frontier` | Optional research modules for additional annotation | Some paths require a custom runtime or prerequisite outputs |
+| `--tier full` | Combines the clinical, metabolic and frontier presets and enables Tiara | Provide the inputs for the selected branches. The read type is set separately |
 
-### Why MetaUQ Goes Beyond Standard MAG Pipelines (e.g., TOFU-MAaPO, nf-core/mag)
-- **Zero-Shot Pre-Assembly Forecasting**: Predicts sample-level assemblable MQ/HQ MAG count and `Assembly Readiness Grade (A/B/C/Skip-MAG)` before spending compute on assembly (`r = 0.9773` on 20 real PDAC patients).
-- **Pre-Mapping Strain-Decoy Pruning**: Removes absent strain decoys prior to competitive mapping (`-84.3%` decoy read share, `-81.0%` abundance L1 error vs. CoverM default).
-- **Replicon-Aware Binning-Cliff Rescue**: Explicitly audits chromosome vs. plasmid binning loss and rescues clinical AMR/VF genes (`83` unbinned plasmid AMR genes across `15/20` PDAC patients) and antimicrobial peptides (`Macrel` unbinned plasmid AMPs across `4/4` pilot patients) that standard MAG-only pipelines silently drop.
-- **FP-Budgeted Pathway Calibration**: Achieves `1.10%` absent-module FPR (21.4× lower than prior completeness correction baselines) with tunable `0% / 1% / 5%` FP budgets.
-- **Stage 3 Clinical Guardrails & ParSlet Export**: Automatically checks for subject leakage across multi-center cohorts and exports clean feature matrices ready for downstream ML/ParSlet validation.
+Optional processes are defined in
+[`nextflow/modules/pro_modules.nf`](../nextflow/modules/pro_modules.nf).
+The [workflow](../nextflow/workflows/v1_reference_stack.nf) defines their
+activation and database requirements. For example, gapseq and CoPTR are
+conditional on the selected runtime providing their executables, and the
+PhaseFinder path needs a custom runtime. Use the resulting trace and
+published outputs to confirm which stages ran.
+
+## Frequently used parameters
+
+| Parameter | Default | Purpose |
+| --- | --- | --- |
+| `--skip_qc`, `--skip_fastp`, `--skip_host_removal` | `false` | Control all read QC, trimming and host removal independently |
+| `--fastp_q`, `--fastp_min_len`, `--save_clean_reads` | `20`, `50`, `false` | Trim at the given quality and minimum length, with optional FASTQ publishing |
+| `--assembly_mode` | `single` | Group or co-assemble short-read inputs when appropriate |
+| `--semibin_environment`, `--min_contig_len` | `human_gut`, `1000` | Set the SemiBin2 habitat model and minimum contig length in base pairs |
+| `--derep_ani`, `--derep_af` | `95`, `50` | Set skani cluster ANI and aligned fraction in percent |
+| `--mag_min_completeness`, `--mag_max_contamination` | `50`, `10` | Filter the non-redundant catalogue using CheckM2 percentages |
+| `--coverm_min_covered_fraction` | `10` | Set the minimum covered genome percent for the non-redundant MAG abundance matrix |
+| `--prune_min_ani`, `--prune_min_eff_cov` | `95.0`, `0.25` | Set production reference pruning thresholds |
+| `--compare_references`, `--reference_review_limit` | `false`, `0` | Enable paired mapping or limit extra mapping to a set number of samples |
+
+See [usage](usage.md) for examples and
+[`nextflow_schema.json`](../nextflow_schema.json) for the parameter schema.

@@ -1,7 +1,7 @@
 # Usage Guide
 
 MetaUQ v1.1.0 runs in two modes.
-1. **`--mode v1_stack`** — Complete end-to-end 6-tier shotgun metagenomics workflow (from local FASTQ or SRA/ENA accessions to calibrated MAGs, virome, plasmidome, AMR/AMP rescue, and cohort HTML audit).
+1. **`--mode v1_stack`** — Run the short-read core with optional stages. See the [module catalogue](modules.md) for inputs and verification.
 2. **`--mode plugin_only`** — Audit native `nf-core/mag` assembly layouts or normalized MetaUQ tables.
 
 ---
@@ -32,18 +32,11 @@ nextflow run main.nf -profile docker,v1_gut \
 
 ## 2. Running by Tier Preset (`--tier`)
 
-| Preset | Activated Modules | Example Command |
-| :--- | :--- | :--- |
-| **`core`** (default) | FastQC + MultiQC, Host clean, Sylph, Zero-shot Forecast, Decoy Pruning, CoverM, MEGAHIT, strobealign, SemiBin2, geNomad, CheckM2, `skani` 95% ANI nrMAG catalog, Replicon Rescue, Cohort HTML Audit | `nextflow run main.nf --mode v1_stack --tier core ...` |
-| **`clinical`** | Core + AMRFinderPlus (with unbinned plasmid AMR rescue), MOB-suite, COMEBin + Binette, GUNC, GTDB-Tk, DRAM, gutSMASH + dbCAN3, CheckV + iPHoP | `nextflow run main.nf --mode v1_stack --tier clinical ...` |
-| **`gem_strain`** | Core + CarveMe/gapseq + MICOM community FBA, Bakta + Panaroo, inStrain + CoPTR, MetaPhlAn 4 | `nextflow run main.nf --mode v1_stack --tier gem_strain ...` |
-| **`frontier`** | Core + Macrel (unbinned plasmid AMP rescue), PhaseFinder (DNA invertons), MetaCHIP (HGT), SpacePHARER (CRISPR–phage hosts) | `nextflow run main.nf --mode v1_stack --tier frontier ...` |
-| **`full`** | All 6 Tiers (Core + Clinical + GEM/Strain + Eukaryotes + Frontier) | `nextflow run main.nf --mode v1_stack --tier full ...` |
+Choose a preset with `--tier core|clinical|gem_strain|frontier|full`. Start
+with the [core tutorial](tutorial.md#4-run-one-of-the-supported-entrypoints).
+The [module catalogue](modules.md) lists activation, dependencies and common
+parameter defaults.
 
-Individual modules can also be toggled independently on top of `core`, e.g.:
-```bash
-nextflow run main.nf --mode v1_stack --tier core --enable_amr --enable_amp --enable_virome_host ...
-```
 
 ---
 
