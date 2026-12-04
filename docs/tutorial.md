@@ -211,6 +211,7 @@ Start with the file that answers your question. See the
 | Abundance for the non-redundant MAGs | `v1_nrmag_quant/` |
 | Reference comparison or review decisions | `v1_reference_comparison/` |
 | Task status and resource use | `pipeline_info/execution_trace.tsv` |
+| Standalone myloasm contigs, QuickBin bins or EukCC scores | [Standalone analyses](usage.md#8-standalone-analyses) |
 
 For an optional sample summary and JSON ledger at the end of a core run, add
 `--cohort_summary`.

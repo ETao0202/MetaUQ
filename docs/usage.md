@@ -1,8 +1,9 @@
 # Usage Guide
 
-MetaUQ v1.1.1 runs in two modes.
-1. **`--mode v1_stack`** — Run the short-read core with optional stages. See the [module catalogue](modules.md) for inputs and verification.
-2. **`--mode plugin_only`** — Audit native `nf-core/mag` assembly layouts or normalized MetaUQ tables.
+Use `--mode v1_stack` for the complete pipeline or `--mode plugin_only`
+for native nf-core/mag layouts and normalized MetaUQ tables. The [standalone
+analyses](#8-standalone-analyses) also accept long-read FASTQs, an existing
+assembly, or a directory of eukaryotic MAGs.
 
 ---
 
@@ -166,3 +167,92 @@ The command reports completed and cached tasks, reconciles failures with
 available scheduler evidence, and records recovery actions. Exit 137 alone
 leaves the cause unresolved. Any execution retry uses the existing Nextflow
 policy or a user-initiated resume.
+
+## 8. Standalone analyses
+
+These commands select the current `main` branch. Record the workflow revision
+shown by Nextflow and use it with `-r` to repeat the same version later.
+The examples use Apptainer on Linux x86-64. On a Docker workstation, use
+`-profile docker`. The listed images are Linux x86-64 builds. On Apple
+Silicon, Docker Desktop needs x86-64 emulation for these tools. On a Slurm cluster, use
+[`-profile slurm,apptainer`](tutorial.md#slurm-cluster) with your site's account and partition.
+
+### Assemble long reads with myloasm
+
+Create a `longreads.csv` file with one FASTQ per sample. Use absolute paths
+or paths relative to the sample sheet. Gzip-compressed FASTQs are supported.
+Pick `hifi` for PacBio HiFi or `ont` for ONT R10.4.
+
+```csv
+sample_id,long_reads
+S01,reads/S01.fastq.gz
+S02,reads/S02.fastq.gz
+```
+
+```bash
+nextflow run ETao0202/MetaUQ -r main -profile apptainer \
+  --mode longread_assembly --read_type hifi --input longreads.csv \
+  --outdir myloasm_run
+```
+
+Look in `myloasm_run/longread_assembly` for `<sample>_contigs.fa` and
+`<sample>_assembly.gfa`. This stage uses no external database.
+See the [myloasm usage guide](https://myloasm-docs.github.io/usage/) for read
+quality expectations and memory considerations.
+
+### Bin existing contigs with QuickBin
+
+Supply a FASTA and one BAM of reads aligned to that assembly. MetaUQ compares
+the BAM reference names and lengths with the FASTA before running QuickBin.
+Use a separate output directory for each assembly.
+
+```bash
+nextflow run ETao0202/MetaUQ -r main -profile apptainer \
+  --mode contig_binning --input contigs.fa.gz --bam aligned.sorted.bam \
+  --outdir quickbin_run
+```
+
+Look in `quickbin_run/contig_binning` for `bins/`,
+`bin_assignments.tsv` and `quickbin_report.tsv`. A run with no retained bins
+has a header-only assignments table. The native report includes QuickBin's own
+annotations. Use independent quality assessment for microbial MAG reporting.
+See [QuickBin documentation](https://bbmap.org/tools/quickbin) for clustering defaults.
+
+### Assess eukaryotic MAG quality with EukCC
+
+On a Linux machine with access to the database server, prepare the EukCC 2
+database once using the pinned container. Its default November 2026 database
+download is approximately 6.6 GB compressed. Allow additional space for extraction.
+
+```bash
+mkdir -p eukcc_databases
+apptainer exec docker://quay.io/biocontainers/eukcc:2.3.1--pyhdfd78af_0 \
+  eukcc download_db --out "$PWD/eukcc_databases"
+```
+
+With Docker, mount the download directory so the extracted files are
+available to subsequent Nextflow runs.
+
+```bash
+mkdir -p eukcc_databases
+docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  --volume "$PWD/eukcc_databases:/db" quay.io/biocontainers/eukcc:2.3.1--pyhdfd78af_0 \
+  eukcc download_db --out /db
+```
+
+Set `EUKCC_DB` to the extracted database directory printed by the command.
+For Docker, use the corresponding host path under `eukcc_databases`.
+The directory must contain `db_base/db_info.json`. You can also use a
+compatible site-managed copy. Provide a folder of eukaryotic DNA FASTAs with one file
+per MAG (`.fa`, `.fna`, `.fasta`, or their gzip-compressed variants).
+
+```bash
+nextflow run ETao0202/MetaUQ -r main -profile apptainer \
+  --mode euk_quality --input eukaryotic_mags --eukcc_db "$EUKCC_DB" \
+  --outdir eukcc_run
+```
+
+Look in `eukcc_run/euk_quality` for one `<mag>_eukcc.tsv` per genome.
+EukCC reports `NA` where it cannot estimate completeness or contamination.
+See the [EukCC documentation](https://eukcc.readthedocs.io/en/latest/)
+and [MetaUQ verification scope](verification.md).

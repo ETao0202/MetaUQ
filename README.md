@@ -6,8 +6,9 @@
 
 MetaUQ is a Nextflow pipeline for shotgun metagenomics. It takes paired FASTQs
 or public sequencing accessions and produces taxonomic profiles, contigs, genome
-bins, quality scores and abundance tables. Use it to compare how different
-reference catalogues assign the same reads.
+bins, quality scores and abundance tables. It can also assemble long reads,
+bin an existing assembly and assess eukaryotic MAG quality in standalone runs.
+Use it to compare how different reference catalogues assign the same reads.
 
 [Quick start](#quick-start) · [Command reference](docs/commands.md) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
@@ -41,9 +42,12 @@ reference catalogues assign the same reads.
 | Optional functional and pangenome analysis | DRAM, dbCAN, Bakta, Panaroo | Functional annotations and gene families |
 | Optional strain and metabolic analysis | inStrain, MetaPhlAn 4, CarveMe, MICOM | Strain profiles and metabolic models |
 | Optional contig annotation | Tiara, AMRFinderPlus, Macrel, MOB-suite, CheckV, iPHoP, MinCED, SpacePHARER | Contig, replicon and associated annotations |
-| Long reads and research extensions | Flye, MetaCHIP, PhaseFinder | Long-read assemblies and selected research outputs |
+| Long-read assembly | myloasm, Flye | Contig FASTAs and, in standalone myloasm mode, assembly graphs |
+| Standalone binning | QuickBin | MAG FASTAs and contig-to-bin assignments from an assembly and aligned reads |
+| Eukaryotic MAG quality | EukCC | Per-MAG completeness and contamination estimates |
+| Research extensions | MetaCHIP, PhaseFinder | Selected research outputs |
 
-The workflow source has 56 Nextflow process definitions and references 38
+The workflow source has 59 Nextflow process definitions and references 41
 container images. The [tool catalogue](docs/modules.md) lists bundled and
 conditional tools, activation flags and database requirements.
 See [verification](docs/verification.md) for test coverage.
@@ -64,8 +68,8 @@ For Linux x86-64 with Apptainer, this prepares the core images and databases:
 curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle core --runtime apptainer
 ```
 
-The [command reference](docs/commands.md) also shows how to download all
-38 workflow images, split image and database preparation into separate
+The [command reference](docs/commands.md) shows how to prepare the pinned
+release's full image bundle, split image and database preparation into separate
 steps, or reuse an HPC cache.
 
 ### Run the public fixture directly
@@ -103,6 +107,9 @@ The fixture contains two sample IDs, `S01_gut` and `S02_lowbio`.
 | --- | --- |
 | Two FASTQ files per sample | [Create a sample sheet](docs/tutorial.md#paired-fastqs) |
 | Public paired SRA or ENA accessions | [Choose the accession input](docs/tutorial.md#public-paired-sraena-runs) |
+| PacBio HiFi or ONT R10.4 reads | [Assemble with myloasm](docs/usage.md#assemble-long-reads-with-myloasm) |
+| An assembly FASTA and reads aligned to it | [Bin with QuickBin](docs/usage.md#bin-existing-contigs-with-quickbin) |
+| A folder of microbial eukaryotic MAGs | [Assess genome quality with EukCC](docs/usage.md#assess-eukaryotic-mag-quality-with-eukcc) |
 | Existing nf-core/mag files | [Read existing assembly outputs](docs/tutorial.md#5-read-existing-nf-coremag-outputs) |
 | A real core run on an HPC cluster | [Submit with your site's Slurm settings](docs/tutorial.md#slurm-cluster) |
 

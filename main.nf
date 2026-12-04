@@ -14,6 +14,7 @@ include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
+include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY } from './nextflow/workflows/optional_analysis'
 
 def checkSmokeRuntime() {
     def engine = workflow.containerEngine
@@ -307,7 +308,13 @@ workflow {
             review_limit,
             review_threshold_value
         )
+    } else if (params.mode == 'longread_assembly') {
+        LONGREAD_ASSEMBLY()
+    } else if (params.mode == 'contig_binning') {
+        CONTIG_BINNING()
+    } else if (params.mode == 'euk_quality') {
+        EUK_QUALITY()
     } else {
-        error "[CONFIG ERROR] Unknown --mode '${params.mode}'. Supported: 'plugin_only', 'v1_stack'."
+        error "[CONFIG ERROR] Unknown --mode '${params.mode}'. Supported: plugin_only, v1_stack, longread_assembly, contig_binning, euk_quality."
     }
 }

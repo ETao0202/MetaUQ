@@ -34,6 +34,9 @@ output. See [installation](installation.md) for database paths and
 | Pangenomes and strain profiling | Panaroo 1.5.0, inStrain 1.9.0, MetaPhlAn 4.1.1 | `--enable_pangenome`, `--enable_strains`, or `--enable_metaphlan4` |
 | Metabolic models | CarveMe 1.6.6, MICOM 0.37.0 | `--enable_gem` |
 | Long-read assembly | Flye 2.9.7 | `--read_type hifi`, `ont`, or `hybrid`, with paired short reads for downstream stages |
+| Standalone long-read assembly | myloasm 0.7.1 | [`--mode longread_assembly`](usage.md#assemble-long-reads-with-myloasm) with HiFi or ONT R10.4 FASTQ |
+| Standalone contig binning | QuickBin (BBTools 40.06) | [`--mode contig_binning`](usage.md#bin-existing-contigs-with-quickbin) with matching assembly FASTA and BAM |
+| Eukaryotic MAG quality | EukCC 2.3.1 | [`--mode euk_quality`](usage.md#assess-eukaryotic-mag-quality-with-eukcc) with a local EukCC 2 database |
 | Eukaryotic screening | Tiara 1.0.3 | `--enable_euk` |
 | Additional annotation | AMRFinderPlus 4.0.19, MOB-suite 3.1.9, CheckV 1.1.1, iPHoP 1.3.3, Macrel 1.5.0, MetaCHIP 1.10.13, MinCED 0.4.2 and SpacePHARER | See the [workflow source](../nextflow/workflows/v1_reference_stack.nf) for stage selection |
 

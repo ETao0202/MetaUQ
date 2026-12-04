@@ -9,9 +9,12 @@
       "default": "plugin_only",
       "enum": [
         "v1_stack",
-        "plugin_only"
+        "plugin_only",
+        "longread_assembly",
+        "contig_binning",
+        "euk_quality"
       ],
-      "description": "Run end-to-end 6-tier WMS pipeline ('v1_stack') or attach MetaUQ calibration to existing nf-core/mag or TOFU-MAaPO outputs ('plugin_only')."
+      "description": "Run the end-to-end pipeline, attach to existing output, or run standalone long-read assembly, contig binning or eukaryotic MAG quality assessment."
     },
     "tier": {
       "type": "string",
@@ -44,14 +47,22 @@
         "ont",
         "hybrid"
       ],
-      "description": "Sequencing technology (selects MEGAHIT vs metaMDBG / metaFlye / Polypolish)."
+      "description": "Sequencing technology. Standalone myloasm assembly accepts hifi or ont."
     },
     "input": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Path to samplesheet CSV (v1_stack) or cohort directory (plugin_only)."
+      "description": "Path to a samplesheet CSV (v1_stack or longread_assembly), cohort directory (plugin_only), contig FASTA (contig_binning), or genome directory (euk_quality)."
+    },
+    "bam": {
+      "type": ["string", "null"],
+      "description": "BAM aligned to the supplied assembly for contig_binning."
+    },
+    "eukcc_db": {
+      "type": ["string", "null"],
+      "description": "Path to an extracted EukCC 2 database for euk_quality."
     },
     "sra": {
       "type": [

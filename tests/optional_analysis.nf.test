@@ -1,0 +1,114 @@
+nextflow_pipeline {
+    name 'Standalone assembly, binning and eukaryotic quality'
+    script 'main.nf'
+    options '-stub-run'
+
+    test('Assembles two long-read-only samples with paths relative to the sheet') {
+        when {
+            params {
+                def root = new File(outputDir.toString())
+                new File(root, 'hifi one.fq').text = '@read\nACGT\n+\nIIII\n'
+                new File(root, 'hifi_two.fastq').text = '@read\nACGT\n+\nIIII\n'
+                def sheet = new File(root, 'longreads.csv')
+                sheet.text = 'sample_id,long_reads\nS01,"hifi one.fq"\nS02,hifi_two.fastq\n'
+                mode = 'longread_assembly'
+                read_type = 'hifi'
+                input = sheet.path
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.success
+            def results = new File("${outputDir}/results/longread_assembly")
+            assert results.list().toList().toSet() == [
+                'S01_contigs.fa', 'S02_contigs.fa', 'S01_assembly.gfa', 'S02_assembly.gfa'
+            ].toSet()
+        }
+    }
+
+    test('Rejects repeated long-read sample IDs before starting tasks') {
+        when {
+            params {
+                def root = new File(outputDir.toString())
+                new File(root, 'reads.fq').text = '@read\nACGT\n+\nIIII\n'
+                def sheet = new File(root, 'duplicates.csv')
+                sheet.text = 'sample_id,long_reads\nS01,reads.fq\nS01,reads.fq\n'
+                mode = 'longread_assembly'
+                read_type = 'ont'
+                input = sheet.path
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).join('\n').contains("Duplicate sample ID 'S01'")
+            assert !new File("${outputDir}/results/longread_assembly").exists()
+        }
+    }
+
+    test('Publishes QuickBin FASTAs, assignments and native report') {
+        when {
+            params {
+                def root = new File(outputDir.toString())
+                def contigs = new File(root, 'contigs.fasta')
+                def mapping = new File(root, 'sorted.bam')
+                contigs.text = '>contig_1\nACGT\n'
+                mapping.text = 'stub fixture'
+                mode = 'contig_binning'
+                input = contigs.path
+                bam = mapping.path
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.success
+            def results = new File("${outputDir}/results/contig_binning")
+            assert new File(results, 'bins/bin_0.fa').isFile()
+            assert new File(results, 'quickbin_report.tsv').isFile()
+            assert new File(results, 'bin_assignments.tsv').readLines() == [
+                'contig_id\tbin_id', 'contig_1\tbin_0'
+            ]
+        }
+    }
+
+    test('Publishes one TSV per eukaryotic MAG and keeps unestimated values') {
+        when {
+            params {
+                def genomes = new File("${outputDir}/genomes")
+                def db = new File("${outputDir}/eukcc_db/db_base")
+                genomes.mkdirs()
+                db.mkdirs()
+                new File(genomes, 'euk_a.fa').text = '>contig_1\nACGT\n'
+                new File(genomes, 'euk_b.fna.gz').text = 'stub fixture'
+                new File(genomes, 'notes.txt').text = 'ignore'
+                new File(db, 'db_info.json').text = '{}'
+                mode = 'euk_quality'
+                input = genomes.path
+                eukcc_db = db.parent
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.success
+            def results = new File("${outputDir}/results/euk_quality")
+            assert results.list().toList().toSet() == ['euk_a_eukcc.tsv', 'euk_b_eukcc.tsv'].toSet()
+            assert new File(results, 'euk_a_eukcc.tsv').readLines().last().split('\t')[1..2] == ['NA', 'NA']
+        }
+    }
+
+    test('Rejects a directory that lacks EukCC database metadata') {
+        when {
+            params {
+                def root = new File(outputDir.toString())
+                mode = 'euk_quality'
+                input = root.path
+                eukcc_db = root.path
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).join('\n').contains('EukCC database must contain db_base/db_info.json')
+        }
+    }
+}

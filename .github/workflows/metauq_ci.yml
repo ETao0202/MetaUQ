@@ -7,6 +7,36 @@ on:
   pull_request:
 
 jobs:
+  optional-analysis-containers:
+    name: Standalone analysis (${{ matrix.runtime }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [docker, apptainer]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: '24.04.4'
+
+      - name: Install fixture dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y samtools
+
+      - name: Install pinned Apptainer
+        if: matrix.runtime == 'apptainer'
+        run: |
+          package=apptainer_1.6.0_amd64.deb
+          curl -fLsS --retry 3 -o "$RUNNER_TEMP/$package" \
+            "https://github.com/apptainer/apptainer/releases/download/v1.6.0/$package"
+          echo "39f4a8f102e1922a90ba13f8b18fb6a0f8cc20958f5c4e51e1926c728fb337be  $RUNNER_TEMP/$package" | sha256sum -c -
+          sudo apt-get install -y "$RUNNER_TEMP/$package"
+
+      - name: Run myloasm and QuickBin with generated reads
+        run: bash tests/run_optional_containers.sh '${{ matrix.runtime }}' "$RUNNER_TEMP/optional-analysis"
+
   python-unit-and-cli:
     runs-on: ubuntu-latest
     steps:
@@ -27,7 +57,7 @@ jobs:
         run: |
           bash -n scripts/metauq_setup.sh
           bash -n scripts/metauq_download_dbs.sh
-          for spec in smoke:1 core:16 full:38; do
+          for spec in smoke:1 core:16 full:41; do
             bundle=${spec%:*}
             expected=${spec#*:}
             bash scripts/metauq_setup.sh --directory "$RUNNER_TEMP/setup-inventory" \
@@ -87,10 +117,10 @@ jobs:
         with:
           version: '24.04.4'
 
-      - name: Install nf-test and verify reference comparison and assembly groups
+      - name: Install nf-test and check workflow inputs and outputs
         run: |
           curl -fLsS https://github.com/askimed/nf-test/releases/download/v0.9.2/nf-test-0.9.2.tar.gz | tar -xz -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/nf-test" test tests/reference_comparison.nf.test tests/group_membership.nf.test
+          "$RUNNER_TEMP/nf-test" test tests/reference_comparison.nf.test tests/group_membership.nf.test tests/optional_analysis.nf.test
 
       - name: Validate online preflight with nf-schema
         run: |

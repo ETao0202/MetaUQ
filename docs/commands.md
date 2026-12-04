@@ -88,6 +88,7 @@ nextflow -c ./metauq-setup/containers.config run ./metauq-setup/source-v1.1.1 \
 | Cap additional reference comparisons | Add `--reference_review_limit 10` on its own |
 | Group samples for assembly | Add `--assembly_mode grouped` and include `group_id` in the sample sheet |
 | Add an optional analysis | Choose a flag from the [tool catalogue](modules.md) |
+| Assemble long reads, bin existing contigs, or assess eukaryotic MAGs | Choose a [standalone analysis](usage.md#8-standalone-analyses) |
 
 For sample-sheet and reference formats, see the [tutorial](tutorial.md).
 For published file names and units, see [outputs](output.md).

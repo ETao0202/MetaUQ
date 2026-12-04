@@ -14,6 +14,9 @@ Nextflow trace listing nine successful tasks.
 | SRA input | A real public paired run through the fetch stage |
 | Optional branches | Full-preset stub tests, with separate real tests for selected stages |
 | Cross-workflow adapter | A small nf-core/mag-style directory exercised the audit input path |
+| Standalone myloasm | Real Docker run through Nextflow with a synthetic HiFi community based on two reference segments. A separate public fixture runs in Docker and Apptainer CI |
+| Standalone QuickBin | Real Docker run through Nextflow with a controlled two-genome assembly and matching BAM, plus a rejection test with a mismatched FASTA. A separate public fixture runs in Docker and Apptainer CI |
+| Standalone EukCC | Container CLI and dependencies, Nextflow input validation and stub outputs, and a real Docker run that rejected malformed database metadata. A full database-backed quality estimate is pending |
 
 See [CI](https://github.com/ETao0202/MetaUQ/actions) for checks per commit.
 Use the [tool catalogue](modules.md) to choose optional branches relevant to
