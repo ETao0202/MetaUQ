@@ -7,7 +7,7 @@ in one run or prepare images and databases in separate phases.
 | --- | --- | --- |
 | `smoke` | One multi-platform MetaUQ image for the public test | None |
 | `core` | 16 images covering the short-read core and its input/QC choices | Sylph GTDB-R220, geNomad and CheckM2 DIAMOND v3 |
-| `full` | All 38 images referenced by the released workflows | The same three core databases |
+| `full` | 38 images from the pinned setup release. The checkout's installer lists the images for that checkout | The same three core databases |
 
 Optional database-backed modules may need site-managed databases or custom
 runtimes. See the [tool catalogue](modules.md) for those requirements.
@@ -92,6 +92,7 @@ nextflow -c ./metauq-setup/containers.config run ./metauq-setup/source-v1.1.1 \
 
 For sample-sheet and reference formats, see the [tutorial](tutorial.md).
 For published file names and units, see [outputs](output.md).
+For a manual acceptance run with explicit checks, see [self-test](self-test.md).
 
 ## Check the evaluation tools
 

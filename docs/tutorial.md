@@ -5,6 +5,9 @@ assembly. The examples use the fixed release `v1.1.1`. For one-command
 preparation, selectable bundles and separated download phases, see the
 [command reference](commands.md).
 
+For copyable validation commands and expected results, use
+[Test MetaUQ yourself](self-test.md).
+
 ## 1. Identify your computer or cluster
 
 On a cluster, connect to its login shell before checking the environment.

@@ -3,6 +3,8 @@
 Paths are relative to `--outdir`. The fixture and `plugin_only` mode produce
 the relevant audit outputs. Genome and abundance files require a core run.
 Some paths depend on the stages you enable.
+Use `-with-trace /path/to/execution_trace.tsv` to specify a trace location,
+including for a fixture run with a custom output directory.
 
 | Question | File or directory |
 | --- | --- |
@@ -17,6 +19,9 @@ Some paths depend on the stages you enable.
 | What changed after pruning? | `v1_reference_comparison/*_reference_comparison.tsv` and `*_reference_comparison_detail.tsv` report sample and reference-level changes |
 | Which tasks failed or reused results? | `pipeline_info/execution_trace.tsv` reports task status and resource use |
 | How can I inspect provenance programmatically? | Per-stage `*.verified.json` receipts and an optional `05_cohort_audit/cohort_evidence_ledger.json` |
+| Where are the standalone long-read assembly results? | `longread_assembly/*_contigs.fa` and `*_assembly.gfa` |
+| Where are the standalone QuickBin results? | `contig_binning/bins/`, `bin_assignments.tsv` and `quickbin_report.tsv` |
+| Where are the standalone EukCC results? | `euk_quality/*_eukcc.tsv` contains one estimate per input genome, with `NA` for unestimated values |
 
 A catalogue can be empty when no bins meet the configured criteria.
 Truth-dependent scores in reference comparisons require matching truth labels.

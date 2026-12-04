@@ -4,7 +4,8 @@
 
 Run the [public fixture](tutorial.md#2-run-the-public-fixture) in a fresh
 directory. The expected output is a TSV with two sample summaries and a
-Nextflow trace listing nine successful tasks.
+Nextflow trace listing nine successful tasks. The [self-test guide](self-test.md)
+provides commands for this fixture and the other checks below.
 
 | What was checked | Coverage |
 | --- | --- |

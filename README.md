@@ -10,7 +10,7 @@ bins, quality scores and abundance tables. It can also assemble long reads,
 bin an existing assembly and assess eukaryotic MAG quality in standalone runs.
 Use it to compare how different reference catalogues assign the same reads.
 
-[Quick start](#quick-start) · [Command reference](docs/commands.md) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
+[Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Test it yourself](docs/self-test.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
 ## Workflow overview
 
@@ -100,6 +100,9 @@ nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
 Run from a fresh working directory. After the test, look for
 `results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv`.
 The fixture contains two sample IDs, `S01_gut` and `S02_lowbio`.
+
+The [self-test guide](docs/self-test.md) walks through the fixture, resume,
+real assembly and binning, optional-stage wiring, and independent scoring.
 
 ## Run your data
 
