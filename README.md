@@ -27,30 +27,25 @@ Use it to compare how different reference catalogues assign the same reads.
   you have them to score known-absent assignments and present-reference recall.
 - **Check cohort inputs.** An optional manifest checks sample groups, abundance
   denominators, reference versions and subject overlap across cohort splits.
-- **Add modules selectively.** Choose optional bin refinement, functional
-  annotation, strain analysis or long-read assembly as needed.
+- **Choose an analysis by input and goal.** Assemble long reads, bin an
+  existing assembly, assess eukaryotic MAGs or compare gene content.
 
 ## Software included
 
-| Stage | Tools | What you get |
+| Analysis | Tools | What you get |
 | --- | --- | --- |
-| Input and read QC | SRA Toolkit, FastQC, fastp, MultiQC, optional minimap2 or Hostile | Paired reads and QC metrics |
-| Taxonomic profiling and reference mapping | Sylph, CoverM, MetaUQ | Taxon abundances, genome coverage, read counts and reference comparisons |
-| Assembly and binning | MEGAHIT, strobealign, SAMtools, SemiBin2 | Contig FASTAs, MAG FASTAs and contig-to-bin tables |
-| Genome quality and quantification | CheckM2, skani, CoverM, geNomad | Completeness and contamination, a non-redundant MAG catalogue, abundance tables and contig classification summaries |
-| Optional refinement and taxonomy | COMEBin, Binette, GUNC, GTDB-Tk | Refined bins, chimerism checks and taxonomic labels |
-| Optional functional and pangenome analysis | DRAM, dbCAN, Bakta, Panaroo | Functional annotations and gene families |
-| Optional strain and metabolic analysis | inStrain, MetaPhlAn 4, CarveMe, MICOM | Strain profiles and metabolic models |
-| Optional contig annotation | Tiara, AMRFinderPlus, Macrel, MOB-suite, CheckV, iPHoP, MinCED, SpacePHARER | Contig, replicon and associated annotations |
-| Long-read assembly | myloasm, Flye | Contig FASTAs and, in standalone myloasm mode, assembly graphs |
-| Standalone binning | QuickBin | MAG FASTAs and contig-to-bin assignments from an assembly and aligned reads |
-| Eukaryotic MAG quality | EukCC | Per-MAG completeness and contamination estimates |
-| Research extensions | MetaCHIP, PhaseFinder | Selected research outputs |
+| [Import and clean reads](docs/modules.md#import-and-clean-reads) | SRA Toolkit, FastQC, fastp, MultiQC, minimap2, Hostile | Paired FASTQs, quality metrics and host filtering |
+| [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, strobealign, SAMtools | Short- or long-read contigs, assembly graphs and BAMs |
+| [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
+| [Assess and classify genomes](docs/modules.md#assess-and-classify-genomes) | CheckM2, GUNC, GTDB-Tk, skani, Tiara, EukCC | Quality scores, taxonomic labels, catalogue representatives and eukaryotic MAG estimates |
+| [Profile abundance and strain variation](docs/modules.md#measure-abundance-and-strain-variation) | Sylph, CoverM, MetaPhlAn 4, inStrain | Taxonomic profiles, mapping counts, coverage and variation |
+| [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
+| [Annotate contig and replicon evidence](docs/modules.md#annotate-contig-and-replicon-evidence) | geNomad, CheckV, iPHoP, MinCED, SpacePHARER, MOB-suite, AMRFinderPlus, Macrel | Specialized sequence annotation and evidence summaries |
 
-The workflow source has 59 Nextflow process definitions and references 41
-container images. The [tool catalogue](docs/modules.md) lists bundled and
-conditional tools, activation flags and database requirements.
-See [verification](docs/verification.md) for test coverage.
+MetaUQ calls **40 third-party tools** through its pinned workflow images.
+The workflow defines 59 Nextflow processes and references 41 container images.
+See the [tool catalogue](docs/modules.md) for inputs, outputs, selection and
+database requirements for each group.
 
 ## Quick start
 

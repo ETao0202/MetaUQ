@@ -1,53 +1,121 @@
-# Module catalogue
+# Tools by analysis goal
 
-The [tutorial](tutorial.md) covers installation and inputs. Use the
-[verification record](verification.md) to see which paths have been exercised
-with real inputs. The [workflow diagram](assets/metauq_architecture.svg)
-illustrates the v1.1.1 layout.
+MetaUQ calls **40 distinct third-party tools** from its pinned workflow images.
+The workflow references **41 images**, including MetaUQ's own image and a
+combined minimap2/SAMtools image. SAMtools is counted once in the tool total.
+There are 59 Nextflow process definitions. Helper programs internal to a
+tool, external-runtime extensions, and benchmark tools are listed separately.
 
-## Core software
+Choose by the result you need.
 
-| Stage | Software | Purpose |
+| Goal | Tool families | Count |
+| --- | --- | ---: |
+| [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 6 |
+| [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 5 |
+| [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 4 |
+| [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
+| [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
+| [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 7 |
+| [Annotate contig and replicon evidence](#annotate-contig-and-replicon-evidence) | Specialized sequence annotation and evidence summaries | 8 |
+
+Use the [tutorial](tutorial.md) for inputs and runtime selection and the
+[installation guide](installation.md) for database preparation. Tool versions
+below are the versions pinned by MetaUQ.
+
+## Import and clean reads
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| SRA Toolkit 3.1.1 | Public paired run accessions | Matching R1 and R2 FASTQs | `--sra` or `--sra_list` |
+| FastQC 0.12.1 | FASTQs | Per-read-file quality metrics, including base quality, GC and adapters | Short-read QC |
+| fastp 0.23.4 | Paired FASTQs | Trimmed pairs and a JSON QC summary | Short-read trimming |
+| MultiQC 1.25.1 | QC files from the run | Combined QC tables for comparing samples | Short-read QC aggregation |
+| minimap2 2.31 | Paired FASTQs and a supplied host index | Paired reads retained after alignment-based host filtering with SAMtools | `--host_index` on the minimap2 route |
+| Hostile 2.0.2 | Paired FASTQs and its reference index | Filtered pairs and a JSON read-count summary | Hostile route, with network access or a suitable index cache |
+
+## Assemble contigs and align reads
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| MEGAHIT 1.2.9 | Paired short reads | Contig FASTA assembled per sample or group | `--assembly_mode single\|grouped\|coassembly` |
+| myloasm 0.7.1 | HiFi or ONT R10.4 FASTQ | Primary contigs and a GFA assembly graph | [Long-read-only assembly](usage.md#assemble-long-reads-with-myloasm) |
+| metaFlye (Flye 2.9.7) | Long reads, plus paired short reads for downstream MetaUQ stages | Contigs assembled from the long reads | [Long-read assembly with paired short-read evidence](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
+| strobealign 0.20.0 | Paired short reads and an assembly | Read-to-contig alignments used for coverage and binning | After assembly |
+| SAMtools 1.25 | SAM or BAM alignments | Sorted and indexed BAM for downstream analysis | After strobealign. The minimap2 filtering image uses SAMtools 1.24 |
+
+## Build and refine MAG bins
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| SemiBin2 2.1.0 | Contigs and sorted read alignments | Candidate MAG FASTAs and a contig-to-bin table | Default short-read binner |
+| QuickBin (BBTools 40.06) | An assembly FASTA and its matching BAM | MAG FASTAs, membership TSV and a native summary | [Bin an existing assembly](usage.md#bin-existing-contigs-with-quickbin) |
+| COMEBin 1.0.3 | The same contigs and their BAM/BAM index | A second set of candidate bins based on contig sequence and coverage | `--enable_bin_refine` with the CheckM2 database |
+| Binette 1.2.0 | SemiBin2 and COMEBin bins, source contigs and the CheckM2 database | Refined bin FASTAs and a quality table | Runs after both binners on the refinement route |
+
+## Assess and classify genomes
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| CheckM2 1.1.0 | Bacterial or archaeal MAG FASTAs and DIAMOND database | Estimated completeness and contamination per bin | Core MAG quality, with `--checkm2_db` |
+| GUNC 1.0.6 | MAG FASTAs and a GUNC database file | Chimerism metrics for bins whose genes suggest mixed taxonomic lineages | `--enable_gunc` with `--gunc_db` |
+| GTDB-Tk 2.4.0 | Bacterial or archaeal bins and a compatible GTDB reference package | Genome-level taxonomic assignments | `--enable_gtdbtk` with `--gtdbtk_db` |
+| skani 0.2.2 | MAGs selected using CheckM2 scores | Pairwise ANI and aligned fraction used by MetaUQ to cluster genomes and choose catalogue representatives | Core dereplication and catalogue generation |
+| Tiara 1.0.3 | Assembled contig FASTAs | Broad sequence classes, including bacterial, archaeal and eukaryotic categories | `--enable_euk` for contig screening |
+| EukCC 2.3.1 | Eukaryotic MAG FASTAs and an EukCC 2 database | Per-MAG completeness and contamination estimated using lineage-aware markers | [Assess eukaryotic MAG quality](usage.md#assess-eukaryotic-mag-quality-with-eukcc) |
+
+Tiara labels contigs by broad origin. EukCC estimates the completeness of
+a eukaryotic genome bin. GTDB-Tk assigns bacterial and archaeal taxonomy,
+while GUNC checks whether their bins contain signals of multiple lineages.
+See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
+[EukCC documentation](https://eukcc.readthedocs.io/en/latest/).
+
+## Measure abundance and strain variation
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| Sylph 0.8.0 | Paired reads and a reference sketch database | Genome-match evidence and taxonomic or sequence abundance estimates | Core taxonomy and pre-mapping reference screening |
+| CoverM 0.7.0 | Reads and reference genomes or MAG catalogue | Mapping counts, depth, covered fraction and catalogue abundance | Core reference comparison and catalogue quantification |
+| MetaPhlAn 4.1.1 | Reads and a marker database | Marker-based community taxonomic profile | `--enable_metaphlan4` for a second profile |
+| inStrain 1.9.0 | BAM, contig FASTA and contig-to-bin mapping | Population microdiversity and coverage statistics, including SNVs and nucleotide diversity | `--enable_strains` after contig alignment and binning |
+
+## Annotate genes and model metabolism
+
+| Tool | Input | Output and purpose | Where to use it |
+| --- | --- | --- | --- |
+| DRAM 1.5.0 | Bins and configured DRAM databases | Gene functional annotations and a spreadsheet describing metabolic potential | `--enable_dram` |
+| dbCAN 4.1.4 | Bins and compatible dbCAN databases | Candidate carbohydrate-active enzymes and related annotations | The `--enable_bgc` branch calls dbCAN for carbohydrate functions |
+| Bakta 1.12.2 | Bacterial catalogue MAG FASTAs and the Bakta database | GFF3 gene and feature annotations for each genome | First stage of `--enable_pangenome` |
+| Panaroo 1.5.0 | GFF3 annotations from at least two genomes | A gene family presence–absence matrix | After Bakta on the pangenome route. Choose related genomes for interpretation |
+| CarveMe 1.6.6 | MAG FASTA | One genome-scale metabolic model in SBML per reconstructed bin | `--enable_gem` |
+| MICOM 0.37.0 | SBML models and abundance rows whose genome IDs match the model IDs | Simulated community growth rates and exchange fluxes under the model's medium | After reconstruction on the community metabolic modelling route |
+| MetaCHIP 1.10.13 | Catalogue MAGs and genome taxonomic assignments | Candidate horizontal gene transfer events for comparative analysis | Comparative genomics branch, with a MAG catalogue and GTDB-Tk results |
+
+## Annotate contig and replicon evidence
+
+| Tool | Purpose |
+| --- | --- |
+| geNomad 1.11.2 | Annotates candidate viral and plasmid contigs in a metagenomic assembly |
+| CheckV 1.1.1 | Summarizes completeness and quality of assembled viral sequences |
+| iPHoP 1.3.3 | Reports predicted microbial hosts for viral sequences |
+| MinCED 0.4.2 | Identifies CRISPR repeat arrays and spacers in assembled contigs |
+| SpacePHARER 5.c2e680a | Reports candidate associations supported by CRISPR spacer matches |
+| MOB-suite 3.1.9 | Summarizes plasmid typing and mobility annotation |
+| AMRFinderPlus 4.0.19 | Reports matches to curated antimicrobial-resistance features |
+| Macrel 1.5.0 | Annotates candidate antimicrobial peptides as computational predictions |
+
+## Tools outside the pinned workflow inventory
+
+| Tool | Purpose | How it relates to MetaUQ |
 | --- | --- | --- |
-| Public read input | SRA Toolkit 3.1.1 | Fetch paired FASTQs from a public run accession |
-| Read quality | FastQC 0.12.1, fastp 0.23.4, MultiQC 1.25.1 | Collect quality metrics, trim reads and aggregate QC tables |
-| Optional host removal | minimap2 with SAMtools, or Hostile 2.0.2 | Filter reads against a host reference |
-| Taxonomic profiling | Sylph 0.8.0 | Screen the supplied reference sketch |
-| Reference mapping | CoverM 0.7.0 | Count reads and report reference coverage |
-| Assembly | MEGAHIT 1.2.9 | Assemble short reads per sample or group |
-| Contig mapping and binning | strobealign 0.20.0, SAMtools 1.25, SemiBin2 2.1.0 | Map reads, sort alignments and partition contigs into bins |
-| Genome quality and dereplication | CheckM2 1.1.0, skani 0.2.2, CoverM 0.7.0 | Score bins, select representative MAGs and quantify them |
-| Contig classification | geNomad 1.11.2 | Produce contig classification summaries |
-| Workflow checks | MetaUQ, optional nf-schema 2.0.0 | Validate inputs, compare reference arms and record output evidence |
+| gutSMASH | Annotates specialized primary metabolic gene clusters | Conditional executable in the specialized metabolism branch |
+| gapseq | Reconstructs genome-scale metabolic models | Alternative executable in the reconstruction branch when CarveMe is unavailable |
+| CoPTR | Estimates replication activity from sequencing coverage patterns | Conditional executable in the strain-profiling branch |
+| PhaseFinder | Estimates orientation proportions of candidate invertible genomic segments | Experimental branch requiring a custom runtime |
 
-## Optional software
-
-Optional stages may need their own database, custom container or prerequisite
-output. See [installation](installation.md) for database paths and
-[verification](verification.md) for test scope.
-
-| Use case | Software | How to select |
-| --- | --- | --- |
-| Bin refinement | COMEBin 1.0.3, Binette 1.2.0 | `--enable_bin_refine` and CheckM2 DIAMOND v3 |
-| Bin quality and taxonomy | GUNC 1.0.6, GTDB-Tk 2.4.0 | `--enable_gunc` and/or `--enable_gtdbtk` with their databases |
-| Functional and genome annotation | DRAM 1.5.0, dbCAN 4.1.4, Bakta 1.12.2 | `--enable_dram`, `--enable_bgc`, or `--enable_pangenome` depending on the output required |
-| Pangenomes and strain profiling | Panaroo 1.5.0, inStrain 1.9.0, MetaPhlAn 4.1.1 | `--enable_pangenome`, `--enable_strains`, or `--enable_metaphlan4` |
-| Metabolic models | CarveMe 1.6.6, MICOM 0.37.0 | `--enable_gem` |
-| Long-read assembly | Flye 2.9.7 | `--read_type hifi`, `ont`, or `hybrid`, with paired short reads for downstream stages |
-| Standalone long-read assembly | myloasm 0.7.1 | [`--mode longread_assembly`](usage.md#assemble-long-reads-with-myloasm) with HiFi or ONT R10.4 FASTQ |
-| Standalone contig binning | QuickBin (BBTools 40.06) | [`--mode contig_binning`](usage.md#bin-existing-contigs-with-quickbin) with matching assembly FASTA and BAM |
-| Eukaryotic MAG quality | EukCC 2.3.1 | [`--mode euk_quality`](usage.md#assess-eukaryotic-mag-quality-with-eukcc) with a local EukCC 2 database |
-| Eukaryotic screening | Tiara 1.0.3 | `--enable_euk` |
-| Additional annotation | AMRFinderPlus 4.0.19, MOB-suite 3.1.9, CheckV 1.1.1, iPHoP 1.3.3, Macrel 1.5.0, MetaCHIP 1.10.13, MinCED 0.4.2 and SpacePHARER | See the [workflow source](../nextflow/workflows/v1_reference_stack.nf) for stage selection |
-
-Presets combine related paths. Use `--tier core` for a short-read run, then
-choose `clinical`, `gem_strain`, `frontier` or individual flags as needed.
-The `full` preset requests all optional short-read branches. Tool switches
-still depend on supplied databases and inputs.
-
-See [module definitions](../nextflow/modules/pro_modules.nf) for precise
-container build tags. Conditional gapseq, CoPTR, gutSMASH and PhaseFinder
-paths require runtimes that provide their executables.
+These four executables require an environment that supplies them. MetaUQ's
+own CLI covers input checks, reference comparison and evidence summaries.
+nf-schema is a parameter-validation plug-in. MetaQUAST, AMBER, OPAL and
+Galah are included in the [separate benchmark controls](../benchmark/public_controls/README.md).
 
 ## Frequently used parameters
 
