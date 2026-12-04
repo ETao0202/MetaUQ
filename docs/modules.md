@@ -1,10 +1,11 @@
 # Tools by analysis goal
 
-MetaUQ calls **40 distinct third-party tools** from its pinned workflow images.
+MetaUQ calls **40 distinct third-party analysis tools** from its pinned workflow images.
 The workflow references **41 images**, including MetaUQ's own image and a
 combined minimap2/SAMtools image. SAMtools is counted once in the tool total.
-There are 59 Nextflow process definitions. Helper programs internal to a
-tool, external-runtime extensions, and benchmark tools are listed separately.
+There are 59 Nextflow process definitions. The count is at the tool level,
+with a package such as SRA Toolkit counted once. External-runtime
+extensions and benchmark tools have their own entries below.
 
 Choose by the result you need.
 
@@ -92,30 +93,46 @@ See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
 
 ## Annotate contig and replicon evidence
 
-| Tool | Purpose |
-| --- | --- |
-| geNomad 1.11.2 | Annotates candidate viral and plasmid contigs in a metagenomic assembly |
-| CheckV 1.1.1 | Summarizes completeness and quality of assembled viral sequences |
-| iPHoP 1.3.3 | Reports predicted microbial hosts for viral sequences |
-| MinCED 0.4.2 | Identifies CRISPR repeat arrays and spacers in assembled contigs |
-| SpacePHARER 5.c2e680a | Reports candidate associations supported by CRISPR spacer matches |
-| MOB-suite 3.1.9 | Summarizes plasmid typing and mobility annotation |
-| AMRFinderPlus 4.0.19 | Reports matches to curated antimicrobial-resistance features |
-| Macrel 1.5.0 | Annotates candidate antimicrobial peptides as computational predictions |
+| Tool | Input | Output and purpose | Where it fits |
+| --- | --- | --- | --- |
+| geNomad 1.11.2 | Assembled contigs and a reference database | Classification summaries for candidate plasmid and viral contigs | Contig classification in the short-read stack |
+| CheckV 1.1.1 | Assembled candidate viral sequences and CheckV database | A quality summary and completeness estimates | Quality assessment after contig classification |
+| iPHoP 1.3.3 | Assembled candidate viral sequences and iPHoP reference database | Predicted microbial host labels and confidence scores | Host association annotation |
+| MinCED 0.4.2 | Assembled contigs | Identified CRISPR arrays and their spacer sequences | CRISPR evidence annotation |
+| SpacePHARER 5.c2e680a | CRISPR spacer evidence and candidate viral sequences | A table of candidate spacer-supported associations | Comparison of CRISPR evidence |
+| MOB-suite 3.1.9 | Candidate plasmid sequences | Replicon type and predicted mobility classes | Plasmid annotation after contig classification |
+| AMRFinderPlus 4.0.19 | Assembled contigs | A table of matches to curated resistance features | Genome feature annotation |
+| Macrel 1.5.0 | Assembled contigs | A table of candidate antimicrobial peptides | Peptide annotation |
+
+These summaries describe sequence matches, classifications and predictions.
+See [output files](output.md) for interpreting the published MetaUQ artefacts.
 
 ## Tools outside the pinned workflow inventory
 
-| Tool | Purpose | How it relates to MetaUQ |
-| --- | --- | --- |
-| gutSMASH | Annotates specialized primary metabolic gene clusters | Conditional executable in the specialized metabolism branch |
-| gapseq | Reconstructs genome-scale metabolic models | Alternative executable in the reconstruction branch when CarveMe is unavailable |
-| CoPTR | Estimates replication activity from sequencing coverage patterns | Conditional executable in the strain-profiling branch |
-| PhaseFinder | Estimates orientation proportions of candidate invertible genomic segments | Experimental branch requiring a custom runtime |
+| Tool | Input | Output and purpose | Where it fits |
+| --- | --- | --- | --- |
+| gutSMASH | Bacterial genome sequences | Annotations of specialized primary metabolic gene clusters | Conditional executable in the specialized metabolism branch |
+| gapseq | Genome FASTAs | Reconstructed genome-scale metabolic models | Alternative executable in the reconstruction branch when CarveMe is unavailable |
+| CoPTR | Read alignment and coverage evidence | Replication estimates based on peak-to-trough ratios | Conditional executable in the strain-profiling branch |
+| PhaseFinder | Assembled contigs and paired reads | Read support for the two orientations of candidate invertible segments | Experimental branch requiring a custom runtime |
 
-These four executables require an environment that supplies them. MetaUQ's
-own CLI covers input checks, reference comparison and evidence summaries.
-nf-schema is a parameter-validation plug-in. MetaQUAST, AMBER, OPAL and
-Galah are included in the [separate benchmark controls](../benchmark/public_controls/README.md).
+These four executables require an environment that supplies them. The
+workflow uses Tiara for its in-stack eukaryotic screen and EukCC for
+the standalone genome-quality mode. The specialized-metabolism task
+calls dbCAN, with gutSMASH available as a conditional executable.
+
+## Workflow utilities and scoring tools
+
+| Tool | Input | Output and purpose |
+| --- | --- | --- |
+| MetaUQ CLI | Sample sheets, normalized tables or supported workflow outputs | Input checks, reference comparisons and cohort evidence tables |
+| nf-schema | Workflow parameters and a schema | Parameter validation before running an analysis |
+| MetaQUAST | An assembly and reference genomes | Genome fraction and misassembly metrics |
+| AMBER | Predicted contig-to-bin assignments and gold-standard assignments | Reference-based binning accuracy, including base-pair F1 |
+| OPAL | Predicted and reference taxonomic profiles | Detection and abundance agreement, including F1 and Bray–Curtis distance |
+| Galah | Genome FASTAs and a genome quality table | Clusters and representative genomes for a dereplication comparison |
+
+Run the scoring tools using the [benchmark controls](../benchmark/public_controls/README.md).
 
 ## Frequently used parameters
 
