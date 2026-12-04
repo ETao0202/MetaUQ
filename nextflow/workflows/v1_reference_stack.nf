@@ -406,7 +406,7 @@ process V1_CHECKM2_QUALITY {
     """
     ${cm_env}
     bins=()
-    for bin in "${bin_dir}"/*.fa "${bin_dir}"/*.fa.gz; do
+    for bin in "${bin_dir}"/*.{fa,fna,fasta}{,.gz}; do
         if [[ -s "\$bin" ]]; then
             bins+=("\$bin")
         fi
