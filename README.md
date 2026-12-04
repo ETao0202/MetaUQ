@@ -39,11 +39,16 @@ catalogues on the same reads or audit an existing nf-core/mag assembly.
 | Taxonomic profiling and reference mapping | Sylph, CoverM, MetaUQ | Taxon abundances, genome coverage, read counts and reference comparisons |
 | Assembly and binning | MEGAHIT, strobealign, SAMtools, SemiBin2 | Contig FASTAs, MAG FASTAs and contig-to-bin tables |
 | Genome quality and quantification | CheckM2, skani, CoverM, geNomad | Completeness and contamination, a non-redundant MAG catalogue, abundance tables and contig classification summaries |
-| Optional modules | COMEBin, Binette, GUNC, GTDB-Tk, DRAM, dbCAN, Bakta, Panaroo, inStrain, MetaPhlAn, Tiara, Flye and others | Select the modules relevant to your study |
+| Optional refinement and taxonomy | COMEBin, Binette, GUNC, GTDB-Tk | Refined bins, chimerism checks and taxonomic labels |
+| Optional functional and pangenome analysis | DRAM, dbCAN, Bakta, Panaroo | Functional annotations and gene families |
+| Optional strain and metabolic analysis | inStrain, MetaPhlAn 4, CarveMe, MICOM | Strain profiles and metabolic models |
+| Optional contig annotation | Tiara, AMRFinderPlus, Macrel, MOB-suite, CheckV, iPHoP, MinCED, SpacePHARER | Contig, replicon and associated annotations |
+| Long reads and research extensions | Flye, MetaCHIP, PhaseFinder | Long-read assemblies and selected research outputs |
 
-The [tool catalogue](docs/modules.md) lists the software versions, preset
-flags and database requirements. See [verification](docs/verification.md)
-for real-data tests and the scope of optional module coverage.
+The workflow source has 56 Nextflow process definitions and references 38
+container images. The [tool catalogue](docs/modules.md) lists bundled and
+conditional tools, activation flags and database requirements.
+See [verification](docs/verification.md) for test coverage.
 
 ## Quick start
 
