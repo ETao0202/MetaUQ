@@ -91,3 +91,9 @@ nextflow -c ./metauq-setup/containers.config run ./metauq-setup/source-v1.1.1 \
 
 For sample-sheet and reference formats, see the [tutorial](tutorial.md).
 For published file names and units, see [outputs](output.md).
+
+## Check the evaluation tools
+
+Run the [public benchmark controls](../benchmark/public_controls/README.md)
+with Docker, Apptainer, or Singularity. They verify the scoring inputs and
+TSV outputs for assembly, binning, taxonomic profiles, and dereplication.

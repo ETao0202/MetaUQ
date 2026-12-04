@@ -9,7 +9,7 @@ or public sequencing accessions and produces taxonomic profiles, contigs, genome
 bins, quality scores and abundance tables. Use it to compare how different
 reference catalogues assign the same reads.
 
-[Quick start](#quick-start) · [Command reference](docs/commands.md) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md)
+[Quick start](#quick-start) · [Command reference](docs/commands.md) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
 ## Workflow overview
 

@@ -42,6 +42,8 @@ work/
 *.parquet
 *.blast6.tsv
 /results/
+/benchmark-output/
+/provenance/
 /results_metauq*/
 logs/
 

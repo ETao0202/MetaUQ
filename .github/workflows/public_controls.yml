@@ -1,0 +1,44 @@
+name: Public benchmark controls
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/public_controls/**'
+      - '.github/workflows/public_controls.yml'
+  pull_request:
+    paths:
+      - 'benchmark/public_controls/**'
+      - '.github/workflows/public_controls.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    name: Public controls (${{ matrix.runtime }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [docker, apptainer]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Apptainer
+        if: matrix.runtime == 'apptainer'
+        run: |
+          package=apptainer_1.6.0_amd64.deb
+          curl -fLsS --retry 3 -o "$RUNNER_TEMP/$package" \
+            "https://github.com/apptainer/apptainer/releases/download/v1.6.0/$package"
+          echo "39f4a8f102e1922a90ba13f8b18fb6a0f8cc20958f5c4e51e1926c728fb337be  $RUNNER_TEMP/$package" | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y "$RUNNER_TEMP/$package"
+          apptainer --version
+      - name: Run public controls and check machine-readable results
+        run: |
+          python3 benchmark/public_controls/run.py all --runtime '${{ matrix.runtime }}' \
+            --threads 2 --outdir "$RUNNER_TEMP/metauq-benchmark-controls"
+          test -s "$RUNNER_TEMP/metauq-benchmark-controls/checks.tsv"
+          test -z "$(find "$RUNNER_TEMP/metauq-benchmark-controls" -name '*.html' -print -quit)"
