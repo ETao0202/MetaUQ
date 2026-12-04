@@ -153,11 +153,12 @@ jobs:
           assert any("V1_MEGAHIT_COASSEMBLE" in n for n in names), "Coassembly task did not run"
           assert sum("V1_CONTIG_MAP_STROBEALIGN" in n for n in names) == 2, f"Expected 2 aligned samples in grouped mode, got {names}"
           assert sum("V1_SEMIBIN2_BIN" in n for n in names) == 2, f"Expected 2 binned samples in grouped mode, got {names}"
+          assert not any("METAUQ_AUDIT" in n for n in names)
           print("[CI STUB GROUPED PASS] coassembly->align->bin join verified for all samples.")
           PY
 
           nextflow -c tests/nextflow.config run main.nf -stub-run --mode v1_stack --tier full \
-            --sra ERR9190637,ERR9190638 --dehoster hostile --outdir ci_stub_full
+            --sra ERR9190637,ERR9190638 --dehoster hostile --cohort_summary --outdir ci_stub_full
           python3 - <<'PY'
           import csv
           from pathlib import Path

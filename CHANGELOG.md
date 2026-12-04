@@ -3,7 +3,7 @@
 ## 1.1.1
 
 - Add an editable draw.io workflow overview, versioned tool catalogue and an environment-first tutorial.
-- Publish tables, sequences, task traces and provenance. Remove the custom report pages and disable optional exports by default.
+- Publish tables, sequences, task traces and provenance. Remove the custom report pages and make the cohort summary opt-in for core runs.
 - Keep run outputs and research working files out of the software repository.
 - Diagnose absent container commands in smoke profiles and verify the independent benchmark runner.
 

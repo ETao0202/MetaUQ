@@ -185,7 +185,7 @@ Use `squeue --me` to see your jobs and preserve the work directory for `-resume`
 | Select a binner habitat model | Set `--semibin_environment` to a listed value such as `soil` |
 | Set optional branches and see their database requirements | See the [tool catalogue](modules.md) |
 
-## 5. Audit an existing nf-core/mag run
+## 5. Read existing nf-core/mag outputs
 
 Point to its published output directory with the `Assembly/` or
 `GenomeBinning/` tree. Choose the runtime for your host. This example uses
@@ -208,7 +208,10 @@ Start with the file that answers your question. See the
 | Genome quality and a non-redundant catalogue | `v1_checkm2/`, `v1_nrmag_catalog/` |
 | Abundance for the non-redundant MAGs | `v1_nrmag_quant/` |
 | Reference comparison or review decisions | `v1_reference_comparison/` |
-| Sample completion and task status | `05_cohort_audit/cohort_evidence_summary.tsv`, `pipeline_info/execution_trace.tsv` |
+| Task status and resource use | `pipeline_info/execution_trace.tsv` |
+
+For an optional sample summary and JSON ledger at the end of a core run, add
+`--cohort_summary`.
 
 If a run fails, start with the process name in the terminal, then inspect
 `.nextflow.log` and the failed task's `.command.err` under the work directory.

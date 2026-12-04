@@ -6,7 +6,7 @@ Some paths depend on the stages you enable.
 
 | Question | File or directory |
 | --- | --- |
-| Which samples completed? | `05_cohort_audit/cohort_evidence_summary.tsv` contains one row per sample and a terminal state |
+| Which tasks completed? | Check `pipeline_info/execution_trace.tsv`. With `--cohort_summary`, `05_cohort_audit/cohort_evidence_summary.tsv` also records one row per sample |
 | What did trimming and QC find? | `v1_qc/fastp/*_fastp.json`, `v1_qc/fastqc/*_fastqc.zip`, and the MultiQC tables in `v1_qc/multiqc/multiqc_data/` |
 | What taxa does Sylph report? | `v1_sylph/*_sylph.tsv` contains the profile and its reported abundance measures |
 | How many reads mapped to the references? | `v1_competitive_map/*_pruned_abundance.tsv` reports counts, mean depth and covered fraction for the pruned catalogue. The full arm is available when comparison is requested |
@@ -16,7 +16,7 @@ Some paths depend on the stages you enable.
 | How abundant are the catalogue MAGs? | `v1_nrmag_quant/*_nrmag_abundance.tsv` reports relative abundance in percent per sample |
 | What changed after pruning? | `v1_reference_comparison/*_reference_comparison.tsv` and `*_reference_comparison_detail.tsv` report sample and reference-level changes |
 | Which tasks failed or reused results? | `pipeline_info/execution_trace.tsv` reports task status and resource use |
-| How can I inspect provenance programmatically? | `05_cohort_audit/cohort_evidence_ledger.json` and per-stage `*.verified.json` receipts where available |
+| How can I inspect provenance programmatically? | Per-stage `*.verified.json` receipts and an optional `05_cohort_audit/cohort_evidence_ledger.json` |
 
 A catalogue can be empty when no bins meet the configured criteria.
 Truth-dependent scores in reference comparisons require matching truth labels.

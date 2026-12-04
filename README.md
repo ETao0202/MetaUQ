@@ -6,8 +6,8 @@
 
 MetaUQ is a Nextflow pipeline for shotgun metagenomics. It takes paired FASTQs
 or public sequencing accessions and produces taxonomic profiles, contigs, genome
-bins, quality scores and abundance tables. You can also compare reference
-catalogues on the same reads or audit an existing nf-core/mag assembly.
+bins, quality scores and abundance tables. Use it to compare how different
+reference catalogues assign the same reads.
 
 [Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md)
 
@@ -26,8 +26,6 @@ catalogues on the same reads or audit an existing nf-core/mag assembly.
   you have them to score known-absent assignments and present-reference recall.
 - **Check cohort inputs.** An optional manifest checks sample groups, abundance
   denominators, reference versions and subject overlap across cohort splits.
-- **Audit existing assemblies.** Use the nf-core/mag adapter to examine
-  assembly and binning evidence without rerunning assembly from reads.
 - **Add modules selectively.** Choose optional bin refinement, functional
   annotation, strain analysis or long-read assembly as needed.
 
@@ -85,7 +83,7 @@ The fixture contains two sample IDs, `S01_gut` and `S02_lowbio`.
 | --- | --- |
 | Two FASTQ files per sample | [Create a sample sheet](docs/tutorial.md#paired-fastqs) |
 | Public paired SRA or ENA accessions | [Choose the accession input](docs/tutorial.md#public-paired-sraena-runs) |
-| Existing nf-core/mag files | [Audit an existing analysis](docs/tutorial.md#5-audit-an-existing-nf-coremag-run) |
+| Existing nf-core/mag files | [Read existing assembly outputs](docs/tutorial.md#5-read-existing-nf-coremag-outputs) |
 | A real core run on an HPC cluster | [Submit with your site's Slurm settings](docs/tutorial.md#slurm-cluster) |
 
 [Releases](https://github.com/ETao0202/MetaUQ/releases) · [Report a problem](https://github.com/ETao0202/MetaUQ/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Cite MetaUQ](CITATION.cff)

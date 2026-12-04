@@ -198,6 +198,11 @@
     "focus_modules": {
       "type": "string"
     },
+    "cohort_summary": {
+      "type": "boolean",
+      "default": false,
+      "description": "Write an optional per-sample TSV and JSON ledger after the core run."
+    },
     "export_parslet": {
       "type": "boolean"
     },

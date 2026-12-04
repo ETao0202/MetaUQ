@@ -811,21 +811,23 @@ workflow V1_REFERENCE_STACK {
         )
     }
 
-    // 9. Unified Cohort Evidence Ledger & Interactive HTML Audit Report (with all stage provenance receipts)
-    ch_all = Channel.empty()
-        .mix(METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] })
-        .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
-        .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
-        .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
-        .mix(METAUQ_VERIFY_STAGE.out.receipt.map { it[1] })
-        .mix(METAUQ_VERIFY_REFERENCE_MAP.out.receipt.map { it[1] })
-        .mix(ch_reference_comparisons)
-        .mix(ch_review_plan)
-        .collect()
-
-    METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)
+    ch_ledger = Channel.empty()
+    if (asBool(params.cohort_summary) || asBool(params.export_parslet)) {
+        ch_all = Channel.empty()
+            .mix(METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] })
+            .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
+            .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
+            .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
+            .mix(METAUQ_VERIFY_STAGE.out.receipt.map { it[1] })
+            .mix(METAUQ_VERIFY_REFERENCE_MAP.out.receipt.map { it[1] })
+            .mix(ch_reference_comparisons)
+            .mix(ch_review_plan)
+            .collect()
+        METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)
+        ch_ledger = METAUQ_AUDIT.out.ledger_json
+    }
 
     emit:
     pruned_abundance = ch_pruned_abundance
-    ledger           = METAUQ_AUDIT.out.ledger_json
+    ledger           = ch_ledger
 }
