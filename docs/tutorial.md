@@ -1,7 +1,9 @@
 # MetaUQ tutorial
 
 Start with a small fixture, then choose FASTQ, public accessions, or an existing
-assembly. The examples use the fixed release `v1.1.1`.
+assembly. The examples use the fixed release `v1.1.1`. For one-command
+preparation, selectable bundles and separated download phases, see the
+[command reference](commands.md).
 
 ## 1. Identify your computer or cluster
 

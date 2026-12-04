@@ -10,13 +10,15 @@ set -euo pipefail
 
 DB_DIR="${PWD}/metauq_dbs"
 TIER="core"
+RUNTIME="auto"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --db-dir) DB_DIR="$2"; shift 2 ;;
     --tier)   TIER="$2"; shift 2 ;;
+    --runtime) RUNTIME="$2"; shift 2 ;;
     -h|--help)
-      echo "Usage: $0 --db-dir <DIR> [--tier core|clinical|full]"
+      echo "Usage: $0 --db-dir <DIR> [--tier core|clinical|full] [--runtime auto|docker|apptainer|singularity]"
       exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
   esac
@@ -26,17 +28,28 @@ case "$TIER" in
   core|clinical|full) ;;
   *) echo "Unsupported tier: $TIER" >&2; exit 1 ;;
 esac
+case "$RUNTIME" in
+  auto|docker|apptainer|singularity) ;;
+  *) echo "Unsupported container runtime: $RUNTIME" >&2; exit 1 ;;
+esac
 
 DB_DIR="$(mkdir -p "${DB_DIR}" && cd "${DB_DIR}" && pwd)"
 echo "[MetaUQ DB Setup] Target directory: ${DB_DIR} | Tier: ${TIER}"
 
 run_with_container() {
   local image="$1"; shift
-  if command -v apptainer >/dev/null 2>&1; then
-    apptainer exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
-      --pwd "${DB_DIR}" "docker://${image}" "$@"
-  elif command -v singularity >/dev/null 2>&1; then
-    singularity exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
+  local engine="$RUNTIME"
+  if [[ "$engine" == auto ]]; then
+    if command -v apptainer >/dev/null 2>&1; then
+      engine=apptainer
+    elif command -v singularity >/dev/null 2>&1; then
+      engine=singularity
+    else
+      engine=docker
+    fi
+  fi
+  if [[ "$engine" == apptainer || "$engine" == singularity ]]; then
+    "$engine" exec --cleanenv --env PYTHONNOUSERSITE=1 --bind "${DB_DIR}:${DB_DIR}" \
       --pwd "${DB_DIR}" "docker://${image}" "$@"
   elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     docker run --rm --user "$(id -u):$(id -g)" -e PYTHONNOUSERSITE=1 \
@@ -62,7 +75,7 @@ fi
 # 2. geNomad viral + plasmid database (~3.1 GB)
 if [ ! -s "${DB_DIR}/genomad_db/version.txt" ] && [ ! -s "${DB_DIR}/genomad_db/genomad_db/version.txt" ]; then
   echo "[2/4] Downloading geNomad database..."
-  if command -v genomad >/dev/null 2>&1; then
+  if [[ "$RUNTIME" == auto ]] && command -v genomad >/dev/null 2>&1; then
     genomad download-database "${DB_DIR}"
   else
     run_with_container "quay.io/biocontainers/genomad:1.11.2--pyhdfd78af_0" genomad download-database "${DB_DIR}"

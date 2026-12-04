@@ -23,6 +23,25 @@ jobs:
       - name: Run Python regression and benchmark tests
         run: python3 -m pytest -q tests
 
+      - name: Validate installer bundles and phases
+        run: |
+          bash -n scripts/metauq_setup.sh
+          bash -n scripts/metauq_download_dbs.sh
+          for spec in smoke:1 core:16 full:38; do
+            bundle=${spec%:*}
+            expected=${spec#*:}
+            bash scripts/metauq_setup.sh --directory "$RUNNER_TEMP/setup-inventory" \
+              --bundle "$bundle" --phase images --list > "$RUNNER_TEMP/$bundle.txt"
+            test "$(wc -l < "$RUNNER_TEMP/$bundle.txt")" -eq "$expected"
+          done
+          bash scripts/metauq_setup.sh --directory "$RUNNER_TEMP/setup-inventory" \
+            --bundle core --phase databases --list | grep -Fx \
+            'Core databases: Sylph GTDB-R220, geNomad, CheckM2 DIAMOND v3.'
+          if bash scripts/metauq_setup.sh --bundle smoke --phase databases --list; then
+            echo 'The smoke bundle unexpectedly accepted a database phase.' >&2
+            exit 1
+          fi
+
       - name: Run real CLI smoke audit + verify-stage provenance receipts
         run: |
           mkdir -p ci_smoke/staged ci_smoke/audit

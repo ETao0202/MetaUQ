@@ -9,7 +9,7 @@ or public sequencing accessions and produces taxonomic profiles, contigs, genome
 bins, quality scores and abundance tables. Use it to compare how different
 reference catalogues assign the same reads.
 
-[Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md)
+[Quick start](#quick-start) · [Command reference](docs/commands.md) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md)
 
 ## Workflow overview
 
@@ -49,6 +49,26 @@ conditional tools, activation flags and database requirements.
 See [verification](docs/verification.md) for test coverage.
 
 ## Quick start
+
+Use the setup command to download the fixed workflow and prepare the
+bundle you want. With Docker Desktop running on a Mac, this prepares the
+fixture image and runs a quick test:
+
+```bash
+curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle smoke --runtime docker --test
+```
+
+For Linux x86-64 with Apptainer, this prepares the core images and databases:
+
+```bash
+curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle core --runtime apptainer
+```
+
+The [command reference](docs/commands.md) also shows how to download all
+38 workflow images, split image and database preparation into separate
+steps, or reuse an HPC cache.
+
+### Run the public fixture directly
 
 Start with the [environment check](docs/tutorial.md#1-identify-your-computer-or-cluster).
 The fixture needs Nextflow and one supported container runtime. It downloads
