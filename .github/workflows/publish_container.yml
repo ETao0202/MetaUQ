@@ -80,12 +80,14 @@ jobs:
           docker pull "$image"
           docker run --rm "$image" sh -ec 'ps -o pid,comm >/dev/null; metauq --help >/dev/null'
           nextflow run ETao0202/MetaUQ -r "$REVISION" -profile test,docker --metauq_container "$image"
-          test -s results_metauq_smoke/05_cohort_audit/metauq_report.html
+          test -s results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv
           python3 - <<'PY'
           import csv
           from pathlib import Path
 
           root = Path("results_metauq_smoke")
+          assert not list(root.rglob("*.html"))
+          assert not list(root.rglob("parslet_*.tsv"))
           with (root / "05_cohort_audit/cohort_evidence_summary.tsv").open() as stream:
               assert {row["sample_id"] for row in csv.DictReader(stream, delimiter="\t")} == {"S01_gut", "S02_lowbio"}
           with (root / "pipeline_info/execution_trace.tsv").open() as stream:

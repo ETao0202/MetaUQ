@@ -1,3 +1,0 @@
-sample_id	candidates_total	decoys_pruned	decoy_prune_rate	genomes_forecasted	predicted_mean_ko_recovery	assembly_blindspots	assembly_grade	chromosome_bp_retention	plasmid_bp_retention	unbinned_plasmid_rescue	rescued_feature_count	pathways_total	pathways_suppressed_fp_guard	pathways_imputed_above_tau	focus_modules_flagged
-DRR466876	18	0	0.0	18	0.838029	0	A	0.962397	0.697281	35	0	0	0	0	0
-DRR466894	18	0	0.0	18	0.84658	0	A	0.965129	0.693284	44	0	0	0	0	0

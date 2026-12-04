@@ -1,6 +1,0 @@
-mode	min_eff_cov	min_containment_frac	min_adjusted_ani	max_reassigned_frac	decoys_rejected	decoy_rejection_rate	true_strains_retained	true_recall	true_fn_total	true_fn_cov_ge_1x	median_fn_true_depth	max_fn_true_depth
-ultra_permissive	0.05	0.02	92.0	0.9	45/48	0.9375	97/100	0.9700	3	2	1.3715	17.8257
-permissive	0.1	0.05	94.0	0.75	45/48	0.9375	97/100	0.9700	3	2	1.3715	17.8257
-balanced_default	0.25	0.15	95.0	0.5	46/48	0.9583	93/100	0.9300	7	2	0.3088	17.8257
-strict	0.5	0.25	96.0	0.35	46/48	0.9583	87/100	0.8700	13	3	0.5465	17.8257
-ultra_strict	1.0	0.4	97.0	0.25	47/48	0.9792	82/100	0.8200	18	7	0.6688	17.8257

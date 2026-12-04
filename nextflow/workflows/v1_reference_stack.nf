@@ -61,7 +61,7 @@ process V1_FASTP_TRIM {
     tag "$meta.id"
     label 'process_medium'
     container 'quay.io/biocontainers/fastp:0.23.4--hadf994f_3'
-    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: "*_fastp.{json,html}"
+    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: '*_fastp.json'
     publishDir "${params.outdir}/v1_qc/trimmed_reads", mode: 'copy', pattern: "*_trimmed_R*.fastq.gz", enabled: params.save_clean_reads
 
     input:
@@ -828,5 +828,4 @@ workflow V1_REFERENCE_STACK {
     emit:
     pruned_abundance = ch_pruned_abundance
     ledger           = METAUQ_AUDIT.out.ledger_json
-    report           = METAUQ_AUDIT.out.html_report
 }

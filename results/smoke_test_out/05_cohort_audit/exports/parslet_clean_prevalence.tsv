@@ -1,6 +1,0 @@
-accession	raw_candidate_samples	clean_retained_samples	clean_prevalence	prevalence_delta
-GCF_BACT_TRUE	1	1	0.500000	0.000000
-GCF_ECOLI_DECOY1	2	0	0.000000	-1.000000
-GCF_ECOLI_DECOY2	1	0	0.000000	-0.500000
-GCF_ECOLI_TRUE	2	2	1.000000	0.000000
-GCF_KLEB_LOW	1	0	0.000000	-0.500000

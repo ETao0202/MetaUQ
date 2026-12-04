@@ -1,3 +1,0 @@
-sample_id	terminal_state	terminal_reason	candidates_total	decoys_pruned	decoy_prune_rate	genomes_forecasted	predicted_assemblable_mags	predicted_mean_ko_recovery	assembly_blindspots	assembly_grade	chromosome_bp_retention	plasmid_bp_retention	unbinned_plasmid_rescue	rescued_feature_count	pathways_total	pathways_suppressed_fp_guard	pathways_imputed_above_tau	focus_modules_flagged
-DRR466876	SUCCESS	all_required_stages_verified	0	0	0.0	0	0		0	NA	0.965067	0.697934	35	0	0	0	0	0
-DRR466894	SUCCESS	all_required_stages_verified	0	0	0.0	0	0		0	NA	0.968283	0.69576	37	0	0	0	0	0

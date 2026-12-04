@@ -41,13 +41,8 @@ work/
 *.dmnd
 *.parquet
 *.blast6.tsv
-results/ref_structural_features/ref_gene_features.tsv
-results/pdac_kartal_2022/v1_macrel_amp/*_macrel_amps.tsv
-results/pdac_kartal_2022/03_calibrate_replicon/*_replicon_contigs.tsv
-results/pdac_kartal_2022/02_forecast_recovery/*_forecast.tsv
-results/pdac_kartal_2022/v1_sylph/*_sylph.tsv
-results/pdac_kartal_2022/v1_amrfinder/*_amrfinder.tsv
-results/pdac_kartal_2022/v1_amrfinder/*_amr_features.tsv
+/results/
+/results_metauq*/
 logs/
 
 # macOS & Nextflow runtime
@@ -57,5 +52,4 @@ __pycache__/
 .nextflow/
 .nextflow.log*
 work/
-results_metauq/
 ci_smoke/

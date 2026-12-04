@@ -1,62 +1,86 @@
 # MetaUQ
 
-[![Release](https://img.shields.io/github/v/release/ETao0202/MetaUQ)](https://github.com/ETao0202/MetaUQ/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/ETao0202/MetaUQ)](https://github.com/ETao0202/MetaUQ/releases/latest)
 [![CI](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml/badge.svg?branch=main)](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-MetaUQ runs shotgun metagenomics workflows in Nextflow and records
-sample-level evidence about where results changed. It can compare full and
-pruned reference catalogues on the same reads, check cohort metadata before
-downstream analysis, and record output checksums in an audit report.
+MetaUQ is a Nextflow pipeline for shotgun metagenomics. It takes paired FASTQs
+or public sequencing accessions and produces taxonomic profiles, contigs, genome
+bins, quality scores and abundance tables. You can also compare reference
+catalogues on the same reads or audit an existing nf-core/mag assembly.
+
+[Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Tool catalogue](docs/modules.md) · [Outputs](docs/output.md)
+
+## Workflow overview
+
+![MetaUQ workflow showing core stages, bundled tools, optional modules and analysis outputs](docs/assets/metauq_architecture.svg)
+
+[Download SVG](docs/assets/metauq_architecture.svg) · [Editable draw.io source](docs/assets/metauq_architecture.drawio)
+
+## What MetaUQ does
+
+- **Run a metagenome analysis.** Import paired reads, trim them, profile the
+  sample, assemble contigs, bin genomes and quantify a non-redundant MAG catalogue.
+- **Compare reference catalogues.** Map the same reads against the full and
+  pruned references, then see where counts change. Add truth labels when
+  you have them to score known-absent assignments and present-reference recall.
+- **Check cohort inputs.** An optional manifest checks sample groups, abundance
+  denominators, reference versions and subject overlap across cohort splits.
+- **Audit existing assemblies.** Use the nf-core/mag adapter to examine
+  assembly and binning evidence without rerunning assembly from reads.
+- **Add modules selectively.** Choose optional bin refinement, functional
+  annotation, strain analysis or long-read assembly as needed.
+
+## Software included
+
+| Stage | Tools | What you get |
+| --- | --- | --- |
+| Input and read QC | SRA Toolkit, FastQC, fastp, MultiQC, optional minimap2 or Hostile | Paired reads and QC metrics |
+| Taxonomic profiling and reference mapping | Sylph, CoverM, MetaUQ | Taxon abundances, genome coverage, read counts and reference comparisons |
+| Assembly and binning | MEGAHIT, strobealign, SAMtools, SemiBin2 | Contig FASTAs, MAG FASTAs and contig-to-bin tables |
+| Genome quality and quantification | CheckM2, skani, CoverM, geNomad | Completeness and contamination, a non-redundant MAG catalogue, abundance tables and contig classification summaries |
+| Optional modules | COMEBin, Binette, GUNC, GTDB-Tk, DRAM, dbCAN, Bakta, Panaroo, inStrain, MetaPhlAn, Tiara, Flye and others | Select the modules relevant to your study |
+
+The [tool catalogue](docs/modules.md) lists the software versions, preset
+flags and database requirements. See [verification](docs/verification.md)
+for real-data tests and the scope of optional module coverage.
 
 ## Quick start
 
-From a new working directory, run the command for your container runtime.
-The two-sample fixture needs Nextflow and a working container runtime. It needs
-no clone, reference database or GitHub account.
+Start with the [environment check](docs/tutorial.md#1-identify-your-computer-or-cluster).
+The fixture needs Nextflow and one supported container runtime. It downloads
+no reference databases and does not require cloning the repository.
 
-**macOS or Linux with Docker**
-
-```bash
-nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,docker
-```
-
-**Linux or HPC with Apptainer**
-
-```bash
-nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,apptainer
-```
-
-Open `results_metauq_smoke/05_cohort_audit/metauq_report.html`. The
-[tutorial](docs/tutorial.md) covers runtime setup and site-specific Slurm
-configuration.
-
-## Run an analysis
-
-| Task | Entry point |
+| Where you are running | Pick this path |
 | --- | --- |
-| Run the short-read core on local FASTQs or a public accession | [Prepare inputs, databases and references](docs/tutorial.md#2-prepare-the-core-databases-and-references) |
-| Audit existing nf-core/mag assembly outputs or normalized tables | [Audit mode](docs/usage.md#4-audit-existing-nf-coremag-outputs) |
-| Compare read assignments or restrict additional mapping to a budget | [Paired reference comparison](docs/usage.md#6-compare-full-and-pruned-references) |
-| Add optional modules or use long-read assembly | [Module catalogue](docs/modules.md) |
-| Locate reports, receipts and execution traces | [Output reference](docs/output.md) |
+| Your Mac with Docker Desktop | [Mac quick start](docs/tutorial.md#mac-or-linux-with-docker) |
+| A Linux server with Docker | [Docker quick start](docs/tutorial.md#mac-or-linux-with-docker) |
+| An HPC login shell with Apptainer or Singularity | [HPC and Slurm quick start](docs/tutorial.md#linux-or-hpc-with-apptainer-or-singularity) |
+| You do not know which software your cluster provides | [Check the cluster](docs/tutorial.md#1-identify-your-computer-or-cluster) |
 
-## Verification and benchmarks
+On Mac with Docker Desktop running, or on a Linux workstation with Docker:
 
-The v1.1.0 acceptance used macOS Docker, Linux Docker and OSC Apptainer. It
-includes a real paired-FASTQ core run and records which tasks completed,
-reused cached outputs or ran only as stubs. The benchmark records also
-include recall losses. Independent CAMI II and matched cross-pipeline
-measurements are pending.
+```bash
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
+```
 
-[Verification and evidence](docs/verification.md) ·
-[Release assets](https://github.com/ETao0202/MetaUQ/releases/tag/v1.1.0) ·
-[Changelog](CHANGELOG.md)
+On Linux with Apptainer available in the current shell:
 
-## Contributing
+```bash
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
+```
 
-See the [contribution guide](CONTRIBUTING.md) for development and test
-commands. For support, [report a reproducible issue](https://github.com/ETao0202/MetaUQ/issues/new/choose).
-For research use, [cite the software release](CITATION.cff) and record the
-revision, container and database versions used. MetaUQ is released under the
-[MIT license](LICENSE).
+Run from a fresh working directory. After the test, look for
+`results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv`.
+The fixture contains two sample IDs, `S01_gut` and `S02_lowbio`.
+
+## Run your data
+
+| Start with | Follow this path |
+| --- | --- |
+| Two FASTQ files per sample | [Create a sample sheet](docs/tutorial.md#paired-fastqs) |
+| Public paired SRA or ENA accessions | [Choose the accession input](docs/tutorial.md#public-paired-sraena-runs) |
+| Existing nf-core/mag files | [Audit an existing analysis](docs/tutorial.md#5-audit-an-existing-nf-coremag-run) |
+| A real core run on an HPC cluster | [Submit with your site's Slurm settings](docs/tutorial.md#slurm-cluster) |
+
+[Releases](https://github.com/ETao0202/MetaUQ/releases) · [Report a problem](https://github.com/ETao0202/MetaUQ/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Cite MetaUQ](CITATION.cff)

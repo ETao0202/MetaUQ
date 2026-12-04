@@ -157,7 +157,8 @@ class TestMetaUQCLI(unittest.TestCase):
             self.assertEqual(ledger["sample_readiness"][0]["unbinned_plasmid_rescue"], 1)
             self.assertEqual(ledger["sample_readiness"][0]["rescued_feature_count"], 1)
             self.assertEqual(ledger["sample_readiness"][0]["pathways_suppressed_fp_guard"], 1)
-            self.assertTrue((audit_dir / "metauq_report.html").exists())
+            self.assertFalse((audit_dir / "metauq_report.html").exists())
+            self.assertTrue((audit_dir / "cohort_evidence_summary.tsv").exists())
             self.assertTrue((audit_dir / "exports" / "parslet_clean_prevalence.tsv").exists())
 
     def test_forecast_recovery_wild_strain_ood_guard_and_clinical_grade(self) -> None:

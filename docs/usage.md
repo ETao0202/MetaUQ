@@ -1,6 +1,6 @@
 # Usage Guide
 
-MetaUQ v1.1.0 runs in two modes.
+MetaUQ v1.1.1 runs in two modes.
 1. **`--mode v1_stack`** — Run the short-read core with optional stages. See the [module catalogue](modules.md) for inputs and verification.
 2. **`--mode plugin_only`** — Audit native `nf-core/mag` assembly layouts or normalized MetaUQ tables.
 
@@ -16,16 +16,26 @@ S02,/data/S02_R1.fastq.gz,/data/S02_R2.fastq.gz,cohort_A,
 ```
 `group_id` (for `--assembly_mode grouped`) and `long_reads` (for `--read_type hifi|ont|hybrid`) are optional columns.
 
+For cohort checks, pass `--manifest manifest.tsv` with the following columns.
+Match sample and group IDs to the sample sheet when supplying both files.
+
+```tsv
+sample_id	group_id	subject_id	split	abundance_denominator	reference_version
+S01	cohort_A	subject_1	train	sequence_pct	gtdb_r220
+S02	cohort_A	subject_2	val	sequence_pct	gtdb_r220
+```
+
+
 ### Option B: Direct SRA / ENA Auto-Fetch (`--sra` or `--sra_list`)
 ```bash
-nextflow run main.nf -profile docker,v1_gut \
-    --sra ERR9190637,ERR9190638 \
+nextflow run main.nf -profile docker --mode v1_stack --tier core \
+    --sra DRR032968 \
     --sylph_db /data/metauq_dbs/gtdb-r220-c200-dbv1.syldb \
     --genomad_db /data/metauq_dbs/genomad_db \
     --checkm2_db /data/metauq_dbs/checkm2_db \
     --reference_candidates /data/candidates.txt \
     --ref_genome_dir /data/ref_genomes \
-    --outdir ./pdac_results -resume
+    --outdir ./metauq_public_run -resume
 ```
 
 ---
@@ -33,7 +43,7 @@ nextflow run main.nf -profile docker,v1_gut \
 ## 2. Running by Tier Preset (`--tier`)
 
 Choose a preset with `--tier core|clinical|gem_strain|frontier|full`. Start
-with the [core tutorial](tutorial.md#4-run-one-of-the-supported-entrypoints).
+with the [core tutorial](tutorial.md#4-run-the-short-read-core).
 The [module catalogue](modules.md) lists activation, dependencies and common
 parameter defaults.
 
@@ -67,7 +77,7 @@ metauq prune-decoys ...          # Sylph-gated pre-mapping decoy pruning
 metauq forecast-recovery ...     # Zero-shot pre-assembly MAG/KO recall forecast
 metauq calibrate-replicon ...    # Replicon-aware unbinned plasmid/AMR/AMP rescue
 metauq calibrate-pathways ...    # FP-budgeted Empirical Bayes pathway calibration
-metauq audit ...                 # Unified cohort JSON ledger + interactive HTML report
+metauq audit ...                 # Cohort evidence ledger and sample summary
 metauq verify-stage ...          # SHA-256 deliverable integrity receipt
 metauq compare-references ...    # Compare paired CoverM tables and optional truth labels
 ```
@@ -91,8 +101,7 @@ S01	GCF_000002.1	absent
 ```
 
 The pipeline writes a per-sample summary, per-accession detail, and JSON under
-`v1_reference_comparison/`. The cohort JSON and HTML surface the mapping and
-truth states. Incomplete or unavailable truth leaves metrics requiring complete
+`v1_reference_comparison/`. The cohort JSON includes the mapping and truth states. Incomplete or unavailable truth leaves metrics requiring complete
 labels blank. A missing expected CoverM row fails validation. Samples with
 no retained reference or no assigned reads carry explicit evidence states.
 

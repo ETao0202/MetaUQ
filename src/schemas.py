@@ -1,4 +1,4 @@
-"""Unified TSV/JSON schema contracts shared across all MetaUQ v1.1.0 Distortion Cascade modules.
+"""Unified TSV/JSON schema contracts shared across all MetaUQ v1.1.1 Distortion Cascade modules.
 
 4-Layer Metagenomic Distortion Cascade (True End-to-End Uncertainty Quantification):
   - Layer 1 (Observability): forecast-recovery  -> expected_ko_recall + 95% CI + observability_uncertainty
@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-METAUQ_VERSION = "1.1.0"
+METAUQ_VERSION = "1.1.1"
 
 PRUNE_DECOYS_COLS = [
     "accession",

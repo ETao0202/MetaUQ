@@ -1,5 +1,0 @@
-contig_id	length_bp	bin_id	replicon_class	plasmid_score	is_binned	metauq_action	rescued_features
-k141_1	85000	bin.1	chromosome	0.0300	1	binned_chromosome	
-k141_2	42000	bin.2	chromosome	0.0400	1	binned_chromosome	
-k141_9821	12400	unbinned	plasmid	0.9400	0	unbinned_plasmid_rescue	AMR:blaTEM-1;AMP:smORF_412
-k141_9902	6100	bin.1	plasmid	0.8100	1	binned_plasmid_verify_host	

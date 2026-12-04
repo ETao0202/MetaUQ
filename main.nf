@@ -3,7 +3,7 @@ nextflow.enable.dsl = 2
 
 /*
 ========================================================================================
-    MetaUQ v1.1.0 — Evidence-Calibrated, 6-Tier Modular Shotgun Metagenomics Pipeline
+    MetaUQ v1.1.1 — Evidence-Calibrated, 6-Tier Modular Shotgun Metagenomics Pipeline
 ========================================================================================
     Modes  : --mode v1_stack (end-to-end WMS) | --mode plugin_only (zero-invasion attach)
     Tiers  : --tier core | clinical | gem_strain | frontier | full

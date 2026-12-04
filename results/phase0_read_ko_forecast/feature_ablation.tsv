@@ -1,5 +1,0 @@
-feature_set	features	p0_cv_mae	p0_cv_rmse	mori_complete_mae	mori_complete_rmse	mori_complete_signed_error	mori_all_mae	mori_all_rmse
-baseline_3feat	log_read_depth,log_sequence_abundance,adjusted_ani	0.243057	0.337352	0.168959	0.203732	-0.141932	0.267026	0.383348
-plus_inv_depth	log_read_depth,inv_depth,log_sequence_abundance,adjusted_ani	0.204140	0.316807	0.181820	0.195248	-0.164438	0.273031	0.362744
-plus_inv_depth_and_kde_cov	log_read_depth,inv_depth,log_sequence_abundance,adjusted_ani,log_kde_cov	0.205924	0.317111	0.183730	0.195693	-0.166196	0.269607	0.358695
-plus_containment_reas_ndet	log_read_depth,inv_depth,adjusted_ani,containment_frac,log_reas_frac,log_n_detected	0.198544	0.311063	0.158416	0.165378	-0.145048	0.269880	0.362201

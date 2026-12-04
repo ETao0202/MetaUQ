@@ -3,25 +3,48 @@
 The [tutorial](tutorial.md) covers installation and inputs. Use the
 [verification record](verification.md) to see which paths have been exercised
 with real inputs. The [workflow diagram](assets/metauq_architecture.svg)
-illustrates the v1.1.0 layout.
+illustrates the v1.1.1 layout.
 
-| Selection | Workflow stages | Requirements |
+## Core software
+
+| Stage | Software | Purpose |
 | --- | --- | --- |
-| `--tier core` | Ingestion, read QC, Sylph profiling, CoverM mapping, MEGAHIT, strobealign, SemiBin2, geNomad, CheckM2, skani and MetaUQ audit | [Core databases and reference FASTAs](tutorial.md#2-prepare-the-core-databases-and-references) |
-| `--tier clinical` | Reference-backed annotation and quality modules, plus COMEBin and Binette | CheckM2, GUNC, GTDB-Tk, CheckV and iPHoP databases for their respective branches |
-| `--tier gem_strain` | CarveMe and MICOM, Bakta and Panaroo, inStrain and MetaPhlAn | Bakta requires its database and a non-redundant MAG catalogue |
-| `--enable_euk` | Tiara classification | Assembly contigs |
-| `--read_type hifi\|ont\|hybrid` | Flye assembly with paired short reads for downstream evidence | A long-read file and both mate files for each sample. Stub coverage |
-| `--tier frontier` | Optional research modules for additional annotation | Some paths require a custom runtime or prerequisite outputs |
-| `--tier full` | Combines the clinical, metabolic and frontier presets and enables Tiara | Provide the inputs for the selected branches. The read type is set separately |
+| Public read input | SRA Toolkit 3.1.1 | Fetch paired FASTQs from a public run accession |
+| Read quality | FastQC 0.12.1, fastp 0.23.4, MultiQC 1.25.1 | Collect quality metrics, trim reads and aggregate QC tables |
+| Optional host removal | minimap2 with SAMtools, or Hostile 2.0.2 | Filter reads against a host reference |
+| Taxonomic profiling | Sylph 0.8.0 | Screen the supplied reference sketch |
+| Reference mapping | CoverM 0.7.0 | Count reads and report reference coverage |
+| Assembly | MEGAHIT 1.2.9 | Assemble short reads per sample or group |
+| Contig mapping and binning | strobealign 0.20.0, SAMtools 1.25, SemiBin2 2.1.0 | Map reads, sort alignments and partition contigs into bins |
+| Genome quality and dereplication | CheckM2 1.1.0, skani 0.2.2, CoverM 0.7.0 | Score bins, select representative MAGs and quantify them |
+| Contig classification | geNomad 1.11.2 | Produce contig classification summaries |
+| Workflow checks | MetaUQ, optional nf-schema 2.0.0 | Validate inputs, compare reference arms and record output evidence |
 
-Optional processes are defined in
-[`nextflow/modules/pro_modules.nf`](../nextflow/modules/pro_modules.nf).
-The [workflow](../nextflow/workflows/v1_reference_stack.nf) defines their
-activation and database requirements. For example, gapseq and CoPTR are
-conditional on the selected runtime providing their executables, and the
-PhaseFinder path needs a custom runtime. Use the resulting trace and
-published outputs to confirm which stages ran.
+## Optional software
+
+Optional stages may need their own database, custom container or prerequisite
+output. See [installation](installation.md) for database paths and
+[verification](verification.md) for test scope.
+
+| Use case | Software | How to select |
+| --- | --- | --- |
+| Bin refinement | COMEBin 1.0.3, Binette 1.2.0 | `--enable_bin_refine` and CheckM2 DIAMOND v3 |
+| Bin quality and taxonomy | GUNC 1.0.6, GTDB-Tk 2.4.0 | `--enable_gunc` and/or `--enable_gtdbtk` with their databases |
+| Functional and genome annotation | DRAM 1.5.0, dbCAN 4.1.4, Bakta 1.12.2 | `--enable_dram`, `--enable_bgc`, or `--enable_pangenome` depending on the output required |
+| Pangenomes and strain profiling | Panaroo 1.5.0, inStrain 1.9.0, MetaPhlAn 4.1.1 | `--enable_pangenome`, `--enable_strains`, or `--enable_metaphlan4` |
+| Metabolic models | CarveMe 1.6.6, MICOM 0.37.0 | `--enable_gem` |
+| Long-read assembly | Flye 2.9.7 | `--read_type hifi`, `ont`, or `hybrid`, with paired short reads for downstream stages |
+| Eukaryotic screening | Tiara 1.0.3 | `--enable_euk` |
+| Additional annotation | AMRFinderPlus 4.0.19, MOB-suite 3.1.9, CheckV 1.1.1, iPHoP 1.3.3, Macrel 1.5.0, MetaCHIP 1.10.13, MinCED 0.4.2 and SpacePHARER | See the [workflow source](../nextflow/workflows/v1_reference_stack.nf) for stage selection |
+
+Presets combine related paths. Use `--tier core` for a short-read run, then
+choose `clinical`, `gem_strain`, `frontier` or individual flags as needed.
+The `full` preset requests all optional short-read branches. Tool switches
+still depend on supplied databases and inputs.
+
+See [module definitions](../nextflow/modules/pro_modules.nf) for precise
+container build tags. Conditional gapseq, CoPTR, gutSMASH and PhaseFinder
+paths require runtimes that provide their executables.
 
 ## Frequently used parameters
 

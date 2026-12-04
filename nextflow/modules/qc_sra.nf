@@ -39,7 +39,7 @@ process V1_FASTQC {
     tag "$meta.id"
     label 'process_single'
     container 'quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0'
-    publishDir "${params.outdir}/v1_qc/fastqc", mode: 'copy'
+    publishDir "${params.outdir}/v1_qc/fastqc", mode: 'copy', pattern: '*_fastqc.zip'
 
     input:
     tuple val(meta), path(r1), path(r2)
@@ -64,7 +64,7 @@ process V1_MULTIQC {
     tag "cohort_multiqc"
     label 'process_single'
     container 'quay.io/biocontainers/multiqc:1.25.1--pyhdfd78af_0'
-    publishDir "${params.outdir}/v1_qc/multiqc", mode: 'copy'
+    publishDir "${params.outdir}/v1_qc/multiqc", mode: 'copy', pattern: 'multiqc_data'
 
     input:
     path(qc_files)

@@ -37,4 +37,4 @@ class TestReferenceReview(unittest.TestCase):
             audit_out = Path(tmp) / "audit_out"
             ledger, _ = build_cohort_audit(audit_in, audit_out)
             self.assertEqual(ledger["reference_review_plan"]["samples"], decisions)
-            self.assertIn("2 selected, 1 deferred by budget", (audit_out / "metauq_report.html").read_text())
+            self.assertFalse((audit_out / "metauq_report.html").exists())

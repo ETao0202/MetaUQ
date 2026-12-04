@@ -61,7 +61,7 @@ class TestPipelineIntegrity(unittest.TestCase):
             self.assertIn("mixed_abundance_denominator", checks)
             self.assertIn("mixed_reference_version", checks)
             self.assertTrue((out / "preflight_guard_report.json").exists())
-            self.assertTrue((out / "preflight_guard_report.html").exists())
+            self.assertFalse((out / "preflight_guard_report.html").exists())
 
             # CLI must exit non-zero before downstream compute
             args = build_parser().parse_args(
@@ -70,7 +70,7 @@ class TestPipelineIntegrity(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 args.func(args)
 
-    def test_stage_provenance_receipts_aggregated_into_audit_ledger_and_html(self) -> None:
+    def test_stage_provenance_receipts_aggregated_into_audit_ledger(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             staged = root / "staged"
@@ -104,9 +104,8 @@ class TestPipelineIntegrity(unittest.TestCase):
             self.assertEqual(len(prov["sha256"]), 64)
             self.assertEqual(ledger["sample_readiness"][0]["terminal_state"], "SUCCESS")
 
-            html_txt = (audit_out / "metauq_report.html").read_text()
-            self.assertIn("Per-Stage Provenance", html_txt)
-            self.assertIn("megahit:1.2.9", html_txt)
+            self.assertTrue((audit_out / "cohort_evidence_summary.tsv").is_file())
+            self.assertFalse((audit_out / "metauq_report.html").exists())
 
     def test_native_nfcore_mag_ingestion(self) -> None:
         with tempfile.TemporaryDirectory() as td:

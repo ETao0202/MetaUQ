@@ -86,8 +86,7 @@ class TestMetaUQGuards(unittest.TestCase):
             ledger = json.loads((out / "cohort_evidence_ledger.json").read_text())
             self.assertEqual(ledger["meta"]["guardrail_status"], "FAILED")
             self.assertEqual(len(ledger["guard_violations"]), 3)
-            html_txt = (out / "metauq_report.html").read_text()
-            self.assertIn("Scientific Integrity Guardrails BLOCKED", html_txt)
+            self.assertFalse((out / "metauq_report.html").exists())
 
 
 if __name__ == "__main__":

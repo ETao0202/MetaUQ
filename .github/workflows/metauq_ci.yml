@@ -1,4 +1,4 @@
-name: MetaUQ v1.1.0 CI (Unit Tests + Strict Entrypoint, Guardrail & Stub Assertions)
+name: MetaUQ v1.1.1 CI (Unit Tests + Strict Entrypoint, Guardrail & Stub Assertions)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
           done
           metauq audit --input-dir ci_smoke/staged --output-dir ci_smoke/audit --export-parslet
           metauq verify-stage --stage ci_ledger --path ci_smoke/audit/cohort_evidence_ledger.json --kind json \
-            --input-sources ci_smoke/staged --tool-version metauq:1.1.0 --db-version smoke_fixture \
+            --input-sources ci_smoke/staged --tool-version metauq:1.1.1 --db-version smoke_fixture \
             --receipt ci_smoke/audit/ledger.verified.json
           metauq verify-stage --stage ci_summary --path ci_smoke/audit/cohort_evidence_summary.tsv --kind tsv \
             --required-cols sample_id,terminal_state,terminal_reason,assembly_grade --min-records 2
@@ -90,6 +90,8 @@ jobs:
           from pathlib import Path
 
           out = Path("results_metauq_smoke")
+          assert not list(out.rglob("*.html"))
+          assert not list(out.rglob("parslet_*.tsv"))
           summary = out / "05_cohort_audit/cohort_evidence_summary.tsv"
           ledger = out / "05_cohort_audit/cohort_evidence_ledger.json"
           trace = out / "pipeline_info/execution_trace.tsv"

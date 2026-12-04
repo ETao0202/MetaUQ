@@ -1,4 +1,0 @@
-sample_id	accession	pruning_status	truth_status	full_read_count	pruned_read_count	read_count_delta
-demo	absent_neighbor	pruned	absent	324.0	0	-324.0
-demo	origin_a	retained	present	7676.0	8000.0	324.0
-demo	origin_b	retained	present	8000.0	8000.0	0.0

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metauq"
-version = "1.1.0"
-description = "MetaUQ v1.1.0: Evidence-calibrated, 6-tier modular Nextflow DSL2 shotgun metagenomics platform with replicon-aware plasmid/AMR/AMP rescue, FP-budgeted pathway calibration, and Sylph-gated decoy pruning."
+version = "1.1.1"
+description = "Shotgun metagenomics workflow utilities for reference comparison and sample-level audit."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -13,6 +13,10 @@ authors = [
   {name = "Elias (Yuxiang) Tao"}
 ]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/ETao0202/MetaUQ"
+Documentation = "https://github.com/ETao0202/MetaUQ/blob/main/docs/tutorial.md"
 
 [project.scripts]
 metauq = "src.metauq_cli:main"

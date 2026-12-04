@@ -1,5 +1,0 @@
-regime	baseline	n_pairs	n_runs	n_sources	n_pairs_with_lower_error	two_stage_minus_baseline_mae
-complete_refs	calibrated_depth	18	2	9	16	-0.039248793019680636
-complete_refs	single_stage	18	2	9	17	-0.024818242957121824
-all_versioned_refs	calibrated_depth	36	2	18	27	-0.028511806532763077
-all_versioned_refs	single_stage	36	2	18	26	-0.011927363806981037

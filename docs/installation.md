@@ -16,7 +16,7 @@ metauq doctor
 ## 3. Run Directly from GitHub (No Manual Clone Required)
 ```bash
 # Run the fixture audit without downloading reference databases.
-nextflow run ETao0202/MetaUQ -r v1.1.0 -profile test,docker
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
 ```
 
 Use `test,apptainer` on a Linux shell with Apptainer installed. On native macOS,

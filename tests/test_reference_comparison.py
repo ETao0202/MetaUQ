@@ -57,7 +57,4 @@ class TestReferenceComparison(unittest.TestCase):
         output = self.root / "audit"
         ledger, _ = build_cohort_audit(self.root, output)
         self.assertEqual(ledger["reference_comparisons"], [summary])
-        report = (output / "metauq_report.html").read_text()
-        self.assertIn("Competitive Mapping Reference Comparison", report)
-        self.assertIn("<td>unavailable</td>", report)
-        self.assertIn("<td>NA → NA</td>", report)
+        self.assertFalse((output / "metauq_report.html").exists())

@@ -1,9 +1,0 @@
-step	job_id	dependency	submitted_at	script
-00b_env_setup	8826143	none	2026-11-30T23:34:03-05:00	00b_setup_env_and_db_audit.slurm
-01_download_refs	8826144	afterok:8826143	2026-11-30T23:34:03-05:00	01_download_pilot_genomes.slurm
-02_smoke_test	8826145	afterok:8826144	2026-11-30T23:34:03-05:00	02_smoke_test_gate0a.slurm
-03_gate0a_array	8826146	afterok:8826145	2026-11-30T23:34:03-05:00	03_run_gate0a_pilot.slurm
-04_gate0b_reconcile	8826147	afterok:8826146	2026-11-30T23:34:03-05:00	04_run_gate0b_reconcile.slurm
-05_w2_struct_mimag	8826351	afterok:8826146	2026-11-30T23:38:43-05:00	05_w2_structural_mimag_skani.slurm
-06_w2_readsplit_xfit	8826352	afterok:8826147	2026-11-30T23:38:43-05:00	06_w2_gate0b_readsplit_crossfit.slurm
-07_w2_analysis_plot	8826353	afterok:8826351:8826352	2026-11-30T23:38:43-05:00	07_w2_analysis_and_plots.slurm

@@ -7,7 +7,7 @@ attach directly onto nf-core/mag, MetaFlowX, Aviary, or standalone Sylph/CheckM2
   - forecast-recovery:  Pre-assembly 6-feature Sylph KO recoverability & blindspot forecasting
   - calibrate-replicon: Replicon-aware chromosome vs plasmid binning-cliff audit & AMR/VF/AMP rescue
   - calibrate-pathways: FP-budgeted KEGG module fullness calibration (beats Eisenhofer FP trade-off)
-  - audit:              Cohort-level Evidence Ledger (JSON) + standalone HTML report + ParSlet export
+  - audit:              Cohort evidence ledger (JSON) and sample summary (TSV)
   - preflight-guard:    Pre-downstream scientific-validity gate (sample/group, denominator, DB, splits)
   - ingest-nfcore-mag:  Native nf-core/mag output directory adapter
   - verify-stage:       Per-stage deliverable verification & SHA-256 provenance receipt
@@ -159,7 +159,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
     n_s = ledger["meta"]["n_samples"]
     print(
         f"Audit complete ({n_s} samples, guardrails={ledger['meta']['guardrail_status']}): "
-        f"{args.output_dir}/cohort_evidence_ledger.json & {args.output_dir}/metauq_report.html"
+        f"{args.output_dir}/cohort_evidence_ledger.json and {args.output_dir}/cohort_evidence_summary.tsv"
     )
     if args.strict_guards and any(v.severity == "ERROR" for v in violations):
         raise SystemExit(
@@ -300,7 +300,7 @@ def build_parser() -> argparse.ArgumentParser:
     p4.add_argument("--focus-modules", default="", help="Comma-separated KEGG module IDs to highlight (e.g. M00176,M00596)")
     p4.set_defaults(func=cmd_calibrate_pathways)
 
-    p5 = sub.add_parser("audit", help="Aggregate all 4 MetaUQ stages into cohort_evidence_ledger.json and metauq_report.html")
+    p5 = sub.add_parser("audit", help="Write the cohort evidence ledger and per-sample summary")
     p5.add_argument("--input-dir", required=True)
     p5.add_argument("--output-dir", required=True)
     p5.add_argument("--fp-budget", type=float, default=0.01)

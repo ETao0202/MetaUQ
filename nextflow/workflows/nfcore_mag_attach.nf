@@ -50,5 +50,4 @@ workflow ATTACH_METAUQ_PLUGIN {
     emit:
     ledger  = METAUQ_AUDIT.out.ledger_json
     summary = METAUQ_AUDIT.out.summary_tsv
-    report  = METAUQ_AUDIT.out.html_report
 }

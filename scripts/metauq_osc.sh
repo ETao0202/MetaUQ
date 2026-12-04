@@ -32,14 +32,14 @@ case "${MODE}" in
     nextflow run main.nf -profile test -resume \
       -work-dir "${SCRATCH}/nf_work_test" \
       --outdir "${SCRATCH}/nf_test_out"
-    echo "Done! Open: ${SCRATCH}/nf_test_out/05_cohort_audit/metauq_report.html"
+    echo "Done! Open: ${SCRATCH}/nf_test_out/05_cohort_audit/cohort_evidence_summary.tsv"
     ;;
   plugin)
     [ -z "${INPUT}" ] && { echo "Usage: $0 plugin <nfcore_or_staged_dir> [outdir]"; exit 1; }
     nextflow run main.nf -profile osc_mamba,plugin_nfcore -resume \
       --input "${INPUT}" --outdir "${OUTDIR}" \
       -work-dir "${SCRATCH}/nf_work_plugin"
-    echo "Done! Report: ${OUTDIR}/05_cohort_audit/metauq_report.html"
+    echo "Done! Report: ${OUTDIR}/05_cohort_audit/cohort_evidence_summary.tsv"
     ;;
   gut)
     [ -z "${INPUT}" ] && { echo "Usage: $0 gut <samplesheet.csv> [outdir]"; exit 1; }
@@ -48,7 +48,7 @@ case "${MODE}" in
       --genomad_db "${SCRATCH}/db/genomad_db/genomad_db" \
       --checkm2_db "${SCRATCH}/db/checkm2/CheckM2_database" \
       -work-dir "${SCRATCH}/nf_work_gut"
-    echo "Done! Report: ${OUTDIR}/05_cohort_audit/metauq_report.html"
+    echo "Done! Report: ${OUTDIR}/05_cohort_audit/cohort_evidence_summary.tsv"
     ;;
   lowbio)
     [ -z "${INPUT}" ] && { echo "Usage: $0 lowbio <samplesheet.csv> [outdir]"; exit 1; }
@@ -57,7 +57,7 @@ case "${MODE}" in
       --genomad_db "${SCRATCH}/db/genomad_db/genomad_db" \
       --checkm2_db "${SCRATCH}/db/checkm2/CheckM2_database" \
       -work-dir "${SCRATCH}/nf_work_lowbio"
-    echo "Done! Report: ${OUTDIR}/05_cohort_audit/metauq_report.html"
+    echo "Done! Report: ${OUTDIR}/05_cohort_audit/cohort_evidence_summary.tsv"
     ;;
   *)
     echo "MetaUQ One-Command OSC Launcher"

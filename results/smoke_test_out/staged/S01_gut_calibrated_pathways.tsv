@@ -1,4 +1,0 @@
-bin_id	module	observed	prior_calibrated	metauq_calibrated	imputation_gate	focus_flag
-bin.1	M00176	0.00	0.19	0.000000	suppressed_fp_guard	focus_module
-bin.1	M00596	0.50	0.88	0.880000	observed_positive	focus_module
-bin.2	M00009	0.00	0.41	0.410000	imputed_above_tau	standard

@@ -1,4 +1,0 @@
-accession	status	reason
-GCF_ECOLI_TRUE	retained	passed_sylph_gate
-GCF_ECOLI_DECOY1	pruned	not_detected_by_sylph
-GCF_KLEB_LOW	pruned	containment_frac<0.15

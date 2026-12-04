@@ -1,5 +1,0 @@
-community_id	present_retained	present_total	present_retention_rate	decoys_rejected	decoys_total	decoy_rejection_rate
-COMM_01_LOW_SINGLE_STAG	20	25	0.8000	12	12	1.0000
-COMM_02_MED_SINGLE_STAG	23	25	0.9200	10	12	0.8333
-COMM_03_HIGH_SINGLE_STAG	25	25	1.0000	12	12	1.0000
-COMM_07_MED_SINGLE_UNIF	25	25	1.0000	12	12	1.0000

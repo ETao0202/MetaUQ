@@ -1,8 +1,0 @@
-community_id	stage	tool	tool_version	exit_code	runtime_sec	peak_rss_kb
-COMM_06_HIGH_MULTI_STAG	simulation	InSilicoSeq	iss version 2.0.1	0	1083	357848
-COMM_06_HIGH_MULTI_STAG	assembly_megahit	MEGAHIT	MEGAHIT v1.2.9	0	1119	3073040
-COMM_06_HIGH_MULTI_STAG	mapping_contigs	minimap2	2.31-r1302	0	120	11681512
-COMM_06_HIGH_MULTI_STAG	mapping_ref_truth	minimap2	2.31-r1302	0	98	11713040
-COMM_06_HIGH_MULTI_STAG	binning_metabat2	MetaBAT2	MetaBAT: Metagenome Binning based on Abundance and Tetranucleotide frequency (version 2.12.1; Aug 31 2017 21:02:54)	0	21	117056
-COMM_06_HIGH_MULTI_STAG	ground_truth_blast	BLAST+	blastn: 2.17.0+	0	12	2586608
-COMM_06_HIGH_MULTI_STAG	qc_checkm2	CheckM2	1.1.0	0	205	8264856

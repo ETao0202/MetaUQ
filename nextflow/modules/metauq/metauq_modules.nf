@@ -14,7 +14,6 @@ process METAUQ_PREFLIGHT_GUARD {
 
     output:
     path("preflight_guard_report.json"), emit: report_json
-    path("preflight_guard_report.html"), emit: report_html
     path("guard_ok.flag"),               emit: guard_ok
 
     script:
@@ -35,7 +34,6 @@ process METAUQ_PREFLIGHT_GUARD {
     stub:
     """
     echo '{"guardrail_status":"PASSED","n_violations":0,"violations":[]}' > preflight_guard_report.json
-    echo '<html><body>Preflight Guard Stub PASSED</body></html>' > preflight_guard_report.html
     touch guard_ok.flag
     """
 }
@@ -333,7 +331,6 @@ process METAUQ_AUDIT {
     output:
     path("cohort_evidence_ledger.json"), emit: ledger_json
     path("cohort_evidence_summary.tsv"), emit: summary_tsv
-    path("metauq_report.html"),          emit: html_report
     path("exports/*"), optional: true,   emit: exports
 
     script:
@@ -362,6 +359,5 @@ process METAUQ_AUDIT {
     mkdir -p exports
     echo '{"meta":{"metauq_version":"1.1.0","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
     printf 'sample_id\\tterminal_state\\tassembly_grade\\nERR9190637\\tSUCCESS\\tA\\nERR9190638\\tSUCCESS\\tA\\n' > cohort_evidence_summary.tsv
-    echo '<html><body>MetaUQ Audit Stub</body></html>' > metauq_report.html
     """
 }

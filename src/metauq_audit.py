@@ -1,17 +1,15 @@
-"""Unified Cohort Evidence Ledger & Interactive HTML Audit Dashboard (Module 5: `metauq audit`).
+"""Cohort evidence ledger and sample summary for `metauq audit`.
 
 Aggregates outputs from the 4 upstream MetaUQ calibration stages, per-stage SHA-256
 provenance receipts (`*.verified.json`), and Scientific Integrity Guardrails (`--manifest`) into:
   1. `cohort_evidence_ledger.json` — machine-readable uncertainty, 5-state terminal status,
      stage provenance, and localized guardrail violations
   2. `cohort_evidence_summary.tsv` — flat sample-level summary table with explicit terminal_state
-  3. `metauq_report.html`          — standalone zero-dependency HTML audit dashboard
   4. `exports/parslet_clean_prevalence.tsv` (optional) — prevalence-purified table
 """
 from __future__ import annotations
 
 import csv
-import html
 import json
 from collections import Counter
 from dataclasses import asdict
@@ -72,7 +70,7 @@ def run_preflight_guard_report(
     output_dir: Path,
     samplesheet_path: Path | None = None,
 ) -> tuple[dict[str, object], list[GuardViolation]]:
-    """Run pre-downstream scientific-validity guardrails and emit localized JSON + HTML reports."""
+    """Validate cohort metadata and write a machine-readable report."""
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_rows = _read_tsv(manifest_path)
 
@@ -107,7 +105,6 @@ def run_preflight_guard_report(
         "violations": [asdict(v) for v in violations],
     }
     (output_dir / "preflight_guard_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    (output_dir / "preflight_guard_report.html").write_text(_render_preflight_html(report))
     return report, violations
 
 
@@ -120,7 +117,7 @@ def build_cohort_audit(
     manifest_path: Path | None = None,
     samplesheet_path: Path | None = None,
 ) -> tuple[dict[str, object], list[GuardViolation]]:
-    """Scan `input_dir` for MetaUQ module TSVs + provenance receipts, run guardrails, build ledger + HTML."""
+    """Read stage tables, check provenance and write the cohort ledger and summary."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
     expected_samples: set[str] | None = None
@@ -380,195 +377,4 @@ def build_cohort_audit(
                 cc = prevalence_counts[acc]["retained_clean"]
                 w.writerow([acc, rc, cc, f"{cc / n_samp:.6f}", f"{(cc - rc) / n_samp:.6f}"])
 
-    report_path = output_dir / "metauq_report.html"
-    report_path.write_text(_render_html_report(ledger))
     return ledger, violations
-
-
-def _render_preflight_html(report: dict[str, object]) -> str:
-    violations = report.get("violations", [])
-    rows = []
-    for v in violations:
-        sids = ", ".join(v.get("sample_ids") or []) or "-"
-        srcs = ", ".join(v.get("input_sources") or []) or "-"
-        rows.append(
-            "<tr>"
-            f"<td>{html.escape(str(v['severity']))}</td>"
-            f"<td>{html.escape(str(v['check']))}</td>"
-            f"<td>{html.escape(sids)}</td>"
-            f"<td>{html.escape(srcs)}</td>"
-            f"<td>{html.escape(str(v['message']))}</td>"
-            "</tr>"
-        )
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>MetaUQ Preflight Scientific Guard Report</title>
-<style>body{{font-family:-apple-system,sans-serif;margin:28px;color:#1b2430}}table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{padding:8px 10px;border:1px solid #cbd5e1;text-align:left}}th{{background:#f1f5f9}}</style>
-</head>
-<body>
-<h1>MetaUQ Preflight Scientific Guard Report</h1>
-<p>Status: <strong>{html.escape(str(report['guardrail_status']))}</strong> | Manifest: {html.escape(str(report['manifest']))} | Violations: {report['n_violations']}</p>
-<table>
-<thead><tr><th>Severity</th><th>Check</th><th>Affected Samples</th><th>Input Sources</th><th>Diagnostic</th></tr></thead>
-<tbody>{''.join(rows) or '<tr><td colspan="5">No scientific-validity violations detected.</td></tr>'}</tbody>
-</table>
-</body></html>
-"""
-
-
-def _render_html_report(ledger: dict[str, object]) -> str:
-    meta = ledger["meta"]
-    samples = ledger["sample_readiness"]
-    rescues = ledger["replicon_rescue"]
-    violations = ledger.get("guard_violations", [])
-    provenance = ledger.get("stage_provenance", [])
-    tot_pruned = sum(int(s["decoys_pruned"]) for s in samples)
-    tot_blind = sum(int(s["assembly_blindspots"]) for s in samples)
-    tot_rescue = sum(int(s["unbinned_plasmid_rescue"]) for s in samples)
-    tot_fp_sup = sum(int(s["pathways_suppressed_fp_guard"]) for s in samples)
-
-    if violations:
-        v_items = []
-        for v in violations:
-            sids = ", ".join(v.get("sample_ids") or [])
-            srcs = ", ".join(v.get("input_sources") or [])
-            loc = f" | samples=[{html.escape(sids)}] | inputs=[{html.escape(srcs)}]" if (sids or srcs) else ""
-            v_items.append(
-                f"<li><strong>[{html.escape(v['severity'])}] {html.escape(v['check'])}</strong>: "
-                f"{html.escape(v['message'])}{loc}</li>"
-            )
-        guard_banner = f'<div class="banner fail"><strong>Scientific Integrity Guardrails BLOCKED ({len(violations)} issue(s)):</strong><ul>{"".join(v_items)}</ul></div>'
-    else:
-        guard_banner = '<div class="banner pass"><strong>Scientific Integrity Guardrails PASSED:</strong> No sample/group mismatch, subject split leakage, mixed abundance denominators, or reference version drift detected.</div>'
-
-    rows_html = []
-    for s in samples:
-        rows_html.append(
-            "<tr>"
-            f"<td>{html.escape(str(s['sample_id']))}</td>"
-            f"<td><strong>{html.escape(str(s['terminal_state']))}</strong><br><small>{html.escape(str(s['terminal_reason']))}</small></td>"
-            f"<td>{s['assembly_grade']}</td>"
-            f"<td>{s['decoys_pruned']}/{s['candidates_total']} ({float(s['decoy_prune_rate'])*100:.1f}%)</td>"
-            f"<td>{s['predicted_mean_ko_recovery'] if s['predicted_mean_ko_recovery'] is not None else 'NA'}</td>"
-            f"<td>{s['chromosome_bp_retention'] if s['chromosome_bp_retention'] is not None else 'NA'}</td>"
-            f"<td>{s['plasmid_bp_retention'] if s['plasmid_bp_retention'] is not None else 'NA'}</td>"
-            f"<td>{s['unbinned_plasmid_rescue']} (feat: {s['rescued_feature_count']})</td>"
-            f"<td>{s['pathways_suppressed_fp_guard']} / {s['pathways_total']}</td>"
-            "</tr>"
-        )
-
-    comparison_rows = []
-    for row in ledger.get("reference_comparisons", []):
-        absent_shares = " → ".join(
-            f"{row[key]:.2%}" if row[key] is not None else "NA"
-            for key in ("full_absent_share", "pruned_absent_share")
-        )
-        comparison_rows.append(
-            "<tr>"
-            f"<td>{html.escape(row['sample_id'])}</td>"
-            f"<td>{html.escape(row['first_observed_difference'])}</td>"
-            f"<td>{html.escape(row['evidence_state'])}</td>"
-            f"<td>{html.escape(row['truth_state'])}</td>"
-            f"<td>{row['full_assigned_reads']:g} → {row['pruned_assigned_reads']:g}</td>"
-            f"<td>{absent_shares}</td>"
-            "</tr>"
-        )
-    review = ledger.get("reference_review_plan")
-    comparison_html = ""
-    if review:
-        decisions = Counter(row["decision"] for row in review["samples"])
-        comparison_html = (
-            "<h2>Reference Review Decisions</h2>"
-            f"<p>{decisions['run_full']} selected, "
-            f"{decisions['review_budget_exhausted']} deferred by budget, "
-            f"{decisions['not_triggered']} below the review criteria.</p>"
-        )
-    if comparison_rows:
-        comparison_html += f"""
-  <h2>Competitive Mapping Reference Comparison</h2>
-  <table>
-    <thead><tr><th>Sample</th><th>First Observed Difference</th><th>Mapping Evidence</th><th>Truth Labels</th><th>Assigned Reads (Full → Pruned)</th><th>Assigned Share to Known-Absent References</th></tr></thead>
-    <tbody>{''.join(comparison_rows)}</tbody>
-  </table>"""
-
-    prov_html = []
-    for rp in provenance[:200]:
-        srcs = ", ".join(rp.get("input_sources") or []) or "-"
-        sha = str(rp.get("sha256") or "")
-        prov_html.append(
-            "<tr>"
-            f"<td>{html.escape(str(rp.get('stage', '')))}</td>"
-            f"<td>{html.escape(str(rp.get('path', '')))}</td>"
-            f"<td>{html.escape(srcs)}</td>"
-            f"<td>{html.escape(str(rp.get('container_or_tool_version', '') or '-'))}</td>"
-            f"<td>{html.escape(str(rp.get('db_version', '') or '-'))}</td>"
-            f"<td><code>{html.escape(sha[:16]) if sha else '-'}</code></td>"
-            f"<td>{'PASS' if rp.get('passed', False) else 'FAIL'} ({html.escape(str(rp.get('failure_reason') or rp.get('reason') or ''))})</td>"
-            "</tr>"
-        )
-
-    rescue_html = []
-    for r in rescues[:100]:
-        feats = ", ".join(r["rescued_features"]) if r["rescued_features"] else "-"
-        rescue_html.append(
-            "<tr>"
-            f"<td>{html.escape(str(r['sample_id']))}</td>"
-            f"<td>{html.escape(str(r['contig_id']))}</td>"
-            f"<td>{r['length_bp']}</td>"
-            f"<td>{r['plasmid_score']:.3f}</td>"
-            f"<td>{html.escape(feats)}</td>"
-            "</tr>"
-        )
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>MetaUQ Cohort Evidence Audit Report</title>
-<style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 28px; color: #1b2430; background: #f8fafc; }}
-  h1 {{ margin-bottom: 4px; color: #0f172a; }}
-  .sub {{ color: #475569; margin-bottom: 16px; font-size: 14px; }}
-  .banner {{ padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13.5px; }}
-  .banner.pass {{ background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }}
-  .banner.fail {{ background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; }}
-  .banner ul {{ margin: 6px 0 0 18px; padding: 0; }}
-  .cards {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }}
-  .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }}
-  .card .k {{ font-size: 12px; text-transform: uppercase; color: #64748b; letter-spacing: 0.04em; }}
-  .card .v {{ font-size: 26px; font-weight: 700; color: #0f172a; margin-top: 4px; }}
-  table {{ width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 24px; font-size: 13px; }}
-  th, td {{ padding: 9px 11px; text-align: left; border-bottom: 1px solid #e2e8f0; }}
-  th {{ background: #f1f5f9; font-weight: 600; color: #334155; }}
-  tr:hover {{ background: #f8fafc; }}
-</style>
-</head>
-<body>
-  <h1>MetaUQ Cohort Evidence Audit Report</h1>
-  <div class="sub">Version {html.escape(str(meta['metauq_version']))} | Stack: {html.escape(str(meta['stack']))} | FP Budget: {meta['fp_budget']} | Samples: {meta['n_samples']} | Stage Receipts: {meta['n_stage_receipts']}</div>
-  {guard_banner}
-  <div class="cards">
-    <div class="card"><div class="k">Absent Decoys Pruned</div><div class="v">{tot_pruned}</div></div>
-    <div class="card"><div class="k">Assembly Blindspots</div><div class="v">{tot_blind}</div></div>
-    <div class="card"><div class="k">Unbinned Plasmids Rescued</div><div class="v">{tot_rescue}</div></div>
-    <div class="card"><div class="k">Pathway FPs Suppressed</div><div class="v">{tot_fp_sup}</div></div>
-  </div>
-  <h2>Sample-Level Evidence & Terminal State Summary</h2>
-  <table>
-    <thead><tr><th>Sample</th><th>Terminal State</th><th>Grade</th><th>Decoys Pruned</th><th>Mean Pred KO Rec.</th><th>Chr bp Ret.</th><th>Plasmid bp Ret.</th><th>Rescued Plasmids</th><th>Pathway FP Guarded</th></tr></thead>
-    <tbody>{''.join(rows_html) or '<tr><td colspan="9">No samples found.</td></tr>'}</tbody>
-  </table>
-  {comparison_html}
-  <h2>Per-Stage Provenance & Checksum Receipts</h2>
-  <table>
-    <thead><tr><th>Stage</th><th>Output</th><th>Input Sources</th><th>Tool / Container Version</th><th>DB Version</th><th>SHA-256 (16)</th><th>Status</th></tr></thead>
-    <tbody>{''.join(prov_html) or '<tr><td colspan="7">No stage provenance receipts found.</td></tr>'}</tbody>
-  </table>
-  <h2>Unbinned Plasmid Rescue Queue (Top 100)</h2>
-  <table>
-    <thead><tr><th>Sample</th><th>Contig</th><th>Length (bp)</th><th>Plasmid Score</th><th>Rescued Features (AMR/VF/AMP)</th></tr></thead>
-    <tbody>{''.join(rescue_html) or '<tr><td colspan="5">No unbinned plasmids flagged.</td></tr>'}</tbody>
-  </table>
-</body>
-</html>
-"""
