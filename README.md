@@ -14,9 +14,12 @@ Use it to compare how different reference catalogues assign the same reads.
 
 ## Workflow overview
 
-![MetaUQ workflow showing core stages, bundled tools, optional modules and analysis outputs](docs/assets/metauq_architecture.svg)
+![MetaUQ workflow showing short-read profiling and MAG recovery, long-read assembly and binning, standalone inputs, and tools by analysis goal](docs/assets/metauq_architecture.svg)
 
-[Download SVG](docs/assets/metauq_architecture.svg) · [Editable draw.io source](docs/assets/metauq_architecture.drawio)
+[Download SVG](docs/assets/metauq_architecture.svg) · [Editable draw.io source](docs/assets/metauq_architecture.drawio) · [Tool inputs, outputs and databases](docs/modules.md)
+
+For long-read assembly with paired short-read profiling and binning, see the
+[combined input workflow](docs/usage.md#3-long-read-assembly-with-paired-short-read-evidence).
 
 ## What MetaUQ does
 
