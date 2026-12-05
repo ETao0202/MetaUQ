@@ -1,25 +1,21 @@
 # MetaUQ
 
+A Nextflow pipeline for shotgun metagenomics from short reads, long reads, contigs or genome bins.
+
+## Workflow overview
+
+![MetaUQ workflow showing short-read profiling and MAG recovery, long-read assembly and binning, standalone inputs, and tools by analysis goal](docs/assets/metauq_workflow.svg)
+
+[Download SVG](docs/assets/metauq_workflow.svg) · [Editable draw.io source](docs/assets/metauq_workflow.drawio) · [Tool inputs, outputs and databases](docs/modules.md)
+
+For long-read assembly with paired short-read profiling and binning, see the
+[combined input workflow](docs/usage.md#3-long-read-assembly-with-paired-short-read-evidence).
+
 [![Latest release](https://img.shields.io/github/v/release/ETao0202/MetaUQ)](https://github.com/ETao0202/MetaUQ/releases/latest)
 [![CI](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml/badge.svg?branch=main)](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-MetaUQ is a Nextflow pipeline for shotgun metagenomics. It takes paired FASTQs
-or public sequencing accessions and produces taxonomic profiles, contigs, genome
-bins, quality scores and abundance tables. It can also assemble long reads,
-bin an existing assembly and assess eukaryotic MAG quality in standalone runs.
-Use it to compare how different reference catalogues assign the same reads.
-
 [Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Test it yourself](docs/self-test.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
-
-## Workflow overview
-
-![MetaUQ workflow showing short-read profiling and MAG recovery, long-read assembly and binning, standalone inputs, and tools by analysis goal](docs/assets/metauq_architecture.svg)
-
-[Download SVG](docs/assets/metauq_architecture.svg) · [Editable draw.io source](docs/assets/metauq_architecture.drawio) · [Tool inputs, outputs and databases](docs/modules.md)
-
-For long-read assembly with paired short-read profiling and binning, see the
-[combined input workflow](docs/usage.md#3-long-read-assembly-with-paired-short-read-evidence).
 
 ## What MetaUQ does
 
