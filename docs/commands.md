@@ -103,8 +103,8 @@ TSV outputs for assembly, binning, taxonomic profiles, and dereplication.
 ## Print long-read choices in the terminal
 
 ```bash
-nextflow run ETao0202/MetaUQ -r main --help
-nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+nextflow run ETao0202/MetaUQ -r main -latest --help
+nextflow run ETao0202/MetaUQ -r main -latest --list_longread_presets
 ```
 
 Choose an assembly-only or assembly-and-binning preset for your read type.

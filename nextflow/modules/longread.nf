@@ -118,7 +118,7 @@ process METAUQ_SEMIBIN_LONGREAD {
     tag { sample_id }
     label 'process_high'
     container 'quay.io/biocontainers/semibin:2.1.0--pyhdfd78af_0'
-    publishDir "${params.outdir}/longread_binning/${sample_id}/semibin2", mode: 'copy'
+    publishDir { "${params.outdir}/longread_binning/${sample_id}/semibin2" }, mode: 'copy'
 
     input:
     tuple val(sample_id), path(contigs, stageAs: 'contigs.fa'), path(bam), path(bai)

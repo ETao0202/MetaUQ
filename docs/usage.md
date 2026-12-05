@@ -182,8 +182,8 @@ Silicon, Docker Desktop needs x86-64 emulation for these tools. On a Slurm clust
 Use the current `main` workflow to print the command guide and presets.
 
 ```bash
-nextflow run ETao0202/MetaUQ -r main --help
-nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+nextflow run ETao0202/MetaUQ -r main -latest --help
+nextflow run ETao0202/MetaUQ -r main -latest --list_longread_presets
 ```
 
 Create a `longreads.csv` file with one FASTQ per sample. Use absolute paths

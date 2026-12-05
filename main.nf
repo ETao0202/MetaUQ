@@ -108,7 +108,7 @@ workflow {
             printHelp()
         }
         printLongreadPresets()
-        return
+        exit(0)
     }
     checkSmokeRuntime()
     printBanner()

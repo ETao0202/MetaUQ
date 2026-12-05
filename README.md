@@ -52,8 +52,8 @@ database requirements for each group.
 Print the workflow modes and long-read choices from your terminal.
 
 ```bash
-nextflow run ETao0202/MetaUQ -r main --help
-nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+nextflow run ETao0202/MetaUQ -r main -latest --help
+nextflow run ETao0202/MetaUQ -r main -latest --list_longread_presets
 ```
 
 Use the setup command to download the fixed workflow and prepare the
