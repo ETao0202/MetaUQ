@@ -35,19 +35,26 @@ Use it to compare how different reference catalogues assign the same reads.
 | Analysis | Tools | What you get |
 | --- | --- | --- |
 | [Import and clean reads](docs/modules.md#import-and-clean-reads) | SRA Toolkit, FastQC, fastp, MultiQC, minimap2, Hostile | Paired FASTQs, quality metrics and host filtering |
-| [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, strobealign, SAMtools | Short- or long-read contigs, assembly graphs and BAMs |
+| [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, metaMDBG, hifiasm-meta, strobealign, SAMtools | Short- or long-read contigs, assembly graphs and BAMs |
 | [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
 | [Assess and classify genomes](docs/modules.md#assess-and-classify-genomes) | CheckM2, GUNC, GTDB-Tk, skani, Tiara, EukCC | Quality scores, taxonomic labels, catalogue representatives and eukaryotic MAG estimates |
 | [Profile abundance and strain variation](docs/modules.md#measure-abundance-and-strain-variation) | Sylph, CoverM, MetaPhlAn 4, inStrain | Taxonomic profiles, mapping counts, coverage and variation |
 | [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
 | [Annotate contig and replicon evidence](docs/modules.md#annotate-contig-and-replicon-evidence) | geNomad, CheckV, iPHoP, MinCED, SpacePHARER, MOB-suite, AMRFinderPlus, Macrel | Specialized sequence annotation and evidence summaries |
 
-MetaUQ calls **40 third-party tools** through its pinned workflow images.
-The workflow defines 59 Nextflow processes and references 41 container images.
+MetaUQ calls **42 third-party tools** through its pinned workflow images.
+The workflow defines 64 Nextflow processes and references 43 container images.
 See the [tool catalogue](docs/modules.md) for inputs, outputs, selection and
 database requirements for each group.
 
 ## Quick start
+
+Print the workflow modes and long-read choices from your terminal.
+
+```bash
+nextflow run ETao0202/MetaUQ -r main --help
+nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+```
 
 Use the setup command to download the fixed workflow and prepare the
 bundle you want. With Docker Desktop running on a Mac, this prepares the
@@ -105,7 +112,7 @@ real assembly and binning, optional-stage wiring, and independent scoring.
 | --- | --- |
 | Two FASTQ files per sample | [Create a sample sheet](docs/tutorial.md#paired-fastqs) |
 | Public paired SRA or ENA accessions | [Choose the accession input](docs/tutorial.md#public-paired-sraena-runs) |
-| PacBio HiFi or ONT R10.4 reads | [Assemble with myloasm](docs/usage.md#assemble-long-reads-with-myloasm) |
+| PacBio HiFi or ONT R10.4 reads | [Choose a long-read assembler or assembly-and-binning preset](docs/usage.md#assemble-long-reads-with-myloasm) |
 | An assembly FASTA and reads aligned to it | [Bin with QuickBin](docs/usage.md#bin-existing-contigs-with-quickbin) |
 | A folder of microbial eukaryotic MAGs | [Assess genome quality with EukCC](docs/usage.md#assess-eukaryotic-mag-quality-with-eukcc) |
 | Existing nf-core/mag files | [Read existing assembly outputs](docs/tutorial.md#5-read-existing-nf-coremag-outputs) |

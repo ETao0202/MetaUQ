@@ -45,8 +45,8 @@ PY
 samtools view -b -o "$root/aligned.bam" "$root/aligned.sam"
 cat > "$root/resources.config" <<'CONFIG'
 process {
-    withName: 'METAUQ_MYLOASM' { cpus = 2; memory = 4.GB }
-    withName: 'METAUQ_QUICKBIN' { cpus = 2; memory = 3.GB }
+    withName: 'METAUQ_(MYLOASM|FLYE|METAMDBG|HIFIASM_META)' { cpus = 2; memory = 4.GB }
+    withName: 'METAUQ_(QUICKBIN|LONGREAD_MAP)' { cpus = 2; memory = 3.GB }
 }
 CONFIG
 
@@ -55,6 +55,26 @@ nextflow -log "$root/myloasm.log" run main.nf -w "$root/work" -c "$root/resource
     --input "$root/longreads.csv" --outdir "$root/assembly"
 test -s "$root/assembly/longread_assembly/control_contigs.fa"
 test -s "$root/assembly/longread_assembly/control_assembly.gfa"
+
+nextflow -log "$root/hifi-bins.log" run main.nf -w "$root/work" -c "$root/resources.config" \
+    -profile "$runtime" --mode longread_assembly --lr_preset hifi-bins --save_lr_alignments \
+    --input "$root/longreads.csv" --outdir "$root/hifi-bins"
+test -s "$root/hifi-bins/longread_assembly/control_contigs.fa"
+samtools quickcheck "$root/hifi-bins/longread_mapping/control.sorted.bam"
+test -s "$root/hifi-bins/longread_mapping/control.sorted.bam.bai"
+test -s "$root/hifi-bins/longread_binning/control/quickbin/bins/bin_0.fa"
+
+for assembler in flye hifiasm_meta; do
+    options=(--lr_assembler "$assembler")
+    if [[ "$assembler" == hifiasm_meta ]]; then
+        options+=(--lr_hifiasm_bloom_bits 0)
+    fi
+    nextflow -log "$root/$assembler.log" run main.nf -w "$root/work" -c "$root/resources.config" \
+        -profile "$runtime" --mode longread_assembly --read_type hifi "${options[@]}" \
+        --input "$root/longreads.csv" --outdir "$root/$assembler"
+    test -s "$root/$assembler/longread_assembly/control_contigs.fa"
+    test -s "$root/$assembler/longread_assembly/control_assembly.gfa"
+done
 
 nextflow -log "$root/quickbin.log" run main.nf -w "$root/work" -c "$root/resources.config" \
     -profile "$runtime" --mode contig_binning --input "$root/contigs.fa" \

@@ -20,6 +20,7 @@ including for a fixture run with a custom output directory.
 | Which tasks failed or reused results? | `pipeline_info/execution_trace.tsv` reports task status and resource use |
 | How can I inspect provenance programmatically? | Per-stage `*.verified.json` receipts and an optional `05_cohort_audit/cohort_evidence_ledger.json` |
 | Where are the standalone long-read assembly results? | `longread_assembly/*_contigs.fa` and `*_assembly.gfa` |
+| Where are the long-read mapping and binning results? | `longread_binning/<sample>/<binner>/` holds bins and membership TSVs. Add `--save_lr_alignments` for the sorted BAM and BAI in `longread_mapping/` |
 | Where are the standalone QuickBin results? | `contig_binning/bins/`, `bin_assignments.tsv` and `quickbin_report.tsv` |
 | Where are the standalone EukCC results? | `euk_quality/*_eukcc.tsv` contains one estimate per input genome, with `NA` for unestimated values |
 

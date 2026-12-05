@@ -99,3 +99,13 @@ For a manual acceptance run with explicit checks, see [self-test](self-test.md).
 Run the [public benchmark controls](../benchmark/public_controls/README.md)
 with Docker, Apptainer, or Singularity. They verify the scoring inputs and
 TSV outputs for assembly, binning, taxonomic profiles, and dereplication.
+
+## Print long-read choices in the terminal
+
+```bash
+nextflow run ETao0202/MetaUQ -r main --help
+nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+```
+
+Choose an assembly-only or assembly-and-binning preset for your read type.
+See the [tool selection examples](usage.md#choose-a-long-read-preset-or-tools).

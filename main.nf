@@ -14,7 +14,37 @@ include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
-include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY } from './nextflow/workflows/optional_analysis'
+include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY; printLongreadPresets } from './nextflow/workflows/optional_analysis'
+
+def printHelp() {
+    println '''
+MetaUQ command guide
+
+Choose one mode with --mode
+  plugin_only          Existing MetaUQ tables or an nf-core/mag result directory
+  v1_stack             Paired FASTQs or public paired sequencing accessions
+  longread_assembly    Long-read FASTQ sample sheet and optional binning
+  contig_binning       Assembly FASTA plus --bam from the same assembly
+  euk_quality          Eukaryotic MAG directory plus --eukcc_db
+
+Long-read options for --mode longread_assembly
+  --input                     CSV with sample_id,long_reads
+  --lr_preset                 Pick a combination from --list_longread_presets
+  --read_type                 hifi or ont. A preset supplies the read type.
+  --lr_assembler              myloasm, flye, metamdbg or hifiasm_meta (HiFi)
+  --lr_binner                 none, quickbin or semibin2. Binning maps reads first.
+  --save_lr_alignments        Publish the sorted BAM and BAI when binning
+  --lr_hifiasm_bloom_bits     0 to 37 for hifiasm_meta. 0 is suitable for small tests.
+
+Examples
+  nextflow run ETao0202/MetaUQ -r main -profile test,docker
+  nextflow run ETao0202/MetaUQ -r main -profile apptainer --mode longread_assembly --lr_preset hifi-bins --input longreads.csv --outdir hifi_bins
+  nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+
+Select -profile docker, apptainer or singularity for your runtime.
+Use -profile slurm,apptainer with a site configuration on Slurm.
+'''
+}
 
 def checkSmokeRuntime() {
     def engine = workflow.containerEngine
@@ -61,7 +91,7 @@ def printBanner() {
     =========================================================================
      mode          : ${params.mode}
      tier          : ${params.tier}
-     read_type     : ${params.read_type}
+     read_type     : ${params.lr_preset ? "from ${params.lr_preset}" : params.read_type}
      assembly_mode : ${params.assembly_mode}
      db_version    : ${params.db_version}
      input / sra   : ${params.input ?: (params.sra ?: params.sra_list)}
@@ -73,6 +103,13 @@ def printBanner() {
 }
 
 workflow {
+    if (params.help || params.list_longread_presets) {
+        if (params.help) {
+            printHelp()
+        }
+        printLongreadPresets()
+        return
+    }
     checkSmokeRuntime()
     printBanner()
 
@@ -81,6 +118,10 @@ workflow {
     }
     if (!(params.read_type in ['short', 'hifi', 'ont', 'hybrid'])) {
         error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, hifi, ont, or hybrid."
+    }
+    if (params.mode != 'longread_assembly' &&
+        (params.lr_preset || params.lr_assembler || params.lr_binner || params.lr_hifiasm_bloom_bits != null || params.save_lr_alignments)) {
+        error '[CONFIG ERROR] Long-read preset and tool options require --mode longread_assembly.'
     }
     def comparison_flag = params.compare_references.toString().toLowerCase()
     if (!(comparison_flag in ['true', 'false'])) {

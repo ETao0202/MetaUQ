@@ -9,7 +9,8 @@ process METAUQ_MYLOASM {
     val read_type
 
     output:
-    tuple val(sample_id), path("${sample_id}_contigs.fa"), path("${sample_id}_assembly.gfa")
+    tuple val(sample_id), path("${sample_id}_contigs.fa"), emit: contigs
+    path "${sample_id}_assembly.gfa", emit: graph
 
     script:
     def preset = read_type == 'hifi' ? '--hifi' : '--nano-r10'
@@ -29,13 +30,15 @@ process METAUQ_MYLOASM {
 }
 
 process METAUQ_QUICKBIN {
+    tag { sample_id ?: 'assembly' }
     label 'process_medium'
     container 'quay.io/biocontainers/bbmap:40.06--h09cc210_0'
-    publishDir "${params.outdir}/contig_binning", mode: 'copy'
+    publishDir {
+        sample_id ? "${params.outdir}/longread_binning/${sample_id}/quickbin" : "${params.outdir}/contig_binning"
+    }, mode: 'copy'
 
     input:
-    path contigs, stageAs: 'assembly/*'
-    path bam, stageAs: 'alignments.bam'
+    tuple val(sample_id), path(contigs, stageAs: 'assembly/*'), path(bam, stageAs: 'alignments.bam')
 
     output:
     path 'bins'

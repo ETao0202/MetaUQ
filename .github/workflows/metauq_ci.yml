@@ -34,7 +34,7 @@ jobs:
           echo "39f4a8f102e1922a90ba13f8b18fb6a0f8cc20958f5c4e51e1926c728fb337be  $RUNNER_TEMP/$package" | sha256sum -c -
           sudo apt-get install -y "$RUNNER_TEMP/$package"
 
-      - name: Run myloasm and QuickBin with generated reads
+      - name: Run standalone assembly and binning with generated reads
         run: bash tests/run_optional_containers.sh '${{ matrix.runtime }}' "$RUNNER_TEMP/optional-analysis"
 
   python-unit-and-cli:
@@ -57,7 +57,7 @@ jobs:
         run: |
           bash -n scripts/metauq_setup.sh
           bash -n scripts/metauq_download_dbs.sh
-          for spec in smoke:1 core:16 full:41; do
+          for spec in smoke:1 core:16 full:43; do
             bundle=${spec%:*}
             expected=${spec#*:}
             bash scripts/metauq_setup.sh --directory "$RUNNER_TEMP/setup-inventory" \

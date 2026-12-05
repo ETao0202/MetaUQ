@@ -1,9 +1,9 @@
 # Tools by analysis goal
 
-MetaUQ calls **40 distinct third-party analysis tools** from its pinned workflow images.
-The workflow references **41 images**, including MetaUQ's own image and a
+MetaUQ calls **42 distinct third-party analysis tools** from its pinned workflow images.
+The workflow references **43 images**, including MetaUQ's own image and a
 combined minimap2/SAMtools image. SAMtools is counted once in the tool total.
-There are 59 Nextflow process definitions. The count is at the tool level,
+There are 64 Nextflow process definitions. The count is at the tool level,
 with a package such as SRA Toolkit counted once. External-runtime
 extensions and benchmark tools have their own entries below.
 
@@ -12,7 +12,7 @@ Choose by the result you need.
 | Goal | Tool families | Count |
 | --- | --- | ---: |
 | [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 6 |
-| [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 5 |
+| [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 7 |
 | [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 4 |
 | [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
 | [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
@@ -31,7 +31,7 @@ below are the versions pinned by MetaUQ.
 | FastQC 0.12.1 | FASTQs | Per-read-file quality metrics, including base quality, GC and adapters | Short-read QC |
 | fastp 0.23.4 | Paired FASTQs | Trimmed pairs and a JSON QC summary | Short-read trimming |
 | MultiQC 1.25.1 | QC files from the run | Combined QC tables for comparing samples | Short-read QC aggregation |
-| minimap2 2.31 | Paired FASTQs and a supplied host index | Paired reads retained after alignment-based host filtering with SAMtools | `--host_index` on the minimap2 route |
+| minimap2 2.31 | Paired FASTQs and a host index, or long FASTQs and their assembly | Host-filtered short-read pairs or long-read coverage BAM with SAMtools | `--host_index` or a long-read binning choice |
 | Hostile 2.0.2 | Paired FASTQs and its reference index | Filtered pairs and a JSON read-count summary | Hostile route, with network access or a suitable index cache |
 
 ## Assemble contigs and align reads
@@ -40,7 +40,9 @@ below are the versions pinned by MetaUQ.
 | --- | --- | --- | --- |
 | MEGAHIT 1.2.9 | Paired short reads | Contig FASTA assembled per sample or group | `--assembly_mode single\|grouped\|coassembly` |
 | myloasm 0.7.1 | HiFi or ONT R10.4 FASTQ | Primary contigs and a GFA assembly graph | [Long-read-only assembly](usage.md#assemble-long-reads-with-myloasm) |
-| metaFlye (Flye 2.9.7) | Long reads, plus paired short reads for downstream MetaUQ stages | Contigs assembled from the long reads | [Long-read assembly with paired short-read evidence](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
+| metaFlye (Flye 2.9.7) | HiFi or high-quality ONT FASTQ | Contigs and a repeat-graph assembly | `--lr_assembler flye` or [assembly with paired short-read evidence](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
+| metaMDBG 1.4 | HiFi or ONT R10.4 FASTQ | Polished contig FASTA from a minimizer-space assembler | `--lr_assembler metamdbg` |
+| hifiasm-meta (hamtv0.3.5) | PacBio HiFi FASTQ | Primary contig FASTA and GFA graph | `--lr_assembler hifiasm_meta` |
 | strobealign 0.20.0 | Paired short reads and an assembly | Read-to-contig alignments used for coverage and binning | After assembly |
 | SAMtools 1.25 | SAM or BAM alignments | Sorted and indexed BAM for downstream analysis | After strobealign. The minimap2 filtering image uses SAMtools 1.24 |
 
@@ -48,7 +50,7 @@ below are the versions pinned by MetaUQ.
 
 | Tool | Input | Output and purpose | Where to use it |
 | --- | --- | --- | --- |
-| SemiBin2 2.1.0 | Contigs and sorted read alignments | Candidate MAG FASTAs and a contig-to-bin table | Default short-read binner |
+| SemiBin2 2.1.0 | Contigs and sorted read alignments | Candidate MAG FASTAs and a contig-to-bin table | Default short-read binner or `--lr_binner semibin2` in long-read mode |
 | QuickBin (BBTools 40.06) | An assembly FASTA and its matching BAM | MAG FASTAs, membership TSV and a native summary | [Bin an existing assembly](usage.md#bin-existing-contigs-with-quickbin) |
 | COMEBin 1.0.3 | The same contigs and their BAM/BAM index | A second set of candidate bins based on contig sequence and coverage | `--enable_bin_refine` with the CheckM2 database |
 | Binette 1.2.0 | SemiBin2 and COMEBin bins, source contigs and the CheckM2 database | Refined bin FASTAs and a quality table | Runs after both binners on the refinement route |

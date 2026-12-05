@@ -3,6 +3,58 @@ nextflow_pipeline {
     script 'main.nf'
     options '-stub-run'
 
+    test('Lists long-read presets without a samplesheet') {
+        when {
+            params {
+                list_longread_presets = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.stdout.join('\n').contains('hifi-bins\thifi\tmetamdbg\tquickbin')
+            assert !workflow.stdout.join('\n').contains('Submitted process')
+        }
+    }
+
+    test('Routes a long-read preset through mapping and publishes per-sample bins') {
+        when {
+            params {
+                def root = new File(outputDir.toString())
+                new File(root, 'reads.fq').text = '@read\nACGT\n+\nIIII\n'
+                def sheet = new File(root, 'longreads.csv')
+                sheet.text = 'sample_id,long_reads\nS01,reads.fq\nS02,reads.fq\n'
+                mode = 'longread_assembly'
+                lr_preset = 'hifi-bins'
+                save_lr_alignments = true
+                input = sheet.path
+                outdir = "${outputDir}/results"
+            }
+        }
+        then {
+            assert workflow.success
+            def results = new File("${outputDir}/results")
+            ['S01', 'S02'].each { id ->
+                assert new File(results, "longread_assembly/${id}_contigs.fa").isFile()
+                assert new File(results, "longread_mapping/${id}.sorted.bam.bai").isFile()
+                assert new File(results, "longread_binning/${id}/quickbin/bins/bin_0.fa").isFile()
+            }
+        }
+    }
+
+    test('Rejects an ONT preset with the HiFi-only hifiasm-meta assembler') {
+        when {
+            params {
+                mode = 'longread_assembly'
+                lr_preset = 'ont-assembly'
+                lr_assembler = 'hifiasm_meta'
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join('\n').contains('hifiasm_meta requires PacBio HiFi reads.')
+        }
+    }
+
     test('Assembles two long-read-only samples with paths relative to the sheet') {
         when {
             params {

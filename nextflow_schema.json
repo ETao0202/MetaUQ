@@ -47,7 +47,43 @@
         "ont",
         "hybrid"
       ],
-      "description": "Sequencing technology. Standalone myloasm assembly accepts hifi or ont."
+      "description": "Sequencing technology. Standalone long-read assembly accepts hifi or ont."
+    },
+    "lr_preset": {
+      "type": ["string", "null"],
+      "enum": [null, "hifi-assembly", "hifi-bins", "ont-assembly", "ont-bins"],
+      "description": "A read type, assembler and binning combination for longread_assembly."
+    },
+    "lr_assembler": {
+      "type": ["string", "null"],
+      "enum": [null, "myloasm", "flye", "metamdbg", "hifiasm_meta"],
+      "description": "Standalone long-read assembler. Defaults to myloasm outside a preset."
+    },
+    "lr_binner": {
+      "type": ["string", "null"],
+      "enum": [null, "none", "quickbin", "semibin2"],
+      "description": "Binner for the long-read assembly. A binner maps the corresponding reads to the assembly."
+    },
+    "lr_hifiasm_bloom_bits": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 37,
+      "description": "Set hifiasm-meta Bloom filter bits. Zero disables the filter for small datasets."
+    },
+    "save_lr_alignments": {
+      "type": "boolean",
+      "default": false,
+      "description": "Publish the sorted long-read BAM and BAI when binning."
+    },
+    "help": {
+      "type": "boolean",
+      "default": false,
+      "description": "Print MetaUQ's command guide."
+    },
+    "list_longread_presets": {
+      "type": "boolean",
+      "default": false,
+      "description": "Print supported long-read presets as a table."
     },
     "input": {
       "type": [

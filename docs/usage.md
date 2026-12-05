@@ -179,6 +179,13 @@ Silicon, Docker Desktop needs x86-64 emulation for these tools. On a Slurm clust
 
 ### Assemble long reads with myloasm
 
+Use the current `main` workflow to print the command guide and presets.
+
+```bash
+nextflow run ETao0202/MetaUQ -r main --help
+nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+```
+
 Create a `longreads.csv` file with one FASTQ per sample. Use absolute paths
 or paths relative to the sample sheet. Gzip-compressed FASTQs are supported.
 Pick `hifi` for PacBio HiFi or `ont` for ONT R10.4.
@@ -199,6 +206,41 @@ Look in `myloasm_run/longread_assembly` for `<sample>_contigs.fa` and
 `<sample>_assembly.gfa`. This stage uses no external database.
 See the [myloasm usage guide](https://myloasm-docs.github.io/usage/) for read
 quality expectations and memory considerations.
+
+### Choose a long-read preset or tools
+
+| `--lr_preset` | Reads | Assembly | Binning |
+| --- | --- | --- | --- |
+| `hifi-assembly` | PacBio HiFi | myloasm | Assembly files |
+| `hifi-bins` | PacBio HiFi | metaMDBG | QuickBin after minimap2 and SAMtools |
+| `ont-assembly` | High-quality ONT R10.4 | metaFlye | Assembly files |
+| `ont-bins` | High-quality ONT R10.4 | metaFlye | QuickBin after minimap2 and SAMtools |
+
+```bash
+nextflow run ETao0202/MetaUQ -r main -profile apptainer \
+  --mode longread_assembly --lr_preset hifi-bins --input longreads.csv \
+  --outdir hifi_bins
+```
+
+Override the assembler with `--lr_assembler myloasm|flye|metamdbg|hifiasm_meta`
+or select one with an explicit `--read_type`. hifiasm-meta accepts HiFi reads.
+For a small hifiasm-meta test, add `--lr_hifiasm_bloom_bits 0` to disable
+its Bloom filter. For large datasets, match tool memory settings to the
+sample and available resources.
+
+Select `--lr_binner quickbin` for coverage-based binning or
+`--lr_binner semibin2` for SemiBin2's long-read mode. SemiBin2 needs at
+least four contigs that meet its length filter. `--lr_binner none` selects
+assembly alone, including when you override a binning preset. Binning maps
+the same reads back to their sample assembly and writes FASTAs and a
+contig-to-bin TSV under `longread_binning/<sample>/<binner>/`. Add
+`--save_lr_alignments` to publish the sorted BAM and BAI under
+`longread_mapping/`. Candidate bins can be evaluated with a genome-quality
+tool or scored against known truth.
+
+The contig FASTAs are under `longread_assembly/`. myloasm, Flye and
+hifiasm-meta also publish GFA. The metaMDBG wrapper publishes its primary
+contig FASTA. Use a different `--outdir` for each comparison arm.
 
 ### Bin existing contigs with QuickBin
 

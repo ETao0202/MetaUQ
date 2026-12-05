@@ -1,4 +1,27 @@
 include { METAUQ_MYLOASM; METAUQ_QUICKBIN; METAUQ_EUKCC } from '../modules/optional_analysis'
+include {
+    METAUQ_FLYE
+    METAUQ_METAMDBG
+    METAUQ_HIFIASM_META
+    METAUQ_LONGREAD_MAP
+    METAUQ_SEMIBIN_LONGREAD
+} from '../modules/longread'
+
+def longreadPresets() {
+    [
+        'hifi-assembly': [read_type: 'hifi', assembler: 'myloasm', binner: 'none'],
+        'hifi-bins':     [read_type: 'hifi', assembler: 'metamdbg', binner: 'quickbin'],
+        'ont-assembly': [read_type: 'ont',  assembler: 'flye', binner: 'none'],
+        'ont-bins':     [read_type: 'ont',  assembler: 'flye', binner: 'quickbin']
+    ]
+}
+
+def printLongreadPresets() {
+    def rows = longreadPresets().collect { name, spec ->
+        [name, spec.read_type, spec.assembler, spec.binner].join('\t')
+    }
+    println((['preset\tread_type\tassembler\tbinner'] + rows).join('\n'))
+}
 
 def idProblem(id, seen, label) {
     if (!(id ==~ /[A-Za-z0-9][A-Za-z0-9._-]*/)) {
@@ -11,8 +34,38 @@ def idProblem(id, seen, label) {
 }
 
 workflow LONGREAD_ASSEMBLY {
-    if (!(params.read_type in ['hifi', 'ont'])) {
-        error '[CONFIG ERROR] longread_assembly requires --read_type hifi or ont.'
+    def preset = [:]
+    if (params.lr_preset) {
+        preset = longreadPresets()[params.lr_preset]
+        if (!preset) {
+            error "[CONFIG ERROR] Unknown --lr_preset '${params.lr_preset}'. See --list_longread_presets."
+        }
+        if (!(params.read_type in ['short', preset.read_type])) {
+            error "[CONFIG ERROR] --lr_preset '${params.lr_preset}' requires --read_type ${preset.read_type}."
+        }
+    }
+    def read_type = preset.read_type ?: params.read_type
+    def assembler = params.lr_assembler ?: (preset.assembler ?: 'myloasm')
+    def binner = params.lr_binner ?: (preset.binner ?: 'none')
+    if (!(read_type in ['hifi', 'ont'])) {
+        error '[CONFIG ERROR] longread_assembly requires --read_type hifi or ont, or a --lr_preset.'
+    }
+    if (!(assembler in ['myloasm', 'flye', 'metamdbg', 'hifiasm_meta'])) {
+        error "[CONFIG ERROR] Unsupported --lr_assembler '${assembler}'. See --help."
+    }
+    if (assembler == 'hifiasm_meta' && read_type != 'hifi') {
+        error '[CONFIG ERROR] hifiasm_meta requires PacBio HiFi reads.'
+    }
+    if (!(binner in ['none', 'quickbin', 'semibin2'])) {
+        error "[CONFIG ERROR] Unsupported --lr_binner '${binner}'. See --help."
+    }
+    if (params.save_lr_alignments && binner == 'none') {
+        error '[CONFIG ERROR] --save_lr_alignments requires long-read binning.'
+    }
+    def bloom_bits = params.lr_hifiasm_bloom_bits
+    if (bloom_bits != null && (assembler != 'hifiasm_meta' || !bloom_bits.toString().isInteger() ||
+        !(bloom_bits.toInteger() in 0..37))) {
+        error '[CONFIG ERROR] --lr_hifiasm_bloom_bits requires hifiasm_meta and an integer from 0 to 37.'
     }
     if (!params.input) {
         error '[CONFIG ERROR] longread_assembly requires --input <samplesheet.csv>.'
@@ -48,7 +101,30 @@ workflow LONGREAD_ASSEMBLY {
             }
         }
 
-    METAUQ_MYLOASM(ch_reads, params.read_type)
+    ch_contigs = Channel.empty()
+    if (assembler == 'myloasm') {
+        METAUQ_MYLOASM(ch_reads, read_type)
+        ch_contigs = METAUQ_MYLOASM.out.contigs
+    } else if (assembler == 'flye') {
+        METAUQ_FLYE(ch_reads, read_type)
+        ch_contigs = METAUQ_FLYE.out.contigs
+    } else if (assembler == 'metamdbg') {
+        METAUQ_METAMDBG(ch_reads, read_type)
+        ch_contigs = METAUQ_METAMDBG.out.contigs
+    } else {
+        METAUQ_HIFIASM_META(ch_reads, bloom_bits == null ? 37 : bloom_bits.toInteger())
+        ch_contigs = METAUQ_HIFIASM_META.out.contigs
+    }
+
+    if (binner != 'none') {
+        METAUQ_LONGREAD_MAP(ch_contigs.join(ch_reads, failOnMismatch: true, failOnDuplicate: true), read_type)
+        ch_binning = ch_contigs.join(METAUQ_LONGREAD_MAP.out.alignments, failOnMismatch: true, failOnDuplicate: true)
+        if (binner == 'quickbin') {
+            METAUQ_QUICKBIN(ch_binning.map { sample_id, assembly, bam, bai -> tuple(sample_id, assembly, bam) })
+        } else {
+            METAUQ_SEMIBIN_LONGREAD(ch_binning)
+        }
+    }
 }
 
 workflow CONTIG_BINNING {
@@ -63,7 +139,7 @@ workflow CONTIG_BINNING {
     if (!(bam.name ==~ /(?i).+\.bam/) || !bam.isFile() || bam.size() == 0) {
         error "[INPUT ERROR] Supply a nonempty BAM at --bam: '${bam}'."
     }
-    METAUQ_QUICKBIN(contigs, bam)
+    METAUQ_QUICKBIN(Channel.of(tuple('', contigs, bam)))
 }
 
 workflow EUK_QUALITY {
