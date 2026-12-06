@@ -1,8 +1,8 @@
 # Tools by analysis goal
 
-MetaUQ wraps **48 distinct third-party analysis tools**.
-The workflow references **47 registry images** and a site-built LorBin image.
-There are 80 Nextflow process definitions. The count is at the tool level,
+MetaUQ wraps **49 distinct third-party analysis tools**.
+The workflow references **49 registry images** and a site-built LorBin image.
+There are 82 Nextflow process definitions. The count is at the tool level,
 with a package such as SRA Toolkit counted once. External-runtime
 extensions and benchmark tools have their own entries below.
 
@@ -11,7 +11,7 @@ Choose by the result you need.
 | Goal | Tool families | Count |
 | --- | --- | ---: |
 | [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 7 |
-| [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 7 |
+| [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, consensus polishing, aligners and BAM handling | 8 |
 | [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 6 |
 | [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
 | [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
@@ -29,7 +29,7 @@ below are the versions pinned by MetaUQ.
 | SRA Toolkit 3.1.1 | Public paired run accessions | Matching R1 and R2 FASTQs | `--sra` or `--sra_list` |
 | FastQC 0.12.1 | FASTQs | Per-read-file quality metrics, including base quality, GC and adapters | Short-read QC |
 | fastp 0.23.4 | Paired FASTQs | Trimmed pairs and a JSON QC summary | Short-read trimming |
-| MultiQC 1.25.1 | QC files from the run | Combined QC tables for comparing samples | Short-read QC aggregation |
+| MultiQC 1.25.1 | FastQC archives and fastp JSON | Combined QC tables for comparing samples | Short-read QC aggregation in automatic and short-read workflows |
 | minimap2 2.31 | Paired FASTQs and a host index, or long FASTQs and their assembly | Host-filtered short-read pairs or long-read coverage BAM with SAMtools | `--host_index` or a long-read binning choice |
 | Chopper 0.15.0 | HiFi or ONT FASTQ | Reads filtered by length and base quality, with an output read count | Long-read input in `--mode auto` |
 | Hostile 2.0.2 | Paired FASTQs and its reference index | Filtered pairs and a JSON read-count summary | Hostile route, with network access or a suitable index cache |
@@ -39,10 +39,11 @@ below are the versions pinned by MetaUQ.
 | Tool | Input | Output and purpose | Where to use it |
 | --- | --- | --- | --- |
 | MEGAHIT 1.2.9 | Paired short reads | Contig FASTA assembled per sample or group | `--assembly_mode single\|grouped\|coassembly` |
-| myloasm 0.7.1 | HiFi or ONT R10.4 FASTQ | Primary contigs and a GFA assembly graph | [Long-read-only assembly](usage.md#assemble-long-reads-with-myloasm) |
+| myloasm 0.7.1 | HiFi or ONT R10.4 FASTQ | Primary contigs and a GFA assembly graph | `--lr_assembler myloasm` in automatic or [standalone long-read assembly](usage.md#assemble-long-reads-with-myloasm) |
 | metaFlye (Flye 2.9.7) | HiFi or high-quality ONT FASTQ | Contigs and a repeat-graph assembly | `--lr_assembler flye` or [assembly with paired short-read evidence](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
 | metaMDBG 1.4 | HiFi or ONT R10.4 FASTQ | Polished contig FASTA from a minimizer-space assembler | `--lr_assembler metamdbg` |
 | hifiasm-meta (hamtv0.3.5) | PacBio HiFi FASTQ | Primary contig FASTA and GFA graph | `--lr_assembler hifiasm_meta` |
+| Racon 1.5.0 | Contigs, original long reads and minimap2 overlaps | Consensus-polished contigs for binning | `--lr_polisher racon` in automatic or standalone long-read assembly |
 | strobealign 0.20.0 | Paired short reads and an assembly | Read-to-contig alignments used for coverage and binning | After assembly |
 | SAMtools 1.25 | SAM or BAM alignments | Sorted and indexed BAM for downstream analysis | After strobealign. The minimap2 filtering image uses SAMtools 1.24 |
 

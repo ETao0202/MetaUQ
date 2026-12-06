@@ -85,6 +85,58 @@ process METAUQ_HIFIASM_META {
     """
 }
 
+process METAUQ_RACON_OVERLAPS {
+    tag { sample_id }
+    label 'process_medium'
+    container 'quay.io/biocontainers/minimap2:2.31--h118bc1c_0'
+
+    input:
+    tuple val(sample_id), path(contigs, stageAs: 'assembly/*'), path(reads, stageAs: 'reads/*')
+    val read_type
+
+    output:
+    tuple val(sample_id), path('overlaps.paf'), emit: overlaps
+
+    script:
+    def preset = read_type == 'hifi' ? 'map-hifi' : 'map-ont'
+    """
+    minimap2 -x ${preset} -t ${task.cpus} assembly/* reads/* > overlaps.paf
+    if [ ! -s overlaps.paf ]; then
+        echo 'Racon needs mapped reads. Check that the reads match the assembly and have sufficient coverage.' >&2
+        exit 1
+    fi
+    """
+
+    stub:
+    """
+    touch overlaps.paf
+    """
+}
+
+process METAUQ_RACON_POLISH {
+    tag { sample_id }
+    label 'process_medium'
+    container 'quay.io/biocontainers/racon:1.5.0--h077b44d_8'
+    publishDir "${params.outdir}/longread_polishing", mode: 'copy'
+
+    input:
+    tuple val(sample_id), path(contigs, stageAs: 'assembly/*'), path(reads, stageAs: 'reads/*'), path(overlaps)
+
+    output:
+    tuple val(sample_id), path("${sample_id}_polished.fa"), emit: contigs
+
+    script:
+    """
+    racon --include-unpolished -t ${task.cpus} reads/* "${overlaps}" assembly/* > '${sample_id}_polished.fa'
+    test -s '${sample_id}_polished.fa'
+    """
+
+    stub:
+    """
+    cp assembly/* '${sample_id}_polished.fa'
+    """
+}
+
 process METAUQ_LONGREAD_MAP {
     tag { sample_id }
     label 'process_medium'

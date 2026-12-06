@@ -65,6 +65,12 @@
       "enum": [null, "none", "quickbin", "semibin2"],
       "description": "Binner for the long-read assembly. A binner maps the corresponding reads to the assembly."
     },
+    "lr_polisher": {
+      "type": "string",
+      "enum": ["none", "racon"],
+      "default": "none",
+      "description": "Optional Racon consensus polishing before mapping and binning."
+    },
     "lr_hifiasm_bloom_bits": {
       "type": ["integer", "null"],
       "minimum": 0,

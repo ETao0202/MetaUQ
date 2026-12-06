@@ -12,7 +12,7 @@ requires Nextflow and compatible Java. CI uses Nextflow 24.04.4 and Java 17.
 | --- | --- | --- |
 | Try MetaUQ on your machine | `smoke` | The MetaUQ image and bundled test inputs |
 | Prepare the short-read workflow on Linux x86-64 | `core` | 16 images and the three core databases |
-| Cache pinned images from the current checkout on Linux x86-64 | `full` | 47 registry images and the same three core databases. LorBin uses a separate build. |
+| Cache pinned images from the current checkout on Linux x86-64 | `full` | 49 registry images and the same three core databases. LorBin uses a separate build. |
 
 The [command reference](commands.md) provides copyable setup commands for
 each runtime, separate download phases, and shared cache options. Site-managed

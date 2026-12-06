@@ -48,6 +48,25 @@ FASTQ and FASTA inputs can be gzip-compressed. Relative paths in a CSV
 are resolved from the sample sheet's directory. An accession can also be
 supplied as `--input DRR466876`.
 
+### Assemble paired samples together
+
+Use `--assembly_mode coassembly` for one MEGAHIT assembly for the entire
+paired-read input. For one assembly per group, create a CSV with `group_id`.
+
+```csv
+sample_id,group_id,fastq_1,fastq_2
+S01,groupA,reads/S01_R1.fastq.gz,reads/S01_R2.fastq.gz
+S02,groupA,reads/S02_R1.fastq.gz,reads/S02_R2.fastq.gz
+```
+
+```bash
+./scripts/metauq core grouped.csv --assembly_mode grouped --enable_bin_refine
+```
+
+Each sample is aligned back to its group's assembly and binned using that
+sample's alignments. Use `v1_coassembly/` for the shared contigs and
+`auto/status.tsv` for the individual sample records.
+
 MetaUQ samples up to 16 FASTQ records to recognize PacBio CCS and ONT headers.
 A directory can contain conventional paired short-read filenames alongside
 recognized long-read files. Each long-read file is one sample. Merge chunks
@@ -104,6 +123,23 @@ run without a medium or separate reference catalogue. To evaluate the reference 
 against known labels, supply `--reference_truth truth.tsv` following the
 [truth table format](usage.md#6-compare-full-and-pruned-references). Truth is
 used for scoring after mapping.
+
+## Choose a long-read assembler and polisher
+
+Automatic mode uses metaMDBG for HiFi and Flye for ONT. To choose a different
+assembler, pass `--lr_assembler myloasm`, `flye`, `metamdbg` or `hifiasm_meta`.
+hifiasm-meta requires HiFi reads. Add `--lr_polisher racon` for one optional
+consensus pass before the workflow creates the BAM used for binning.
+
+```bash
+./scripts/metauq core hifi.fastq.gz --read_type hifi --lr_assembler myloasm \
+  --lr_polisher racon --save_lr_alignments --outdir hifi-polished
+```
+
+Find the draft in `longread_assembly/`, the polished FASTA in
+`longread_polishing/` and the saved alignment in `longread_mapping/`.
+Use `plan` in place of `core` to preview the assembly route. Racon is also
+available in [standalone assembly](usage.md#choose-a-long-read-preset-or-tools).
 
 ## Choose a long-read binner
 
@@ -174,6 +210,9 @@ database sources.
 | Result | Path under `--outdir` |
 | --- | --- |
 | Sample and MAG stage status | `auto/status.tsv` |
+| Short-read QC files and summary data | `v1_qc/fastqc/`, `v1_qc/fastp/` and `v1_qc/multiqc/multiqc_data/` |
+| Short-read assembly | `v1_assembly/` or `v1_coassembly/` |
+| Draft and polished long-read assemblies | `longread_assembly/` and `longread_polishing/` |
 | CheckM2 and EukCC quality | `auto/quality/` and `euk_quality/` |
 | Representative FASTAs and membership | `v1_nrmag_catalog/nrmag_catalog/` and `v1_nrmag_catalog/nrmag_clusters.tsv` |
 | MAG taxonomy and chimerism | `auto/taxonomy/classification/` and `auto/chimera/gunc_max_css.tsv` |

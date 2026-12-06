@@ -42,7 +42,7 @@ process V1_FASTQC {
     publishDir "${params.outdir}/v1_qc/fastqc", mode: 'copy', pattern: '*_fastqc.zip'
 
     input:
-    tuple val(meta), path(r1), path(r2)
+    tuple val(meta), path(r1, stageAs: 'r1/*'), path(r2, stageAs: 'r2/*')
 
     output:
     tuple val(meta), path("*_fastqc.zip"),  emit: zip
@@ -50,7 +50,16 @@ process V1_FASTQC {
 
     script:
     """
-    fastqc --quiet --threads ${task.cpus} ${r1} ${r2}
+    mkdir reads_for_qc
+    link_mate() {
+        case "\$1" in
+            *.[gG][zZ]) ln -s "../\$1" "reads_for_qc/\$2.fastq.gz" ;;
+            *) ln -s "../\$1" "reads_for_qc/\$2.fastq" ;;
+        esac
+    }
+    link_mate "${r1}" '${meta.id}_R1'
+    link_mate "${r2}" '${meta.id}_R2'
+    fastqc --quiet --threads ${task.cpus} --outdir . reads_for_qc/*
     """
 
     stub:

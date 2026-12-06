@@ -8,17 +8,17 @@ process V1_MEGAHIT_COASSEMBLE {
     publishDir "${params.outdir}/v1_coassembly", mode: 'copy', pattern: "*_contigs.fa"
 
     input:
-    tuple val(group_id), path(r1_list), path(r2_list)
+    tuple val(group_id), path(r1_list, stageAs: 'r1??/*'), path(r2_list, stageAs: 'r2??/*')
 
     output:
     tuple val(meta), path("${group_id}_contigs.fa"), emit: contigs
 
     script:
     meta = [id: group_id]
-    def r1_csv = r1_list.collect { it.name }.join(',')
-    def r2_csv = r2_list.collect { it.name }.join(',')
+    def r1_csv = r1_list.collect { it.toString() }.join(',')
+    def r2_csv = r2_list.collect { it.toString() }.join(',')
     """
-    megahit -1 ${r1_csv} -2 ${r2_csv} -t ${task.cpus} -o megahit_out
+    megahit -1 "${r1_csv}" -2 "${r2_csv}" -t ${task.cpus} -o megahit_out
     mv megahit_out/final.contigs.fa ${group_id}_contigs.fa
     rm -rf megahit_out
     """

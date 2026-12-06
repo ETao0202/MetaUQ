@@ -38,12 +38,12 @@ cluster that requires a local Nextflow configuration, set
 
 ## Run the public fixture
 
-From a clean directory, run one of these against the tagged release:
+From a clean directory, run the current workflow with your container runtime.
 
 ```bash
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,singularity
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,docker
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,apptainer
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,singularity
 ```
 
 The fixture uses bundled tables and downloads the MetaUQ image. The
@@ -96,9 +96,9 @@ several analyses when the required data and databases are available.
 
 | Result | Tools | When it runs |
 | --- | --- | --- |
-| Downloaded, trimmed and optionally host-filtered short reads | SRA Toolkit, fastp, Hostile or minimap2 | Downloads public paired accessions. Trims paired FASTQs. Host filtering uses the configured method and reference. |
-| Short-read contigs, alignments and bins | MEGAHIT, strobealign, SAMtools, SemiBin2 | Paired short reads |
-| Long-read contigs, alignments and bins | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin | HiFi or ONT reads. QuickBin is the default binner. |
+| Short-read QC and preprocessing | SRA Toolkit, FastQC, fastp, MultiQC, optional host filtering | Paired reads or accession. QC archives, JSON and aggregate data tables are published. |
+| Short-read contigs, alignments and bins | MEGAHIT, strobealign, SAMtools, SemiBin2, optional COMEBin and Binette | Paired short reads, with individual or shared assemblies |
+| Long-read contigs, alignments and bins | Chopper → selected assembler → optional Racon → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin | HiFi or ONT reads. QuickBin is the default binner. |
 | Bins from a previous assembly | QuickBin | One contig FASTA and its matching BAM |
 | Eukaryotic bins and quality estimates | REMAG, Tiara, EukCC | REMAG uses contigs and alignments for eukaryotic recovery. Tiara helps route genome bins of unknown domain. EukCC assesses eukaryotic bins, including supplied fungal MAGs. |
 | Nonredundant MAG catalogue, taxonomy and chimerism | CheckM2, skani, GTDB-Tk, GUNC | Bacterial and archaeal MAGs. Bins that pass CheckM2 enter the catalogue. |
@@ -205,9 +205,9 @@ add the corresponding flags. The tool catalogue lists the database requirements.
 
 | Result | Tools | Entry point |
 | --- | --- | --- |
-| One assembly per group or cohort | MEGAHIT | `--assembly_mode grouped` or `--assembly_mode coassembly`. Supply explicit group IDs for group-wise co-assembly. |
+| One assembly per group or cohort | MEGAHIT | Use `./scripts/metauq core grouped.csv --assembly_mode grouped` with a `group_id` column, or `./scripts/metauq core reads/ --assembly_mode coassembly` for one shared assembly. Each sample is mapped against its assembly. |
 | Refined MAGs from two binners | SemiBin2, COMEBin, Binette | `--enable_bin_refine` in the automatic or short-read stack, with the CheckM2 database |
-| Alternative long-read assemblies | myloasm, hifiasm-meta, Flye, metaMDBG | [Long-read presets or assembler selection](usage.md#choose-a-long-read-preset-or-tools) |
+| Alternative long-read assemblies and polishing | myloasm, hifiasm-meta, Flye, metaMDBG, Racon | [Choose an assembler and polisher](auto.md#choose-a-long-read-assembler-and-polisher) |
 | Long-read assembly with paired short-read profiling and binning | Flye, Sylph, CoverM, SemiBin2 | [Combined short- and long-read inputs](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
 | A marker-based community profile or strain-level evidence | MetaPhlAn 4, inStrain | `--enable_metaphlan4` or `--enable_strains` |
 | Pathway summaries and gene families across related genomes | DRAM, Bakta, Panaroo | `--enable_dram` or `--enable_pangenome` |

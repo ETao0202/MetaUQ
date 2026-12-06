@@ -101,9 +101,9 @@ assemblers, strain-level coverage and pangenome analysis, use
 
 | Feature you want to check | Input to use | Where to start |
 | --- | --- | --- |
-| Grouped co-assembly | At least two paired samples in the same `group_id` | [Short-read settings](#try-one-optional-setting-at-a-time) |
+| Grouped co-assembly | [CSV with `group_id`](auto.md#assemble-paired-samples-together) and two or more paired samples | `./scripts/metauq core grouped.csv --assembly_mode grouped --outdir "$METAUQ_TEST_ROOT/groups"`. Check `v1_coassembly/` and per-sample rows in `auto/status.tsv`. |
 | Short-read consensus bins | Paired reads with sufficient depth to produce bins | `./scripts/metauq core reads/ --enable_bin_refine --outdir "$METAUQ_TEST_ROOT/refined"` |
-| Long-read assembler comparison | The same HiFi or ONT reads in a `sample_id,long_reads` CSV | [Select a long-read assembler](usage.md#choose-a-long-read-preset-or-tools) |
+| Long-read assembler comparison and polishing | The same HiFi or ONT reads in a FASTQ or CSV | [Select an assembler and Racon](auto.md#choose-a-long-read-assembler-and-polisher). Inspect the draft and polished FASTAs and the resulting bins. |
 | Long-read assembly with short-read evidence | Short reads and long reads from each matched sample | [Combined input example](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
 | Community metabolic modelling | Reads that recover bacterial MAGs, plus a [study medium](auto.md#database-directory) | `./scripts/metauq core reads/ --auto_analyses community --outdir "$METAUQ_TEST_ROOT/community"` |
 | External workflow adapter | A completed nf-core/mag results directory | [Read nf-core/mag outputs](tutorial.md#5-read-existing-nf-coremag-outputs) |

@@ -49,6 +49,15 @@ nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input '
     --auto_domain bacteria --auto_analyses none --enable_bin_refine --outdir paired_out
 test -s paired_out/v1_binette/fast_S1_refined_bins/refined.0.fa
 test -s paired_out/v1_nrmag_catalog/nrmag_catalog/fast_S1__bin00001.fa
+test -f paired_out/v1_qc/fastqc/fast_S1_R1_fastqc.zip
+test -d paired_out/v1_qc/multiqc/multiqc_data
+test -z "$(find paired_out/v1_qc -name '*.html' -print -quit)"
+printf 'sample_id,group_id,fastq_1,fastq_2\nS1,G1,r1/reads.fastq,r2/reads.fastq\nS2,G1,paired/fast_S1_R1_001.fastq,paired/fast_S1_R2_001.fastq\n' > grouped.csv
+nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input grouped.csv \
+    --auto_domain bacteria --auto_analyses none --assembly_mode grouped --outdir grouped
+test -s grouped/v1_coassembly/G1_contigs.fa
+test -s grouped/v1_nrmag_catalog/nrmag_catalog/S1__bin00001.fa
+test -s grouped/v1_nrmag_catalog/nrmag_catalog/S2__bin00001.fa
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
     --auto_domain bacteria --mag_min_completeness 99 --outdir filtered
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
@@ -64,6 +73,21 @@ for binner in semibin2 lorbin; do
     test -s "$binner/longread_binning/reads/$binner/bin_assignments.tsv"
     grep -F "$(printf 'reads\treads\tont\tbacteria\tbinner\tfinished\t%s' "$binner")" "$binner/auto/status.tsv"
 done
+
+nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto \
+    --input detect/hifi.fastq.gz --auto_domain bacteria --auto_analyses none --lr_assembler myloasm \
+    --lr_polisher racon --save_lr_alignments --outdir polished
+test -s polished/longread_assembly/hifi_contigs.fa
+test -s polished/longread_polishing/hifi_polished.fa
+test -f polished/longread_mapping/hifi.sorted.bam
+test -s polished/v1_nrmag_catalog/nrmag_catalog/hifi__bin00001.fa
+
+if nextflow run "$repo/main.nf" --mode auto --input detect/ont.fastq \
+    --plan_only --lr_assembler hifiasm_meta > wrong_assembler.log 2>&1; then
+    echo 'An ONT input was accepted for a HiFi-only assembler.' >&2
+    exit 1
+fi
+grep -F 'hifiasm_meta requires PacBio HiFi reads' wrong_assembler.log
 
 printf 'sample_id,fastq_1\ninvalid,r1/reads.fastq\n' > invalid.csv
 if nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input invalid.csv > invalid.log 2>&1; then

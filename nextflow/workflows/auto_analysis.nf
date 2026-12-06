@@ -10,8 +10,8 @@ include {
     V1_MINIMAP2_DEHOST
 } from './v1_reference_stack'
 
-include { V1_SRA_FETCH } from '../modules/qc_sra'
-include { V1_SKANI_TRIANGLE; V1_DEREP_NRMAG_SKANI; V1_QUANTIFY_NRMAG_MATRIX } from '../modules/cohort_nrmag'
+include { V1_SRA_FETCH; V1_FASTQC; V1_MULTIQC } from '../modules/qc_sra'
+include { V1_MEGAHIT_COASSEMBLE; V1_SKANI_TRIANGLE; V1_DEREP_NRMAG_SKANI; V1_QUANTIFY_NRMAG_MATRIX } from '../modules/cohort_nrmag'
 include {
     V1_CHECKV_QUALITY
     V1_MICOM_COMMUNITY_FBA
@@ -20,10 +20,11 @@ include {
     V1_BINETTE_REFINE
 } from '../modules/pro_modules'
 include { METAUQ_PRUNE_DECOYS; METAUQ_COMPARE_REFERENCES; METAUQ_VERIFY_REFERENCE_MAP } from '../modules/metauq/metauq_modules'
-include { METAUQ_METAMDBG; METAUQ_FLYE; METAUQ_LONGREAD_MAP as AUTO_HIFI_MAP; METAUQ_LONGREAD_MAP as AUTO_ONT_MAP } from '../modules/longread'
+include { METAUQ_LONGREAD_MAP as AUTO_HIFI_MAP; METAUQ_LONGREAD_MAP as AUTO_ONT_MAP } from '../modules/longread'
 include { METAUQ_SEMIBIN_LONGREAD } from '../modules/longread'
 include { AUTO_GUNC; AUTO_GTDB_TK; AUTO_REMAG; AUTO_LORBIN; AUTO_DBCAN; AUTO_KOFAM } from '../modules/auto_catalog'
 include { METAUQ_QUICKBIN; METAUQ_EUKCC } from '../modules/optional_analysis'
+include { ASSEMBLE_LONG_READS as AUTO_HIFI_ASSEMBLY; ASSEMBLE_LONG_READS as AUTO_ONT_ASSEMBLY } from './optional_analysis'
 
 include {
     AUTO_LONG_QC
@@ -100,6 +101,13 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
             error "[INPUT ERROR] Invalid domain '${domain}' for '${id}'. Use auto, bacteria, archaea or eukaryote."
         }
         def meta = [id: id, sample: id, domain: domain]
+        if (row.group_id?.trim()) {
+            def group = row.group_id.trim()
+            if (!(group ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,79}/)) {
+                error "[INPUT ERROR] Invalid group_id '${group}' for '${id}'."
+            }
+            meta = meta + [group: group]
+        }
         if (selectedSet == (['fastq_1', 'fastq_2'] as Set)) {
             def r1 = autoInputFile(base, row.fastq_1.trim(), "R1 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
             def r2 = autoInputFile(base, row.fastq_2.trim(), "R2 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
@@ -260,13 +268,19 @@ def autoStatus(meta, step, state, detail = '') {
     [meta.sample, meta.id, meta.source, meta.domain, step, state, detail, workflow.stubRun ? 'stub' : 'real'].join('\t')
 }
 
-def autoInputPlan(records, analyses, plugins, binner, refine) {
+def autoInputPlan(records, request) {
+    def analyses = request.analyses
+    def plugins = request.plugins
+    def binner = request.lrBinner
+    def refine = request.refine
+    def polishStage = params.lr_polisher == 'racon' ? '>Racon' : ''
     def shortBinning = refine ? 'SemiBin2+COMEBin>Binette' : 'SemiBin2'
+    def shortAssembly = params.assembly_mode == 'single' ? 'MEGAHIT' : 'MEGAHIT coassembly'
     def routes = [
-        short: "fastp>MEGAHIT>strobealign>${shortBinning}",
-        sra: "SRA Toolkit>fastp>MEGAHIT>strobealign>${shortBinning}",
-        hifi: "Chopper>metaMDBG>minimap2>${binner}",
-        ont: "Chopper>Flye>minimap2>${binner}",
+        short: "fastp>${shortAssembly}>strobealign>${shortBinning}",
+        sra: "SRA Toolkit>fastp>${shortAssembly}>strobealign>${shortBinning}",
+        hifi: "Chopper>${request.assembler ?: 'metaMDBG'}${polishStage}>minimap2>${binner}",
+        ont: "Chopper>${request.assembler ?: 'Flye'}${polishStage}>minimap2>${binner}",
         contigs_bam: 'QuickBin',
         genome: 'genome quality'
     ]
@@ -310,6 +324,14 @@ def autoRequest() {
     def lrBinner = params.auto_lr_binner.toString()
     if (!(lrBinner in ['quickbin', 'semibin2', 'lorbin'])) {
         error '[CONFIG ERROR] --auto_lr_binner accepts quickbin, semibin2 or lorbin.'
+    }
+    def assembler = params.lr_assembler
+    if (assembler && !(assembler in ['myloasm', 'flye', 'metamdbg', 'hifiasm_meta'])) {
+        error '[CONFIG ERROR] --lr_assembler accepts myloasm, flye, metamdbg or hifiasm_meta.'
+    }
+    def bloom = params.lr_hifiasm_bloom_bits
+    if (bloom != null && (assembler != 'hifiasm_meta' || !bloom.toString().isInteger() || !(bloom.toInteger() in 0..37))) {
+        error '[CONFIG ERROR] --lr_hifiasm_bloom_bits requires hifiasm_meta and an integer from 0 to 37.'
     }
     if (params.reference_truth && !analyses.contains('compare')) {
         error '[CONFIG ERROR] --reference_truth requires compare in --auto_analyses or --compare_references.'
@@ -381,14 +403,29 @@ def autoRequest() {
         rows = Channel.value(autoSamples([[sample_id: stem, (field): inputPath.name]], inputPath.parent, defaultDomain, platform))
     }
 
-    return [rows: rows, analyses: analyses, plugins: plugins, lrBinner: lrBinner,
+    rows = rows.map { records ->
+        if (assembler == 'hifiasm_meta' && records.any { it[0].source == 'ont' }) {
+            error '[INPUT ERROR] hifiasm_meta requires PacBio HiFi reads. Select a different assembler for ONT.'
+        }
+        if (params.assembly_mode != 'single') {
+            def shortReads = records.findAll { it[0].source in ['short', 'sra'] }
+            if (!shortReads) {
+                error '[INPUT ERROR] Co-assembly requires paired short-read samples.'
+            }
+            if (params.assembly_mode == 'grouped' && shortReads.any { !it[0].group }) {
+                error '[INPUT ERROR] Grouped co-assembly needs a group_id for every paired sample in the CSV.'
+            }
+        }
+        records
+    }
+    return [rows: rows, analyses: analyses, plugins: plugins, lrBinner: lrBinner, assembler: assembler,
         refine: params.enable_bin_refine.toString() == 'true']
 }
 
 workflow AUTO_PLAN {
     def request = autoRequest()
     request.rows.view { records ->
-        autoInputPlan(records, request.analyses, request.plugins, request.lrBinner, request.refine)
+        autoInputPlan(records, request)
     }
 }
 
@@ -491,27 +528,56 @@ workflow AUTO_ANALYSIS {
     fromSra = inputs.sra.map { meta, accession -> tuple(accession, meta) }
         .join(V1_SRA_FETCH.out.reads.map { meta, r1, r2 -> tuple(meta.id, r1, r2) }, failOnMismatch: true, failOnDuplicate: true)
         .map { accession, meta, r1, r2 -> tuple(meta, r1, r2) }
-    V1_FASTP_TRIM(inputs.short_reads.mix(fromSra))
+    rawShort = inputs.short_reads.mix(fromSra)
+    def doQc = params.skip_qc.toString() != 'true'
+    def fastQc = doQc && params.enable_fastqc.toString() == 'true'
+    def trim = doQc && params.skip_fastp.toString() != 'true'
+    qcFiles = Channel.empty()
+    if (fastQc) {
+        V1_FASTQC(rawShort)
+        qcFiles = V1_FASTQC.out.zip.flatMap { meta, files -> files }
+    }
+    trimmedShort = rawShort
+    if (trim) {
+        V1_FASTP_TRIM(rawShort)
+        trimmedShort = V1_FASTP_TRIM.out.trimmed_reads
+        qcFiles = qcFiles.mix(V1_FASTP_TRIM.out.qc_reports.map { meta, report, html -> report })
+    }
+    if (fastQc || trim) {
+        V1_MULTIQC(qcFiles.collect())
+    }
     if (params.skip_host_removal.toString() != 'true' && params.dehoster == 'hostile') {
-        V1_HOSTILE_DEHOST(V1_FASTP_TRIM.out.trimmed_reads)
+        V1_HOSTILE_DEHOST(trimmedShort)
         cleanShort = V1_HOSTILE_DEHOST.out.clean_reads
     } else if (params.skip_host_removal.toString() != 'true' && params.host_index) {
-        V1_MINIMAP2_DEHOST(V1_FASTP_TRIM.out.trimmed_reads, file(params.host_index, checkIfExists: true))
+        V1_MINIMAP2_DEHOST(trimmedShort, file(params.host_index, checkIfExists: true))
         cleanShort = V1_MINIMAP2_DEHOST.out.clean_reads
     } else {
-        cleanShort = V1_FASTP_TRIM.out.trimmed_reads
+        cleanShort = trimmedShort
     }
-    V1_MEGAHIT_ASSEMBLE(cleanShort)
-    V1_CONTIG_MAP_STROBEALIGN(V1_MEGAHIT_ASSEMBLE.out.contigs.join(
-        cleanShort, failOnMismatch: true, failOnDuplicate: true))
+    if (params.assembly_mode == 'single') {
+        V1_MEGAHIT_ASSEMBLE(cleanShort)
+        shortContigs = V1_MEGAHIT_ASSEMBLE.out.contigs
+        shortMapping = shortContigs.join(cleanShort, failOnMismatch: true, failOnDuplicate: true)
+    } else {
+        readsByGroup = cleanShort.map { meta, r1, r2 ->
+            tuple(params.assembly_mode == 'coassembly' ? 'cohort_coasm' : meta.group, meta, r1, r2)
+        }
+        V1_MEGAHIT_COASSEMBLE(readsByGroup.map { group, meta, r1, r2 -> tuple(group, r1, r2) }.groupTuple())
+        shortMapping = V1_MEGAHIT_COASSEMBLE.out.contigs.map { meta, contigs -> tuple(meta.id, contigs) }
+            .combine(readsByGroup, by: 0)
+            .map { group, contigs, meta, r1, r2 -> tuple(meta, contigs, r1, r2) }
+        shortContigs = shortMapping.map { meta, contigs, r1, r2 -> tuple(meta, contigs) }
+    }
+    V1_CONTIG_MAP_STROBEALIGN(shortMapping)
     V1_SAMTOOLS_SORT_INDEX(V1_CONTIG_MAP_STROBEALIGN.out.sam)
-    shortAlignments = V1_MEGAHIT_ASSEMBLE.out.contigs.join(
+    shortAlignments = shortContigs.join(
         V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true)
     V1_SEMIBIN2_BIN(shortAlignments)
     shortBins = V1_SEMIBIN2_BIN.out.bin_dir
     if (request.refine) {
         V1_COMEBIN_BIN(shortAlignments)
-        refinementInputs = V1_MEGAHIT_ASSEMBLE.out.contigs
+        refinementInputs = shortContigs
             .join(V1_SEMIBIN2_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
             .join(V1_COMEBIN_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
         V1_BINETTE_REFINE(refinementInputs, resolved.map { it.checkm })
@@ -525,12 +591,13 @@ workflow AUTO_ANALYSIS {
     }
     hifi = longReads.hifi.map { meta, reads -> tuple(meta.id, reads) }
     ont = longReads.ont.map { meta, reads -> tuple(meta.id, reads) }
-    METAUQ_METAMDBG(hifi, 'hifi')
-    METAUQ_FLYE(ont, 'ont')
-    AUTO_HIFI_MAP(METAUQ_METAMDBG.out.contigs.join(hifi, failOnMismatch: true, failOnDuplicate: true), 'hifi')
-    AUTO_ONT_MAP(METAUQ_FLYE.out.contigs.join(ont, failOnMismatch: true, failOnDuplicate: true), 'ont')
+    AUTO_HIFI_ASSEMBLY(hifi, 'hifi', request.assembler ?: 'metamdbg', params.lr_hifiasm_bloom_bits)
+    AUTO_ONT_ASSEMBLY(ont, 'ont', request.assembler ?: 'flye', params.lr_hifiasm_bloom_bits)
+    AUTO_HIFI_MAP(AUTO_HIFI_ASSEMBLY.out.contigs.join(hifi, failOnMismatch: true, failOnDuplicate: true), 'hifi')
+    AUTO_ONT_MAP(AUTO_ONT_ASSEMBLY.out.contigs.join(ont, failOnMismatch: true, failOnDuplicate: true), 'ont')
 
-    longAlignments = METAUQ_METAMDBG.out.contigs.mix(METAUQ_FLYE.out.contigs)
+    longAssemblies = AUTO_HIFI_ASSEMBLY.out.contigs.mix(AUTO_ONT_ASSEMBLY.out.contigs)
+    longAlignments = longAssemblies
         .join(AUTO_HIFI_MAP.out.alignments.mix(AUTO_ONT_MAP.out.alignments), failOnMismatch: true, failOnDuplicate: true)
     existingAlignments = inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta.id, contigs, bam) }
     quickAlignments = lrBinner == 'quickbin'
@@ -630,10 +697,10 @@ workflow AUTO_ANALYSIS {
                 'community', row.status, "matched_relative_abundance_pct=${row.modeled_abundance_pct}") }
     }
 
-    def longContigs = METAUQ_METAMDBG.out.contigs.mix(METAUQ_FLYE.out.contigs)
+    def longContigs = longAssemblies
         .join(inputs.long_reads.map { meta, reads -> tuple(meta.id, meta) }, failOnMismatch: true, failOnDuplicate: true)
         .map { id, contigs, meta -> tuple(meta, contigs) }
-    def viromeInput = V1_MEGAHIT_ASSEMBLE.out.contigs.mix(longContigs,
+    def viromeInput = shortContigs.mix(longContigs,
         inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta, contigs) })
     V1_GENOMAD_CLASSIFY(viromeInput.filter { analyses.contains('virome') }, resolved.map { it.genomad })
     V1_CHECKV_QUALITY(V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 },

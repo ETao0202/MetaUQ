@@ -3,6 +3,8 @@ include {
     METAUQ_FLYE
     METAUQ_METAMDBG
     METAUQ_HIFIASM_META
+    METAUQ_RACON_OVERLAPS
+    METAUQ_RACON_POLISH
     METAUQ_LONGREAD_MAP
     METAUQ_SEMIBIN_LONGREAD
 } from '../modules/longread'
@@ -31,6 +33,40 @@ def idProblem(id, seen, label) {
         return "Duplicate ${label} ID '${id}'."
     }
     return null
+}
+
+workflow ASSEMBLE_LONG_READS {
+    take:
+    reads
+    read_type
+    assembler
+    bloom_bits
+
+    main:
+    if (assembler == 'myloasm') {
+        METAUQ_MYLOASM(reads, read_type)
+        assemblies = METAUQ_MYLOASM.out.contigs
+    } else if (assembler == 'flye') {
+        METAUQ_FLYE(reads, read_type)
+        assemblies = METAUQ_FLYE.out.contigs
+    } else if (assembler == 'metamdbg') {
+        METAUQ_METAMDBG(reads, read_type)
+        assemblies = METAUQ_METAMDBG.out.contigs
+    } else {
+        METAUQ_HIFIASM_META(reads, bloom_bits == null ? 37 : bloom_bits.toInteger())
+        assemblies = METAUQ_HIFIASM_META.out.contigs
+    }
+
+    if (params.lr_polisher == 'racon') {
+        polishInputs = assemblies.join(reads, failOnMismatch: true, failOnDuplicate: true)
+        METAUQ_RACON_OVERLAPS(polishInputs, read_type)
+        METAUQ_RACON_POLISH(polishInputs.join(METAUQ_RACON_OVERLAPS.out.overlaps,
+            failOnMismatch: true, failOnDuplicate: true))
+        assemblies = METAUQ_RACON_POLISH.out.contigs
+    }
+
+    emit:
+    contigs = assemblies
 }
 
 workflow LONGREAD_ASSEMBLY {
@@ -101,20 +137,8 @@ workflow LONGREAD_ASSEMBLY {
             }
         }
 
-    ch_contigs = Channel.empty()
-    if (assembler == 'myloasm') {
-        METAUQ_MYLOASM(ch_reads, read_type)
-        ch_contigs = METAUQ_MYLOASM.out.contigs
-    } else if (assembler == 'flye') {
-        METAUQ_FLYE(ch_reads, read_type)
-        ch_contigs = METAUQ_FLYE.out.contigs
-    } else if (assembler == 'metamdbg') {
-        METAUQ_METAMDBG(ch_reads, read_type)
-        ch_contigs = METAUQ_METAMDBG.out.contigs
-    } else {
-        METAUQ_HIFIASM_META(ch_reads, bloom_bits == null ? 37 : bloom_bits.toInteger())
-        ch_contigs = METAUQ_HIFIASM_META.out.contigs
-    }
+    ASSEMBLE_LONG_READS(ch_reads, read_type, assembler, bloom_bits)
+    ch_contigs = ASSEMBLE_LONG_READS.out.contigs
 
     if (binner != 'none') {
         METAUQ_LONGREAD_MAP(ch_contigs.join(ch_reads, failOnMismatch: true, failOnDuplicate: true), read_type)

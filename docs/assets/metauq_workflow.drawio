@@ -183,13 +183,13 @@
         <mxCell id="57" value="Long-read workflow" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="61" y="454" width="1119" height="29" as="geometry" />
         </mxCell>
-        <mxCell id="58" value="Choose one assembler for your read type. Dashed arrows show the optional mapping and binning route." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=16;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="58" value="Automatic mode connects long-read QC, assembly, optional polishing, mapping and binning." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=16;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="46" y="487" width="1148" height="20" as="geometry" />
         </mxCell>
         <mxCell id="59" value="" style="rounded=1;arcSize=9;absoluteArcSize=1;html=0;fillColor=#FFFFFF;strokeColor=#CFE6E3;strokeWidth=1;" vertex="1" parent="1">
           <mxGeometry x="953" y="455" width="241" height="27" as="geometry" />
         </mxCell>
-        <mxCell id="60" value="--mode longread_assembly" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="60" value="Auto or standalone" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=15;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="964" y="457" width="218" height="23" as="geometry" />
         </mxCell>
         <mxCell id="61" value="" style="rounded=1;arcSize=9;absoluteArcSize=1;html=0;fillColor=#FFFFFF;strokeColor=#CFE6E3;strokeWidth=1;" vertex="1" parent="1">
@@ -201,10 +201,10 @@
         <mxCell id="63" value="PacBio HiFi · ONT R10.4" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=16;fontStyle=1;" vertex="1" parent="61">
           <mxGeometry x="13" y="34" width="221" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="64" value="CSV with sample_id and" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="61">
+        <mxCell id="64" value="FASTQ files, folder or CSV" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="61">
           <mxGeometry x="13" y="56" width="221" height="19" as="geometry" />
         </mxCell>
-        <mxCell id="65" value="long_reads FASTQ paths" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="61">
+        <mxCell id="65" value="Chopper QC in auto mode" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="61">
           <mxGeometry x="13" y="75" width="221" height="19" as="geometry" />
         </mxCell>
         <mxCell id="66" value="" style="rounded=1;arcSize=9;absoluteArcSize=1;html=0;fillColor=#FFFFFF;strokeColor=#CFE6E3;strokeWidth=1;" vertex="1" parent="1">
@@ -219,7 +219,7 @@
         <mxCell id="69" value="metaMDBG · hifiasm-meta" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=16;fontStyle=1;" vertex="1" parent="66">
           <mxGeometry x="13" y="54" width="276" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="70" value="Contig FASTA · GFA where available" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="66">
+        <mxCell id="70" value="Optional Racon polishing" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="66">
           <mxGeometry x="13" y="76" width="276" height="19" as="geometry" />
         </mxCell>
         <mxCell id="71" value="" style="rounded=1;arcSize=9;absoluteArcSize=1;html=0;fillColor=#FFFFFF;strokeColor=#CFE6E3;strokeWidth=1;" vertex="1" parent="1">
@@ -240,7 +240,7 @@
         <mxCell id="76" value="Choose a binner" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#172B47;fontSize=17;fontStyle=1;" vertex="1" parent="75">
           <mxGeometry x="13" y="7" width="251" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="77" value="QuickBin · SemiBin2" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=16;fontStyle=1;" vertex="1" parent="75">
+        <mxCell id="77" value="QuickBin · SemiBin2 · LorBin" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#196760;fontSize=16;fontStyle=1;" vertex="1" parent="75">
           <mxGeometry x="13" y="34" width="251" height="20" as="geometry" />
         </mxCell>
         <mxCell id="78" value="Candidate MAG FASTAs and" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;overflow=visible;fontFamily=Arial;fontColor=#455A73;fontSize=15;fontStyle=0;" vertex="1" parent="75">

@@ -54,7 +54,7 @@ cd metauq-demo
 
 ```bash
 docker info
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,docker
 ```
 
 ### Linux or HPC with Apptainer or Singularity
@@ -64,14 +64,14 @@ follow your site's policy for running the small fixture on a compute allocation.
 
 ```bash
 apptainer --version
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,apptainer
 ```
 
 For a site that provides the `singularity` command:
 
 ```bash
 singularity --version
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,singularity
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,singularity
 ```
 
 Check that the summary contains two rows, one for each fixture sample:

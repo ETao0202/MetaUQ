@@ -17,6 +17,16 @@ For long-read assembly with paired short-read profiling and binning, see the
 
 [Tutorial](docs/tutorial.md) · [Test each input type](docs/self-test.md#choose-a-test-by-input) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
+| Start with | What MetaUQ connects |
+| --- | --- |
+| Paired FASTQs or a public accession | QC → single or grouped MEGAHIT assembly → per-sample mapping and binning → optional COMEBin and Binette refinement |
+| HiFi or ONT FASTQs | Chopper → selected assembler → optional Racon → mapping → selected binner |
+| An assembly with a matching BAM | QuickBin → genome quality and catalogue |
+| A folder of MAG FASTAs | Genome quality → catalogue or eukaryotic assessment → selected annotation and bacterial GEMs |
+
+Once a catalogue is ready, MetaUQ reuses its genome IDs for abundance,
+taxonomy, annotation and community modelling. See [stage inputs and outputs](docs/commands.md#stages-in-the-full-preset).
+
 ## Run from a FASTQ or MAG directory
 
 Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory).
@@ -62,26 +72,26 @@ Adjust MAG dereplication with
 | Analysis | Tools | What you get |
 | --- | --- | --- |
 | [Import and clean reads](docs/modules.md#import-and-clean-reads) | SRA Toolkit, FastQC, fastp, MultiQC, Chopper, minimap2, Hostile | Paired FASTQs, quality metrics and host filtering |
-| [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, metaMDBG, hifiasm-meta, strobealign, SAMtools | Short- or long-read contigs, assembly graphs and BAMs |
+| [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, metaMDBG, hifiasm-meta, Racon, strobealign, SAMtools | Short- or long-read contigs, polished contigs, graphs and BAMs |
 | [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, LorBin, REMAG, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
 | [Assess and classify genomes](docs/modules.md#assess-and-classify-genomes) | CheckM2, GUNC, GTDB-Tk, skani, Tiara, EukCC | Quality scores, taxonomic labels, catalogue representatives and eukaryotic MAG estimates |
 | [Profile abundance and strain variation](docs/modules.md#measure-abundance-and-strain-variation) | Sylph, CoverM, MetaPhlAn 4, inStrain | Taxonomic profiles, mapping counts, coverage and variation |
 | [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, MetaEuk, eggNOG-mapper, KofamScan, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
 | [Annotate contig and replicon evidence](docs/modules.md#annotate-contig-and-replicon-evidence) | geNomad, CheckV, iPHoP, MinCED, SpacePHARER, MOB-suite, AMRFinderPlus, Macrel | Specialized sequence annotation and evidence summaries |
 
-MetaUQ wraps **48 third-party tools** in 80 Nextflow processes. The workflow references
-47 pinned registry images plus a separately built LorBin image.
+MetaUQ wraps **49 third-party tools** in 82 Nextflow processes. The workflow references
+49 pinned registry images plus a separately built LorBin image.
 See the [tool catalogue](docs/modules.md) for inputs, outputs, selection and
 database requirements for each group.
 
 ## Quick start
 
-Run the tagged release's public fixture from a clean directory. Choose the
+Run the public fixture from a clean directory. Choose the
 line for your container runtime.
 
 ```bash
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
-nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,docker
+nextflow run ETao0202/MetaUQ -r main -latest -profile test,apptainer
 ```
 
 The fixture uses bundled tables. Its summary is

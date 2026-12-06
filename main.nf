@@ -36,6 +36,9 @@ Automatic analysis options for --mode auto
   --auto_analyses             annotation,gem by default. Also accepts community,virome,compare,
                               taxonomy,chimera,euk_binning, or the presets all and none.
   --auto_lr_binner            quickbin, semibin2 or lorbin for HiFi/ONT
+  --lr_assembler              Override the HiFi or ONT assembler in automatic mode
+  --lr_polisher               none (default) or racon in auto or longread_assembly mode
+  --save_lr_alignments        Save BAM and BAI from long-read mapping
   --enable_bin_refine         Refine short-read bins with COMEBin and Binette
   --derep_ani                 Custom skani ANI cutoff in percent, e.g. 99.9 (default 95)
   --derep_af                  Custom aligned fraction cutoff in percent (default 50)
@@ -152,9 +155,15 @@ workflow {
             error "[CONFIG ERROR] --${name} must be a percentage greater than 0 and at most 100."
         }
     }
-    if (params.mode != 'longread_assembly' &&
-        (params.lr_preset || params.lr_assembler || params.lr_binner || params.lr_hifiasm_bloom_bits != null || params.save_lr_alignments)) {
-        error '[CONFIG ERROR] Long-read preset and tool options require --mode longread_assembly.'
+    if (params.mode != 'longread_assembly' && (params.lr_preset || params.lr_binner)) {
+        error '[CONFIG ERROR] --lr_preset and --lr_binner require --mode longread_assembly. Use --auto_lr_binner in auto mode.'
+    }
+    if (!(params.mode in ['auto', 'longread_assembly']) &&
+        (params.lr_assembler || params.lr_hifiasm_bloom_bits != null || params.save_lr_alignments || params.lr_polisher != 'none')) {
+        error '[CONFIG ERROR] Long-read assembly options require auto or longread_assembly mode.'
+    }
+    if (!(params.lr_polisher in ['none', 'racon'])) {
+        error '[CONFIG ERROR] --lr_polisher accepts none or racon.'
     }
     def comparison_flag = params.compare_references.toString().toLowerCase()
     if (!(comparison_flag in ['true', 'false'])) {
