@@ -22,12 +22,22 @@ def printHelp() {
 MetaUQ command guide
 
 Choose one mode with --mode
-  auto                 One input with automatic QC, binning, annotation and bacterial GEMs
+  auto                 Automatic analysis from paired or long reads, accessions, contigs or MAGs
   plugin_only          Existing MetaUQ tables or an nf-core/mag result directory
   v1_stack             Paired FASTQs or public paired sequencing accessions
   longread_assembly    Long-read FASTQ sample sheet and optional binning
   contig_binning       Assembly FASTA plus --bam from the same assembly
   euk_quality          Eukaryotic MAG directory plus --eukcc_db
+
+Automatic analysis options for --mode auto
+  --input                     FASTQ directory or glob, FASTA, MAG directory or CSV
+  --sra                       One or more public paired-read accessions, comma-separated
+  --bam                       Alignment for one contig FASTA supplied with --input
+  --auto_analyses             annotation,gem by default. Select any of annotation,gem,community,virome,compare.
+                              Use all for all analyses and none for the core workflow.
+  --micom_medium              Community medium TSV with reaction and flux
+  --read_type                 Use hifi or ont for direct long-read inputs
+  --auto_db_root              Database directory. Defaults to METAUQ_DB_ROOT.
 
 Long-read options for --mode longread_assembly
   --input                     CSV with sample_id,long_reads
@@ -39,7 +49,7 @@ Long-read options for --mode longread_assembly
   --lr_hifiasm_bloom_bits     0 to 37 for hifiasm_meta. 0 is suitable for small tests.
 
 Examples
-  nextflow run . -profile apptainer --mode auto --input samples.csv
+  nextflow run . -profile apptainer --mode auto --input samples.csv --auto_analyses all --micom_medium medium.tsv
   nextflow run ETao0202/MetaUQ -r main -profile test,docker
   nextflow run ETao0202/MetaUQ -r main -profile apptainer --mode longread_assembly --lr_preset hifi-bins --input longreads.csv --outdir hifi_bins
   nextflow run ETao0202/MetaUQ -r main --list_longread_presets
@@ -144,11 +154,12 @@ workflow {
     if (compare_references && review_limit > 0) {
         error "[CONFIG ERROR] Choose either --compare_references or --reference_review_limit."
     }
-    if (params.reference_truth && !compare_references && review_limit == 0) {
+    if (params.reference_truth && params.mode != 'auto' && !compare_references && review_limit == 0) {
         error "[CONFIG ERROR] --reference_truth requires a reference comparison mode."
     }
-    if ((compare_references || review_limit > 0) && params.mode != 'v1_stack') {
-        error "[CONFIG ERROR] Reference comparison requires --mode v1_stack."
+    if ((review_limit > 0 && params.mode != 'v1_stack') ||
+        (compare_references && !(params.mode in ['v1_stack', 'auto']))) {
+        error '[CONFIG ERROR] --compare_references requires v1_stack or auto. --reference_review_limit requires v1_stack.'
     }
 
     def no_feat       = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")

@@ -18,7 +18,6 @@ include {
 include {
     V1_FASTQC;
     V1_MULTIQC;
-    V1_EXTRACT_REPLICON_FASTAS;
     V1_MERGE_CONTIG_FEATURES;
     V1_EXTRACT_CRISPR_SPACERS
 } from '../modules/qc_sra'
@@ -350,41 +349,68 @@ process V1_GENOMAD_CLASSIFY {
     publishDir "${params.outdir}/v1_genomad", mode: 'copy'
 
     input:
-    tuple val(meta), path(contigs)
+    tuple val(meta), path(contigs, stageAs: 'contigs/*')
     path(genomad_db)
 
     output:
     tuple val(meta), path("${meta.id}_plasmid_summary.tsv"), emit: plasmid_summary
     tuple val(meta), path("${meta.id}_virus_summary.tsv"),   emit: virus_summary
 
+    tuple val(meta), path("${meta.id}_plasmids.fa"), emit: plasmid_fasta
+    tuple val(meta), path("${meta.id}_viruses.fa"), emit: virus_fasta
+    tuple val(meta), path("${meta.id}_genomad_status.tsv"), emit: status
+
     script:
     def gn_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_genomad/bin:${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${gn_env}
     python3 - <<'PY'
-with open("${contigs}") as fin, open("contigs_ge1kb.fa", "w") as fout:
+import gzip
+from pathlib import Path
+
+source, = Path("contigs").iterdir()
+reader = gzip.open if source.suffix.lower() == ".gz" else open
+with reader(source, "rt") as fin, open("eligible_contigs.fa", "w") as fout:
     hdr, seq = None, []
     for line in fin:
         if line.startswith(">"):
-            if hdr is not None and sum(len(s) for s in seq) >= int("${params.min_contig_len}"):
+            if hdr is not None and sum(len(s.strip()) for s in seq) >= int("${params.min_contig_len}"):
                 fout.write(hdr + "".join(seq))
             hdr, seq = line, []
         else:
             seq.append(line)
-    if hdr is not None and sum(len(s) for s in seq) >= int("${params.min_contig_len}"):
+    if hdr is not None and sum(len(s.strip()) for s in seq) >= int("${params.min_contig_len}"):
         fout.write(hdr + "".join(seq))
 PY
-    genomad end-to-end --cleanup --enable-score-calibration \\
-        --threads ${task.cpus} contigs_ge1kb.fa genomad_out ${genomad_db}
-    cp genomad_out/*_summary/*_plasmid_summary.tsv ${meta.id}_plasmid_summary.tsv
-    cp genomad_out/*_summary/*_virus_summary.tsv   ${meta.id}_virus_summary.tsv
-    rm -f contigs_ge1kb.fa
+    if [ -s eligible_contigs.fa ]; then
+        genomad end-to-end --cleanup --enable-score-calibration \\
+            --threads ${task.cpus} eligible_contigs.fa genomad_out "${genomad_db}"
+        cp genomad_out/eligible_contigs_summary/eligible_contigs_plasmid_summary.tsv ${meta.id}_plasmid_summary.tsv
+        cp genomad_out/eligible_contigs_summary/eligible_contigs_virus_summary.tsv ${meta.id}_virus_summary.tsv
+        cp genomad_out/eligible_contigs_summary/eligible_contigs_plasmid.fna ${meta.id}_plasmids.fa
+        cp genomad_out/eligible_contigs_summary/eligible_contigs_virus.fna ${meta.id}_viruses.fa
+        if [ -s ${meta.id}_viruses.fa ]; then
+            status=produced
+        else
+            status=no_viral_candidates
+        fi
+    else
+        printf 'seq_name\\tlength\\tplasmid_score\\n' > ${meta.id}_plasmid_summary.tsv
+        printf 'seq_name\\tlength\\tvirus_score\\n' > ${meta.id}_virus_summary.tsv
+        touch ${meta.id}_plasmids.fa ${meta.id}_viruses.fa
+        status=no_eligible_contigs
+    fi
+    printf 'status\\n%s\\n' "\$status" > ${meta.id}_genomad_status.tsv
+    rm -f eligible_contigs.fa
     """
 
     stub:
     """
     printf 'seq_name\\tplasmid_score\\ncontig_p1\\t0.92\\n' > ${meta.id}_plasmid_summary.tsv
     printf 'seq_name\\tvirus_score\\ncontig_v1\\t0.95\\n' > ${meta.id}_virus_summary.tsv
+    printf '>contig_p1\\nACGTACGT\\n' > ${meta.id}_plasmids.fa
+    printf '>contig_v1\\nTGCATGCA\\n' > ${meta.id}_viruses.fa
+    printf 'status\\nproduced\\n' > ${meta.id}_genomad_status.tsv
     """
 }
 
@@ -524,7 +550,11 @@ workflow V1_REFERENCE_STACK {
     def do_fastp       = !asBool(params.skip_fastp) && !do_skip_qc
     def do_dehost      = !asBool(params.skip_host_removal)
     def do_checkm2     = asBool(params.enable_checkm2) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_nrmag       = asBool(params.enable_nrmag_derep) && do_checkm2
+    def do_gem         = asBool(params.enable_gem) || is_gem
+    if (do_gem && !do_checkm2) {
+        error '[CONFIG ERROR] GEM modeling in v1_stack requires CheckM2 and its database to build the shared MAG catalogue.'
+    }
+    def do_nrmag       = (asBool(params.enable_nrmag_derep) || do_gem) && do_checkm2
     def do_amr         = asBool(params.enable_amr) || is_clinical
     def do_mobsuite    = asBool(params.enable_mobsuite) || is_clinical
     def do_bin_refine  = (asBool(params.enable_bin_refine) || is_clinical) && (checkm2_db.name != 'NO_FEATURES' || workflow.stubRun)
@@ -533,7 +563,6 @@ workflow V1_REFERENCE_STACK {
     def do_dram        = asBool(params.enable_dram) || is_clinical
     def do_bgc         = asBool(params.enable_bgc) || is_clinical
     def do_virome_host = (asBool(params.enable_virome_host) || is_clinical) && (checkv_db.name != 'NO_FEATURES' || workflow.stubRun) && (iphop_db.name != 'NO_FEATURES' || workflow.stubRun)
-    def do_gem         = asBool(params.enable_gem) || is_gem
     def do_pangenome   = (asBool(params.enable_pangenome) || is_gem) && do_nrmag && (bakta_db.name != 'NO_FEATURES' || workflow.stubRun)
     def do_strains     = asBool(params.enable_strains) || is_gem
     def do_metaphlan4  = asBool(params.enable_metaphlan4) || is_gem
@@ -753,25 +782,16 @@ workflow V1_REFERENCE_STACK {
     }
 
     // 7. Replicon-Extracted Plasmid & Viral Downstream (MOB-suite, CheckV+iPHoP, SpacePHARER)
-    if (do_mobsuite || do_virome_host || do_spacepharer) {
-        ch_rep_extract = ch_sample_contigs
-            .join(V1_GENOMAD_CLASSIFY.out.plasmid_summary)
-            .join(V1_GENOMAD_CLASSIFY.out.virus_summary)
-        V1_EXTRACT_REPLICON_FASTAS(ch_rep_extract)
-
-        if (do_mobsuite) {
-            V1_MOBSUITE_PLASMID_TYPE(V1_EXTRACT_REPLICON_FASTAS.out.plasmid_fasta)
-        }
-        if (do_virome_host) {
-            V1_CHECKV_QUALITY(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, checkv_db)
-            V1_IPHOP_HOST(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta, iphop_db)
-        }
-        if (do_spacepharer) {
-            V1_EXTRACT_CRISPR_SPACERS(ch_sample_contigs)
-            ch_sp_in = V1_EXTRACT_CRISPR_SPACERS.out.spacers
-                .join(V1_EXTRACT_REPLICON_FASTAS.out.virus_fasta)
-            V1_SPACEPHARER_CRISPR_HOST(ch_sp_in)
-        }
+    if (do_mobsuite) {
+        V1_MOBSUITE_PLASMID_TYPE(V1_GENOMAD_CLASSIFY.out.plasmid_fasta)
+    }
+    if (do_virome_host) {
+        V1_CHECKV_QUALITY(V1_GENOMAD_CLASSIFY.out.virus_fasta, checkv_db)
+        V1_IPHOP_HOST(V1_GENOMAD_CLASSIFY.out.virus_fasta, iphop_db)
+    }
+    if (do_spacepharer) {
+        V1_EXTRACT_CRISPR_SPACERS(ch_sample_contigs)
+        V1_SPACEPHARER_CRISPR_HOST(V1_EXTRACT_CRISPR_SPACERS.out.spacers.join(V1_GENOMAD_CLASSIFY.out.virus_fasta))
     }
 
     // 8. Metabolism, GEMs/MICOM, Pangenome, Strains, Eukaryotes & Frontier HGT/Invertons
@@ -782,10 +802,12 @@ workflow V1_REFERENCE_STACK {
         V1_GUTSMASH_ANTISMASH_DBCAN(ch_final_bins)
     }
     if (do_gem) {
-        V1_CARVEME_OR_GAPSEQ_GEM(ch_final_bins)
+        V1_CARVEME_OR_GAPSEQ_GEM(V1_DEREP_NRMAG_SKANI.out.nrmag_dir.map { tuple([id: 'catalog'], it) })
+        community_medium = params.micom_medium ? file(params.micom_medium, checkIfExists: true) : no_feat
         V1_MICOM_COMMUNITY_FBA(
-            ch_pruned_abundance.map { it[1] }.collect(),
-            V1_CARVEME_OR_GAPSEQ_GEM.out.gem_dir.map { it[1] }.collect()
+            V1_QUANTIFY_NRMAG_MATRIX.out.abundance.map { it[1] }.toList(),
+            V1_CARVEME_OR_GAPSEQ_GEM.out.gem_dir.map { it[1] }.toList(),
+            community_medium
         )
     }
     if (do_pangenome) {

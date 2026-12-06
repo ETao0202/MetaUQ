@@ -13,9 +13,12 @@ process {
     withLabel: 'process_high' { cpus = 1; memory = '256 MB' }
 }
 CONFIG
-mkdir r1 r2
+mkdir r1 r2 paired
 printf '@read\nACGT\n+\nIIII\n' > r1/reads.fastq
 cp r1/reads.fastq r2/reads.fastq
+cp r1/reads.fastq paired/fast_S1_R1_001.fastq
+cp r2/reads.fastq paired/fast_S1_R2_001.fastq
+printf 'reaction\tflux\nEX_glc__D_m\t10\n' > medium.tsv
 printf '>contig\nACGT\n' > genome.fa
 printf 'placeholder\n' > fake.bam
 cat > samples.csv <<'CSV'
@@ -31,11 +34,18 @@ sra,bacteria,,,,,,,,DRR466876
 CSV
 
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input samples.csv \
-    --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog
+    --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog \
+    --auto_analyses all --micom_medium medium.tsv
+nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input 'paired/*.fastq' \
+    --auto_domain bacteria --auto_analyses none --outdir paired_out
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
     --auto_domain bacteria --mag_min_completeness 99 --outdir filtered
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
     --auto_domain fungi --outdir fungal_qc
+
+nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
+    --bam fake.bam --auto_domain bacteria --auto_analyses none --outdir direct_contigs
+grep -F $'genome\tgenome\tcontigs_bam\tbacteria\tinput\tvalidated' direct_contigs/auto/status.tsv
 
 printf 'sample_id,fastq_1\ninvalid,r1/reads.fastq\n' > invalid.csv
 if nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input invalid.csv > invalid.log 2>&1; then
@@ -43,6 +53,32 @@ if nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --inpu
     exit 1
 fi
 grep -F "requires one of: paired FASTQ" invalid.log
+
+# Exercise the real skip path without geNomad, a container, or its database.
+cat > empty_contigs.nf <<NF
+include { V1_GENOMAD_CLASSIFY } from '$repo/nextflow/workflows/v1_reference_stack'
+workflow {
+    V1_GENOMAD_CLASSIFY(Channel.of(tuple([id: 'small'], file('short.fa.gz'))), file('genome.fa'))
+}
+NF
+printf '>contig\nACGT\n' | gzip -c > short.fa.gz
+nextflow run empty_contigs.nf -c resources.config --min_contig_len 1000 \
+    --outdir empty_contigs --osc_envs_root '' --metauq_container ''
+grep -Fx 'no_eligible_contigs' empty_contigs/v1_genomad/small_genomad_status.tsv
+test ! -s empty_contigs/v1_genomad/small_viruses.fa
+
+# The real MICOM invocation must recognize unmatched catalogue IDs as missing evidence.
+cat > unmatched.nf <<NF
+include { V1_MICOM_COMMUNITY_FBA } from '$repo/nextflow/modules/pro_modules'
+workflow {
+    V1_MICOM_COMMUNITY_FBA(file('mismatch_nrmag_abundance.tsv'), file('different_genome.xml'), file('medium.tsv'))
+}
+NF
+printf 'Genome\tRelative Abundance (%%)\tMean\nreference_GCF_001\t48.0\t30.0\n' > mismatch_nrmag_abundance.tsv
+printf '<sbml/>\n' > different_genome.xml
+nextflow run unmatched.nf -c resources.config --outdir unmatched
+grep -Fx $'mismatch\tno_matched_models\t0.000000\t0' unmatched/v1_micom_fba/micom_status.tsv
+test "$(wc -l < unmatched/v1_micom_fba/micom_growth_rates.tsv)" -eq 1
 
 python3 - <<'PY'
 from pathlib import Path
@@ -61,6 +97,19 @@ assert {r["sample_id"] for r in mixed if r["stage"] == "eggnog"} == {"fungus"}
 assert {r["run_type"] for r in mixed} == {"stub"}
 assert any(r["sample_id"] == "archaeon" and r["stage"] == "checkm2" for r in mixed)
 assert len(list(Path("mixed/auto/gem").glob("*.xml"))) == 6
+assert {r["sample_id"] for r in mixed if r["stage"] == "checkv"} == {"short", "hifi", "ont", "sra", "contigs"}
+assert {r["sample_id"] for r in mixed if r["stage"] == "comparison" and r["status"] == "produced"} == {"short", "sra"}
+assert {r["sample_id"] for r in mixed if r["stage"] == "community" and r["status"] == "stub"} == {
+    "short", "hifi", "ont", "sra"
+}
+catalog = {path.stem for path in Path("mixed/v1_nrmag_catalog/nrmag_catalog").glob("*.fa")}
+assert len(catalog) == 7
+assert {path.stem for path in Path("mixed/auto/gem").glob("*.xml")} <= catalog
+for table in Path("mixed/v1_nrmag_quant").glob("*.tsv"):
+    with table.open() as stream:
+        assert {row["Genome"] for row in csv.DictReader(stream, delimiter="\t")} == catalog
+assert any(r["sample_id"] == "fast_S1" and r["stage"] == "input" for r in rows("paired_out"))
+assert not any(r["stage"] in {"gem", "bakta"} for r in rows("paired_out"))
 assert (Path("mixed") / "auto/domain/short__bin00001.domain.tsv").is_file()
 assert not list(Path("mixed").rglob("*.html"))
 

@@ -91,7 +91,7 @@
         "string",
         "null"
       ],
-      "description": "Path to a samplesheet CSV (v1_stack or longread_assembly), cohort directory (plugin_only), contig FASTA (contig_binning), or genome directory (euk_quality)."
+      "description": "Auto mode accepts a paired FASTQ glob or directory, an accession, a CSV, or genome FASTA inputs. Other modes take their documented sample sheets or file inputs."
     },
     "bam": {
       "type": ["string", "null"],
@@ -103,6 +103,15 @@
         "null"
       ],
       "description": "Shared database root for auto analysis."
+    },
+    "auto_analyses": {
+      "type": "string",
+      "default": "annotation,gem",
+      "description": "Auto mode downstream analyses: all, none, or a comma-separated selection of annotation,gem,community,virome,compare."
+    },
+    "micom_medium": {
+      "type": ["string", "null"],
+      "description": "Community modeling medium TSV with reaction and flux columns. Required for auto community modeling with reads."
     },
     "auto_domain": {
       "type": "string",

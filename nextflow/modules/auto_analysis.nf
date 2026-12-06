@@ -189,7 +189,7 @@ process AUTO_CARVEME_MAG {
         *.[gG][zZ]) gzip -dc -- "\${input[0]}" > input.fna ;;
         *) ln -s "\${input[0]}" input.fna ;;
     esac
-    carve --dna input.fna -o '${meta.id}.xml'
+    carve --solver scip --dna input.fna -o '${meta.id}.xml'
     test -s '${meta.id}.xml'
     """
 
@@ -250,5 +250,89 @@ process AUTO_EUK_FUNCTION {
     stub:
     """
     printf '#query\tseed_ortholog\n' > '${meta.id}.emapper.annotations'
+    """
+}
+
+process AUTO_STAGE_MAG {
+    tag { meta.id }
+    label 'process_single'
+    container "${params.metauq_container}"
+
+    input:
+    tuple val(meta), path(genome, stageAs: 'genome/*'), val(scores)
+
+    output:
+    tuple path("${meta.id}.fa"), path("${meta.id}_checkm2_quality.tsv"), emit: staged
+
+    script:
+    """
+    input=(genome/*)
+    case "\${input[0]}" in
+        *.[gG][zZ]) gzip -dc -- "\${input[0]}" > "${meta.id}.fa" ;;
+        *) cp -L -- "\${input[0]}" "${meta.id}.fa" ;;
+    esac
+    test -s "${meta.id}.fa"
+    printf 'mag_id\\tCompleteness\\tContamination\\n%s\\t%s\\t%s\\n' \
+        '${meta.id}' '${scores[0]}' '${scores[1]}' > "${meta.id}_checkm2_quality.tsv"
+    """
+}
+
+process AUTO_CATALOG_INPUT {
+    tag 'quality_filtered'
+    label 'process_single'
+    container "${params.metauq_container}"
+
+    input:
+    path genomes, stageAs: 'mag_inputs/*'
+
+    output:
+    path 'candidate_mags'
+
+    script:
+    """
+    mkdir candidate_mags
+    shopt -s nullglob
+    for genome in mag_inputs/*.fa; do
+        cp -L -- "\$genome" candidate_mags/
+    done
+    """
+}
+
+process AUTO_QUANTIFY_LONG {
+    tag { meta.id }
+    label 'process_medium'
+    container 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2'
+    publishDir "${params.outdir}/v1_nrmag_quant", mode: 'copy'
+
+    input:
+    tuple val(meta), path(reads)
+    path catalog
+
+    output:
+    tuple val(meta), path("${meta.id}_nrmag_abundance.tsv"), emit: abundance
+
+    script:
+    def mapper = meta.source == 'hifi' ? 'minimap2-hifi' : 'minimap2-ont'
+    """
+    shopt -s nullglob
+    genomes=("${catalog}"/*.fa)
+    if (( \${#genomes[@]} )); then
+        coverm genome -t ${task.cpus} --single "${reads}" --mapper '${mapper}' \\
+            --genome-fasta-directory "${catalog}" -x fa \\
+            -m relative_abundance mean covered_fraction \\
+            --min-covered-fraction ${params.coverm_min_covered_fraction} \\
+            -o "${meta.id}_nrmag_abundance.tsv"
+    else
+        printf 'Genome\\tRelative Abundance (%%)\\tMean\\tCovered Fraction\\n' > "${meta.id}_nrmag_abundance.tsv"
+    fi
+    """
+
+    stub:
+    """
+    printf 'Genome\\tRelative Abundance (%%)\\tMean\\tCovered Fraction\\n' > "${meta.id}_nrmag_abundance.tsv"
+    shopt -s nullglob
+    for genome in "${catalog}"/*.fa; do
+        printf '%s\\t1.0\\t18.5\\t0.94\\n' "\$(basename "\$genome" .fa)" >> "${meta.id}_nrmag_abundance.tsv"
+    done
     """
 }

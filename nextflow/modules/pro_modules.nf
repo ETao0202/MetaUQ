@@ -353,17 +353,22 @@ process V1_CARVEME_OR_GAPSEQ_GEM {
         [ -f "\$fa" ] || continue
         base=\$(basename "\$fa" | sed 's/\\.[^.]*\$//')
         if command -v carve >/dev/null 2>&1; then
-            carve --dna "\$fa" -o "${meta.id}_gems/\${base}.xml" || true
+            carve --solver scip --dna "\$fa" -o "${meta.id}_gems/\${base}.xml"
         elif command -v gapseq >/dev/null 2>&1; then
-            gapseq doall "\$fa" && mv "\${base}.xml" "${meta.id}_gems/" || true
+            gapseq doall "\$fa" && mv "\${base}.xml" "${meta.id}_gems/"
         fi
+        test -s "${meta.id}_gems/\${base}.xml"
     done
     """
 
     stub:
     """
     mkdir -p ${meta.id}_gems
-    echo '<sbml/>' > ${meta.id}_gems/bin.0.xml
+    for fa in ${bin_dir}/*.fa ${bin_dir}/*.fna; do
+        [ -f "\$fa" ] || continue
+        base=\$(basename "\$fa")
+        printf '<sbml/>\\n' > "${meta.id}_gems/\${base%.*}.xml"
+    done
     """
 }
 
@@ -374,60 +379,98 @@ process V1_MICOM_COMMUNITY_FBA {
     publishDir "${params.outdir}/v1_micom_fba", mode: 'copy'
 
     input:
-    path(abundance_tables)
-    path(gem_dirs)
+    path(abundance_tables, stageAs: 'abundance/*')
+    path(model_paths, stageAs: 'models/*')
+    path(medium_file, stageAs: 'medium/*')
 
     output:
-    path("micom_growth_rates.tsv"),      emit: growth
-    path("micom_exchange_fluxes.tsv"),   emit: fluxes
+    path('micom_growth_rates.tsv'), emit: growth
+    path('micom_exchange_fluxes.tsv'), emit: fluxes
+    path('micom_status.tsv'), emit: status
 
     script:
     """
     python3 - <<'PY'
+import csv
+import math
 from pathlib import Path
-import pandas as pd
-from micom.workflows import build, grow
-from micom.qiime_formats import load_qiime_medium
 
-# 1. Discover reconstructed SBML GEMs (.xml)
 gems = {}
-for gd in sorted(Path(".").glob("*_gems")):
-    for xml in sorted(gd.glob("*.xml")):
-        gems[xml.stem] = str(xml.resolve())
+for xml in sorted(Path('models').rglob('*.xml')):
+    if xml.stem in gems or not xml.stat().st_size:
+        raise ValueError(f'Duplicate or empty GEM: {xml}')
+    gems[xml.stem] = str(xml.resolve())
 
-# 2. Assemble MetaUQ-pruned taxonomy/abundance table for MICOM
 rows = []
-for tsv in sorted(Path(".").glob("*_abundance.tsv")):
-    sid = tsv.name.replace("_pruned_abundance.tsv", "").replace("_nrmag_abundance.tsv", "")
-    df = pd.read_csv(tsv, sep="\\t")
-    if df.empty:
-        continue
-    gcol = df.columns[0]
-    acol = [c for c in df.columns if "Relative Abundance" in c or "Mean" in c][0]
-    for _, r in df.iterrows():
-        gid = str(r[gcol])
-        abund = float(r[acol])
-        if abund > 0 and gid in gems:
-            rows.append({"sample_id": sid, "id": gid, "species": gid, "abundance": abund, "file": gems[gid]})
+statuses = []
+for table in sorted(Path('abundance').glob('*_nrmag_abundance.tsv')):
+    sample = table.name.removesuffix('_nrmag_abundance.tsv')
+    matched = []
+    seen = set()
+    with table.open() as stream:
+        reader = csv.DictReader(stream, delimiter='\\t')
+        fields = reader.fieldnames or []
+        abundance = [key for key in fields if key.endswith('Relative Abundance (%)')]
+        if 'Genome' not in fields or len(abundance) != 1:
+            raise ValueError(f'Expected one CoverM relative-abundance column in {table}')
+        for row in reader:
+            genome = Path(row['Genome']).name.removesuffix('.fa')
+            fraction = float(row[abundance[0]])
+            if genome in seen or not math.isfinite(fraction) or not 0 <= fraction <= 100:
+                raise ValueError(f'Duplicate genome or invalid relative abundance in {table}: {genome}')
+            seen.add(genome)
+            if fraction > 0 and genome in gems:
+                matched.append((genome, fraction))
+    modeled = sum(fraction for genome, fraction in matched)
+    statuses.append((sample, 'modeled' if matched else 'no_matched_models', f'{modeled:.6f}', len(matched)))
+    rows.extend({'sample_id': sample, 'id': genome, 'species': genome,
+                 'abundance': fraction / modeled, 'file': gems[genome]}
+                for genome, fraction in matched)
 
-if not rows:
-    pd.DataFrame(columns=["sample_id", "taxon", "growth_rate"]).to_csv("micom_growth_rates.tsv", sep="\\t", index=False)
-    pd.DataFrame(columns=["sample_id", "metabolite", "flux"]).to_csv("micom_exchange_fluxes.tsv", sep="\\t", index=False)
+if rows:
+    import pandas as pd
+    from micom.workflows import build, grow
+
+    medium_path, = Path('medium').iterdir()
+    if medium_path.name == 'NO_FEATURES':
+        medium = pd.DataFrame({'reaction': ['EX_glc__D_m', 'EX_o2_m', 'EX_nh4_m', 'EX_pi_m', 'EX_h2o_m'],
+                               'flux': [10.0, 0.01, 10.0, 10.0, 100.0]})
+    else:
+        medium = pd.read_csv(medium_path, sep='\\t')
+    if (not {'reaction', 'flux'}.issubset(medium.columns) or medium.empty or
+        medium['reaction'].isna().any() or medium['reaction'].duplicated().any() or
+        not medium['flux'].map(lambda value: math.isfinite(float(value)) and float(value) >= 0).all()):
+        raise ValueError('Supply a TSV medium with unique reaction IDs and finite nonnegative fluxes.')
+    manifest = build(pd.DataFrame(rows), model_db=None, out_folder='micom_models', cutoff=0, threads=${task.cpus})
+    result = grow(manifest, model_folder='micom_models', medium=medium, tradeoff=0.7, threads=${task.cpus})
+    growth, exchanges = result.growth_rates, result.exchanges
+    if growth.empty or 'sample_id' not in growth:
+        raise ValueError('MICOM produced no sample growth estimates.')
+    grown = set(growth['sample_id'])
+    statuses = [(sample, 'no_solution' if state == 'modeled' and sample not in grown else state, share, count)
+                for sample, state, share, count in statuses]
+    growth.to_csv('micom_growth_rates.tsv', sep='\\t', index=False)
+    exchanges.to_csv('micom_exchange_fluxes.tsv', sep='\\t', index=False)
 else:
-    tax = pd.DataFrame(rows)
-    tax["abundance"] = tax.groupby("sample_id")["abundance"].transform(lambda s: s / s.sum())
-    manifest = build(tax, model_db=None, out_folder="micom_models", cutoff=0.001, threads=${task.cpus})
-    medium = pd.DataFrame({"reaction": ["EX_glc__D_m", "EX_o2_m", "EX_nh4_m", "EX_pi_m", "EX_h2o_m"], "flux": [10.0, 0.01, 10.0, 10.0, 100.0]})
-    res = grow(manifest, model_folder="micom_models", medium=medium, tradeoff=0.7, threads=${task.cpus})
-    res.growth_rates.to_csv("micom_growth_rates.tsv", sep="\\t", index=False)
-    res.exchanges.to_csv("micom_exchange_fluxes.tsv", sep="\\t", index=False)
+    Path('micom_growth_rates.tsv').write_text('sample_id\\ttaxon\\tgrowth_rate\\n')
+    Path('micom_exchange_fluxes.tsv').write_text('sample_id\\tmetabolite\\tflux\\n')
+with open('micom_status.tsv', 'w', newline='') as stream:
+    writer = csv.writer(stream, delimiter='\\t', lineterminator='\\n')
+    writer.writerow(['sample_id', 'status', 'modeled_abundance_pct', 'model_count'])
+    writer.writerows(statuses)
 PY
     """
 
     stub:
     """
-    printf 'sample_id\\ttaxon\\tgrowth_rate\\nS01\\tbin.0\\t0.42\\n' > micom_growth_rates.tsv
-    printf 'sample_id\\tmetabolite\\tflux\\nS01\\tEX_but_m\\t1.85\\n' > micom_exchange_fluxes.tsv
+    printf 'sample_id\\ttaxon\\tgrowth_rate\\n' > micom_growth_rates.tsv
+    printf 'sample_id\\tmetabolite\\tflux\\n' > micom_exchange_fluxes.tsv
+    printf 'sample_id\\tstatus\\tmodeled_abundance_pct\\tmodel_count\\n' > micom_status.tsv
+    shopt -s nullglob
+    for table in abundance/*_nrmag_abundance.tsv; do
+        sample=\$(basename "\$table" _nrmag_abundance.tsv)
+        printf '%s\\tstub\\t\\t\\n' "\$sample" >> micom_status.tsv
+    done
     """
 }
 

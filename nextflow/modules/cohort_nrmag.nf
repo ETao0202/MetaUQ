@@ -47,7 +47,7 @@ process V1_STAGE_HQ_MAGS {
     """
     mkdir -p all_hq_bins
     python3 - <<'PY'
-import csv, gzip, shutil
+import csv, gzip, re, shutil
 from pathlib import Path
 
 qual = {}
@@ -62,14 +62,16 @@ for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
 
 staged = []
 for bdir in sorted(Path(".").glob("*_bins")):
-    sid = bdir.name.replace("_bins", "")
-    for fa in sorted(bdir.glob("*.fa*")):
-        stem = fa.name.replace(".fa.gz", "").replace(".fna.gz", "").replace(".fa", "").replace(".fna", "")
+    sid = bdir.name.removesuffix("_bins")
+    for fa in sorted(bdir.iterdir()):
+        stem = re.sub(r"(?i)[.](?:fa|fna|fasta)(?:[.]gz)?\$", "", fa.name)
+        if not fa.is_file() or stem == fa.name:
+            continue
         key = f"{sid}__{stem}"
-        if qual and key not in qual:
+        if key not in qual:
             continue
         dst = Path("all_hq_bins") / f"{key}.fa"
-        if fa.suffix == ".gz":
+        if fa.suffix.lower() == ".gz":
             with gzip.open(fa, "rb") as fin, dst.open("wb") as fout:
                 shutil.copyfileobj(fin, fout)
         else:
@@ -100,8 +102,10 @@ process V1_SKANI_TRIANGLE {
 
     script:
     """
-    if [ "\$(ls -1 ${hq_bins_dir}/*.fa 2>/dev/null | wc -l)" -gt 0 ]; then
-        skani triangle -t ${task.cpus} --sparse ${hq_bins_dir}/*.fa > skani_pairs.tsv
+    shopt -s nullglob
+    genomes=("${hq_bins_dir}"/*.fa)
+    if (( \${#genomes[@]} > 1 )); then
+        skani triangle -t ${task.cpus} --sparse "\${genomes[@]}" > skani_pairs.tsv
     else
         touch skani_pairs.tsv
     fi
@@ -147,7 +151,8 @@ for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
         for r in csv.DictReader(fh, delimiter="\\t"):
             comp = float(r.get("Completeness", 0.0))
             cont = float(r.get("Contamination", 100.0))
-            qual[f"{sid}__{r['Name']}"] = (comp - 5.0 * cont, comp, cont)
+            mag_id = r.get("mag_id") or f"{sid}__{r['Name']}"
+            qual[mag_id] = (comp - 5.0 * cont, comp, cont)
 
 hq_dir = Path("${hq_bins_dir}")
 mags = sorted(p.stem for p in hq_dir.glob("*.fa"))
@@ -201,9 +206,16 @@ PY
     stub:
     """
     mkdir -p nrmag_catalog
-    printf '>contig_1\\nACGTACGTACGT\\n' > nrmag_catalog/S01__bin.0.fa
-    printf 'cluster_id\\trepresentative_mag\\tmember_mag\\tquality_score\\tcompleteness\\tcontamination\\tcluster_size\\nSGB_00001\\tS01__bin.0\\tS01__bin.0\\t92.50\\t95.00\\t0.50\\t1\\n' > nrmag_clusters.tsv
-    echo '{"stage":"nrmag_derep","status":"stub"}' > nrmag_derep.verified.json
+    printf 'cluster_id\\trepresentative_mag\\tmember_mag\\tquality_score\\tcompleteness\\tcontamination\\tcluster_size\\n' > nrmag_clusters.tsv
+    shopt -s nullglob
+    idx=0
+    for genome in "${hq_bins_dir}"/*.fa; do
+        cp "\$genome" nrmag_catalog/
+        mag=\$(basename "\$genome" .fa)
+        idx=\$((idx + 1))
+        printf 'SGB_%05d\\t%s\\t%s\\t90.00\\t95.00\\t1.00\\t1\\n' "\$idx" "\$mag" "\$mag" >> nrmag_clusters.tsv
+    done
+    printf '{"stage":"nrmag_derep","status":"stub"}\\n' > nrmag_derep.verified.json
     """
 }
 
@@ -236,6 +248,10 @@ process V1_QUANTIFY_NRMAG_MATRIX {
 
     stub:
     """
-    echo -e 'Genome\\tRelative Abundance (%)\\tMean\\tCovered Fraction\\nS01__bin.0\\t45.2\\t18.4\\t0.91\\n' > ${meta.id}_nrmag_abundance.tsv
+    printf 'Genome\\tRelative Abundance (%%)\\tMean\\tCovered Fraction\\n' > ${meta.id}_nrmag_abundance.tsv
+    shopt -s nullglob
+    for genome in "${nrmag_dir}"/*.fa; do
+        printf '%s\\t1.0\\t18.5\\t0.94\\n' "\$(basename "\$genome" .fa)" >> ${meta.id}_nrmag_abundance.tsv
+    done
     """
 }

@@ -1,9 +1,9 @@
 # Tools by analysis goal
 
-MetaUQ calls **42 distinct third-party analysis tools** from its pinned workflow images.
-The workflow references **43 images**, including MetaUQ's own image and a
+MetaUQ calls **45 distinct third-party analysis tools** from its pinned workflow images.
+The workflow references **45 images**, including MetaUQ's own image and a
 combined minimap2/SAMtools image. SAMtools is counted once in the tool total.
-There are 64 Nextflow process definitions. The count is at the tool level,
+There are 74 Nextflow process definitions. The count is at the tool level,
 with a package such as SRA Toolkit counted once. External-runtime
 extensions and benchmark tools have their own entries below.
 
@@ -11,12 +11,12 @@ Choose by the result you need.
 
 | Goal | Tool families | Count |
 | --- | --- | ---: |
-| [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 6 |
+| [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 7 |
 | [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 7 |
 | [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 4 |
 | [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
 | [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
-| [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 7 |
+| [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 9 |
 | [Annotate contig and replicon evidence](#annotate-contig-and-replicon-evidence) | Specialized sequence annotation and evidence summaries | 8 |
 
 Use the [tutorial](tutorial.md) for inputs and runtime selection and the
@@ -32,6 +32,7 @@ below are the versions pinned by MetaUQ.
 | fastp 0.23.4 | Paired FASTQs | Trimmed pairs and a JSON QC summary | Short-read trimming |
 | MultiQC 1.25.1 | QC files from the run | Combined QC tables for comparing samples | Short-read QC aggregation |
 | minimap2 2.31 | Paired FASTQs and a host index, or long FASTQs and their assembly | Host-filtered short-read pairs or long-read coverage BAM with SAMtools | `--host_index` or a long-read binning choice |
+| Chopper 0.15.0 | HiFi or ONT FASTQ | Reads filtered by length and base quality, with an output read count | Long-read input in `--mode auto` |
 | Hostile 2.0.2 | Paired FASTQs and its reference index | Filtered pairs and a JSON read-count summary | Hostile route, with network access or a suitable index cache |
 
 ## Assemble contigs and align reads
@@ -88,6 +89,8 @@ See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
 | DRAM 1.5.0 | Bins and configured DRAM databases | Gene functional annotations and a spreadsheet describing metabolic potential | `--enable_dram` |
 | dbCAN 4.1.4 | Bins and compatible dbCAN databases | Candidate carbohydrate-active enzymes and related annotations | The `--enable_bgc` branch calls dbCAN for carbohydrate functions |
 | Bakta 1.12.2 | Bacterial catalogue MAG FASTAs and the Bakta database | GFF3 gene and feature annotations for each genome | First stage of `--enable_pangenome` |
+| MetaEuk | Eukaryotic MAG FASTA and a reference protein FASTA | Predicted proteins and GFF gene coordinates | Automatic eukaryotic annotation with `--metaeuk_proteins`, in the EukCC 2.3.1 image |
+| eggNOG-mapper 2.1.13 | Predicted proteins and an eggNOG database | Functional ortholog annotations per protein | After MetaEuk in `--mode auto`, with `--eggnog_db` |
 | Panaroo 1.5.0 | GFF3 annotations from at least two genomes | A gene family presence–absence matrix | After Bakta on the pangenome route. Choose related genomes for interpretation |
 | CarveMe 1.6.6 | MAG FASTA | One genome-scale metabolic model in SBML per reconstructed bin | `--enable_gem` |
 | MICOM 0.37.0 | SBML models and abundance rows whose genome IDs match the model IDs | Simulated community growth rates and exchange fluxes under the model's medium | After reconstruction on the community metabolic modelling route |

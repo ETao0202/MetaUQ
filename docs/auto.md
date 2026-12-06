@@ -1,45 +1,130 @@
 # Automatic analysis from one input
 
-Set up your database directory once. Then give MetaUQ a sample sheet, one genome FASTA, a genome FASTA directory, or a paired SRA run accession.
+Point MetaUQ to a directory of paired FASTQs and it will match the R1/R2 files,
+trim and assemble the reads, bin the contigs, assess the genomes and quantify a
+nonredundant MAG catalogue. Annotation and bacterial genome-scale metabolic
+models (GEMs) use the same catalogue representatives.
+
+## Start from paired reads
+
+From the MetaUQ checkout, check your runtime and point to your database directory.
 
 ```bash
+nextflow -version
+apptainer --version
 export METAUQ_DB_ROOT=/path/to/metauq-databases
-nextflow run . -profile apptainer --mode auto --input samples.csv --outdir results -resume
 ```
 
-Use the Docker profile on a Docker workstation or add your site's Slurm configuration on HPC. FASTA and FASTQ files may be gzip-compressed. Paths inside a sample sheet are relative to the CSV. For a single HiFi or ONT FASTQ, append `--read_type hifi` or `--read_type ont`. A CSV can provide the platform per sample, so it can combine both platforms in one submission.
+For files such as `reads/sample_R1.fastq.gz` and `reads/sample_R2.fastq.gz`, run:
+
+```bash
+nextflow run . -profile apptainer --mode auto \
+  --input reads/ --outdir results
+```
+
+The workflow also matches names ending in `_1` and `_2` or `_R1_001` and
+`_R2_001`. Use a quoted glob such as `'reads/*_R{1,2}.fastq.gz'` to select
+part of a directory. Each sample must resolve to one paired set.
+
+On a Docker workstation select `-profile docker`. On Slurm select
+`-profile slurm,apptainer` and add `-c site.config` if your cluster requires
+an account, partition or other submit options. The
+[environment guide](tutorial.md#1-identify-your-computer-or-cluster) covers
+runtime selection. Append `-resume` to retry in the same run directory.
 
 ## Choose the input you have
 
-| Input | Files or columns | What runs |
+| Input | Supply | Route |
 | --- | --- | --- |
-| [Paired short reads](../examples/auto/short-reads.csv) | `sample_id,fastq_1,fastq_2` | fastp → MEGAHIT → strobealign/SAMtools → SemiBin2 |
-| Paired public SRA run | One SRR, ERR or DRR accession. A CSV can use `sample_id,accession`. | SRA Toolkit fetches the two read files and feeds the short-read route. |
-| [HiFi or ONT](../examples/auto/long-reads.csv) | `sample_id,long_reads,read_type` | Chopper → metaMDBG for HiFi or metaFlye for ONT → minimap2/SAMtools → QuickBin |
-| [Existing assembly and alignment](../examples/auto/contigs-bam.csv) | `sample_id,contigs,bam` | QuickBin checks that the BAM reference identifiers and lengths match the FASTA. |
-| [Existing bacterial and fungal genomes](../examples/auto/genomes.csv) | `sample_id,genome,domain` or one FASTA/folder | Enters at genome assessment. Each FASTA represents one genome or MAG. |
-| [Mixed input sheet](../examples/auto/mixed.csv) | One input per row, with all other input columns blank | Each row follows its own route in the same Nextflow run. |
+| Paired short reads | `--input reads/`, a quoted glob or a [CSV](../examples/auto/short-reads.csv) with `sample_id,fastq_1,fastq_2` | fastp → MEGAHIT → strobealign and SAMtools → SemiBin2 |
+| Public paired reads | `--sra DRR466876`, comma-separated run accessions or `--sra_list runs.txt` with one accession per line | SRA Toolkit downloads the paired reads and sends them through the short-read route |
+| PacBio HiFi or ONT | `--input reads.fastq.gz --read_type hifi` (or `ont`). A [CSV](../examples/auto/long-reads.csv) can specify a platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin |
+| Existing assembly and alignment | `--input contigs.fa --bam aligned.bam` or a [CSV](../examples/auto/contigs-bam.csv) with `sample_id,contigs,bam` | QuickBin checks that the BAM references match the FASTA and generates bins |
+| Existing genomes or MAGs | `--input genome.fna.gz`, `--input mags/` or a [CSV](../examples/auto/genomes.csv) with `sample_id,genome,domain` | Each FASTA supplies one genome for quality assessment and downstream analysis |
+| Different inputs in one run | [Mixed CSV](../examples/auto/mixed.csv), with one input type per row | Each sample follows its own route in the same run |
 
-With `domain=auto` or a blank domain, Tiara estimates the domain of each candidate MAG. The default decision requires support across at least 80% of total bin bases. Unclassified sequence contributes to the denominator. Unknown or mixed assignments are recorded as unresolved. On a file or a folder you can declare `--auto_domain bacteria`, `archaea`, or `fungi` when appropriate. A declared domain assigns the genome-analysis route. For raw samples with multiple domains leave the domain at `auto`.
+FASTQ and FASTA inputs can be gzip-compressed. Relative paths in a CSV
+are resolved from the sample sheet's directory. An accession can also be
+supplied as `--input DRR466876`.
 
-- **Bacteria.** CheckM2 scores each genome. Genomes at or above 50% completeness and at or below 10% contamination go to Bakta functional annotation and CarveMe genome-scale metabolic modelling. The thresholds use `--mag_min_completeness` and `--mag_max_contamination`. A GEM is a reconstructed model for one genome.
-- **Archaea.** CheckM2 scores each genome.
-- **Eukaryotes, including declared fungi.** EukCC estimates genome quality. With a reference protein FASTA, MetaEuk predicts genes. When an eggNOG database is also present, eggNOG-mapper annotates the predicted proteins. The candidate bins from mixed reads can enter this route. Dedicated fungal binning and validated fungal MAG recovery from mixed raw reads are separate tasks.
+Tiara estimates domain for candidate MAGs whose domain is unspecified. The
+default assignment requires support across at least 80% of total bin bases.
+Set `--auto_domain bacteria`, `archaea` or `fungi` if you already know the
+domain for the entire input. With mixed raw reads, keep `--auto_domain auto`.
+
+CheckM2 scores bacterial and archaeal candidates. By default, the catalogue
+requires at least 50% estimated completeness and at most 10% estimated
+contamination. Use `--mag_min_completeness` and `--mag_max_contamination` to
+adjust those thresholds. EukCC evaluates eukaryotic MAGs, including supplied
+fungal genomes. This route can assess eukaryotic bins recovered from mixed
+samples. Dedicated fungal binning is outside the automatic route.
+
+## Select downstream analyses
+
+`annotation,gem` is the default. Supply a comma-separated list, `all`, or
+`none`. QC, binning, quality assessment, catalogue generation and coverage
+still run where the inputs support them.
+
+| Selection | What runs | Additional requirement |
+| --- | --- | --- |
+| `annotation` | Bakta on bacterial catalogue MAGs. MetaEuk gene prediction and eggNOG functional annotation on eukaryotic MAGs when configured. | Bakta DB for bacteria. Eukaryotic annotation uses a protein reference and optionally eggNOG. |
+| `gem` | CarveMe produces one SBML model for each bacterial catalogue MAG. | No external database. |
+| `community` | MICOM uses the same catalogue IDs in the CoverM table and CarveMe models. MetaUQ enables `gem` automatically. | Reads and `--micom_medium` pointing to a tab-delimited file with `reaction` and `flux` columns. |
+| `virome` | geNomad scans sample contigs and CheckV evaluates the viral predictions. | Assembled contigs, geNomad DB and CheckV DB. |
+| `compare` | Sylph and paired CoverM runs compare the full and pruned references with the same clean reads and mapping settings. | Paired short reads, the Sylph DB, an accession list and the corresponding reference FASTAs. |
+
+With all applicable databases in place, run the combined analysis with one command.
+
+```bash
+nextflow run . -profile apptainer --mode auto \
+  --input reads/ --auto_analyses all --micom_medium medium.tsv \
+  --outdir results
+```
+
+A targeted run can use `--auto_analyses annotation,gem,virome` without a medium
+or separate reference catalogue. To evaluate the reference comparison
+against known labels, supply `--reference_truth truth.tsv` following the
+[truth table format](usage.md#6-compare-full-and-pruned-references). Truth is
+used for scoring after mapping.
 
 ## Database directory
 
-| Entry | Used by |
-| --- | --- |
-| `checkm2_db/uniref100.KO.1.dmnd` | CheckM2 1.1.0 DIAMOND v3, including an optional nested `CheckM2_database/` directory |
-| `bakta_db/version.json` | Bakta 1.12.2 with a compatible extracted database |
-| `eukcc_db/db_base/db_info.json` | EukCC 2 reference directory |
-| `metaeuk_proteins.faa` | Optional protein reference for eukaryotic gene prediction |
-| `eggnog_db/eggnog.db` and `eggnog_db/eggnog_proteins.dmnd` | Optional eukaryotic protein annotation database |
+Reuse existing databases by placing them under `METAUQ_DB_ROOT` or by supplying
+individual paths. The [setup command](commands.md) prepares the core databases
+(Sylph, geNomad and CheckM2). Prepare the additional entries for the analyses
+you select.
 
-Supply individual paths via `--checkm2_db`, `--bakta_db`, `--eukcc_db`, `--metaeuk_proteins` and `--eggnog_db` when your site uses a different layout. Inputs with unknown domains require all three quality and bacterial annotation databases, because either domain route can be selected. Eukaryotic inputs can run quality assessment with EukCC alone. The optional gene and functional results appear when their databases are present.
+| Entry under `METAUQ_DB_ROOT` | Override | Used by |
+| --- | --- | --- |
+| `checkm2_db/uniref100.KO.1.dmnd` | `--checkm2_db` | CheckM2 1.1.0 DIAMOND v3. A nested `CheckM2_database/` is supported. |
+| `bakta_db/version.json` | `--bakta_db` | Bakta 1.12.2 with a compatible extracted database. |
+| `eukcc_db/db_base/db_info.json` | `--eukcc_db` | EukCC 2 reference directory. |
+| `metaeuk_proteins.faa` | `--metaeuk_proteins` | Eukaryotic gene prediction. |
+| `eggnog_db/eggnog.db` and `eggnog_db/eggnog_proteins.dmnd` | `--eggnog_db` | Optional annotation of MetaEuk proteins. |
+| `genomad_db/version.txt` | `--genomad_db` | geNomad. One nested release directory is supported. |
+| `checkv_db/genome_db/` | `--checkv_db` | CheckV. One nested release directory is supported. |
+| `gtdb-r220-c200-dbv1.syldb` | `--sylph_db` | Sylph for the paired reference comparison. |
+| `reference_accessions.txt` and `ref_genomes/` | `--reference_candidates` and `--ref_genome_dir` | One accession per line, each matching exactly one uncompressed reference FASTA. |
+
+When domain is inferred, configure CheckM2 and EukCC, and include Bakta
+if selecting annotation. Declared fungal genome inputs can start with EukCC
+alone. See the [tool catalogue](modules.md) for tool versions and upstream
+database sources.
 
 ## Find the results
 
-`results/auto/status.tsv` links each input and candidate MAG to its route and downstream state. The status identifies unresolved domains, groups with no bins, and bacterial genomes below the quality thresholds. The analysis folders publish CheckM2 TSV, Bakta GFF3/TSV, CarveMe SBML XML, and optional MetaEuk and eggNOG-mapper outputs. EukCC TSVs are in `results/euk_quality/`. Assemblies, contig memberships and bins go to the existing workflow output directories.
+| Result | Path under `--outdir` |
+| --- | --- |
+| Sample and MAG stage status | `auto/status.tsv` |
+| CheckM2 and EukCC quality | `auto/quality/` and `euk_quality/` |
+| Representative FASTAs and membership | `v1_nrmag_catalog/nrmag_catalog/` and `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| Per-sample MAG abundance | `v1_nrmag_quant/*_nrmag_abundance.tsv` |
+| Functional annotation and bacterial GEMs | `auto/annotation/`, `auto/eukaryotic_genes/`, `auto/eukaryotic_functions/` and `auto/gem/` |
+| Viral and plasmid candidates and CheckV quality | `v1_genomad/` and `v1_viral_qc_host/*_checkv_quality.tsv` |
+| Paired reference comparison | `v1_reference_comparison/` |
+| Community growth, exchanges and share of reads-based relative abundance with a model | `v1_micom_fba/` |
 
-[CheckM2](https://github.com/chklovski/CheckM2) · [Bakta](https://github.com/oschwengers/bakta) · [CarveMe](https://github.com/cdanielmachado/carveme) · [EukCC](https://github.com/EBI-Metagenomics/EukCC) · [MetaEuk](https://github.com/soedinglab/metaeuk) · [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper)
+Look at `auto/status.tsv` for empty catalogues, missing raw reads or short
+assemblies that have no eligible contigs for geNomad. Each stage that ran
+records its evidential state in TSV. Model predictions depend on the supplied
+medium and the fraction of sample relative abundance represented by a GEM.
