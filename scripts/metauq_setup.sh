@@ -18,7 +18,7 @@ Usage: bash metauq_setup.sh [options]
   --bundle smoke|core|full
       smoke: MetaUQ image only (default).
       core: core workflow images and core reference databases.
-      full: all published workflow images and core reference databases.
+      full: all pinned registry images and core reference databases.
   --phase images|databases|all  Prepare just one phase or both (default: all).
   --runtime auto|docker|apptainer|singularity
   --directory PATH              Setup directory (default: ./metauq-setup).
@@ -130,6 +130,7 @@ if [[ "$bundle" != smoke ]]; then
                 process !~ /^(V1_SRA_FETCH|V1_FASTQC|V1_MULTIQC|V1_HOSTILE_DEHOST)$/)
                 next
             if (NF == 1 && $0 ~ /params\.metauq_container/) next
+            if (process == "AUTO_LORBIN" && $0 ~ /container[[:space:]]*\{[[:space:]]*params\.lorbin_container[[:space:]]*\}/) next
             if (NF != 3 || $2 !~ /^quay\.io\/biocontainers\//) {
                 print "Unrecognized container declaration in " FILENAME > "/dev/stderr"
                 exit 1

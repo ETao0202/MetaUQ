@@ -254,7 +254,10 @@ curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/se
 | Download the full release image bundle | `bash metauq-setup.sh --bundle full --phase images --runtime apptainer` |
 | Download the core databases only | `bash metauq-setup.sh --bundle core --phase databases --runtime apptainer` |
 
-The installer prepares the published release's core databases. Optional
+The installer prepares the published release's core databases. When run from
+a checkout, the full bundle uses its pinned registry images. Build
+[LorBin separately](auto.md#choose-a-long-read-binner) if you select it.
+Optional
 references for `auto_full` follow the [database layout](auto.md#database-directory).
 Add `--cache-dir`, `--db-dir` or `--directory` to use shared storage. Rerun the
 same setup command after an interrupted download.
