@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'HELP'
+Usage
+  ./scripts/metauq test
+  ./scripts/metauq plan INPUT
+  ./scripts/metauq run INPUT
+
+INPUT can be a FASTQ folder, a long-read FASTQ, a paired SRA accession,
+a contigs-and-BAM folder, a MAG folder, or a sample CSV.
+
+Set METAUQ_DB_ROOT once for real analysis. The plan and fixture need no
+databases. Add Nextflow arguments after INPUT, for example -resume.
+
+Optional environment settings
+  METAUQ_RUNTIME       apptainer, singularity or docker
+  METAUQ_EXECUTOR      slurm or local
+  METAUQ_SITE_CONFIG   Path to your site's Nextflow configuration
+HELP
+}
+
+fail() {
+    printf 'MetaUQ: %s\n' "$*" >&2
+    exit 2
+}
+
+action=${1:-}
+case "$action" in
+    ''|-h|--help) usage; exit 0 ;;
+    plan|run|test) shift ;;
+    *) fail "Use test, plan or run. See --help." ;;
+esac
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    usage
+    exit 0
+fi
+
+input=
+if [[ $action == plan || $action == run ]]; then
+    [[ $# -ge 1 && -n $1 && $1 != -* ]] || fail "Supply one input path or public accession after $action."
+    input=$1
+    shift
+fi
+
+command -v nextflow >/dev/null 2>&1 || fail 'Nextflow is missing. Check nextflow -version.'
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+launch=(nextflow)
+if [[ -n ${METAUQ_SITE_CONFIG:-} ]]; then
+    [[ -r $METAUQ_SITE_CONFIG ]] || fail "Cannot read site config: $METAUQ_SITE_CONFIG"
+    launch+=(-c "$METAUQ_SITE_CONFIG")
+fi
+launch+=(run "$repo")
+
+if [[ $action == plan ]]; then
+    exec "${launch[@]}" -profile auto_full --input "$input" --plan_only "$@"
+fi
+
+runtime=${METAUQ_RUNTIME:-}
+if [[ -z $runtime ]]; then
+    for candidate in apptainer singularity docker; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            runtime=$candidate
+            break
+        fi
+    done
+fi
+case "$runtime" in
+    apptainer|singularity|docker) ;;
+    '') fail 'No container runtime found. Load Apptainer or Singularity, or start Docker.' ;;
+    *) fail 'METAUQ_RUNTIME must be apptainer, singularity or docker.' ;;
+esac
+command -v "$runtime" >/dev/null 2>&1 || fail "Cannot find $runtime in PATH."
+if [[ $runtime == docker ]] && ! docker info >/dev/null 2>&1; then
+    fail 'Docker is not running or this shell cannot connect to it.'
+fi
+
+executor=${METAUQ_EXECUTOR:-}
+if [[ -z $executor ]]; then
+    executor=local
+    if command -v sbatch >/dev/null 2>&1; then
+        executor=slurm
+    fi
+fi
+case "$executor" in
+    local) execution_profile= ;;
+    slurm)
+        command -v sbatch >/dev/null 2>&1 || fail 'Cannot find sbatch in PATH.'
+        execution_profile=slurm, ;;
+    *) fail 'METAUQ_EXECUTOR must be local or slurm.' ;;
+esac
+
+if [[ $action == test ]]; then
+    exec "${launch[@]}" -profile "test,${execution_profile}${runtime}" "$@"
+else
+    exec "${launch[@]}" -profile "auto_full,${execution_profile}${runtime}" --input "$input" "$@"
+fi

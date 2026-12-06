@@ -14,6 +14,23 @@ revision that contains myloasm, QuickBin and EukCC.
 | [Grouped and optional workflow wiring](#5-grouped-and-optional-workflow-wiring) | Generated fixture | Nextflow routes inputs through the selected branches |
 | [Independent scoring tools](#6-independent-scoring-tools) | Small public controls with known answers | The evaluators produce and check quantitative results |
 
+## First real input
+
+From the current checkout, use **DRR466876**, a public Illumina paired WGS run
+from the Mori mock community. Its two compressed FASTQs total about 0.69 GB.
+[ENA run metadata](https://www.ebi.ac.uk/ena/browser/view/DRR466876) · [Source study](https://doi.org/10.1093/dnares/dsad010)
+
+```bash
+./scripts/metauq plan DRR466876
+./scripts/metauq run DRR466876 --outdir test-mori
+```
+
+Prepare the [database directory](auto.md#database-directory) before running.
+In `test-mori/`, `pipeline_info/execution_trace.tsv` lists executed tasks and
+their status. `auto/status.tsv` lists the sample and MAG decisions. This run
+covers the paired-short-read route. Use the platform-specific and standalone
+checks below for long reads, eukaryotic MAGs and other input types.
+
 ## Select a runtime and test directory
 
 Run these commands in the shell where you will use Nextflow. On a cluster,

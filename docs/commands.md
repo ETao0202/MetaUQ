@@ -9,8 +9,20 @@
 | Run a standalone stage or score a benchmark | [Standalone commands](#standalone-commands) |
 
 The study commands use a checkout of MetaUQ. Run them from that checkout.
-Choose one runtime your machine provides. The full database-backed workflow
+The launcher selects Apptainer, Singularity or Docker from your environment.
+It selects Slurm when `sbatch` is available. The full database-backed workflow
 is intended for Linux x86-64. The public fixture also supports Mac with Docker.
+
+```bash
+./scripts/metauq test
+./scripts/metauq plan reads/
+./scripts/metauq run reads/
+```
+
+Use `METAUQ_RUNTIME` or `METAUQ_EXECUTOR` to make the choice explicit. For a
+cluster that requires a local Nextflow configuration, set
+`METAUQ_SITE_CONFIG=/path/to/cluster.config` before running. Add `-resume` or
+`--outdir NAME` after the input when needed.
 
 | Where you run | Nextflow profile |
 | --- | --- |
@@ -49,10 +61,11 @@ export METAUQ_DB_ROOT=/path/to/metauq-databases
 Then run the full automatic preset on your input.
 
 ```bash
-nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
+./scripts/metauq run reads/
 ```
 
-On Slurm with Apptainer, use this command with your
+The output defaults to `results_metauq/`. To set the profile yourself on
+Slurm, use the direct command with your
 [site configuration](tutorial.md#slurm-cluster).
 
 ```bash
@@ -76,7 +89,7 @@ selected long-read binner.
 Preview the identified input types and planned analyses before launching:
 
 ```bash
-nextflow run . -profile auto_full --input reads/ --plan_only
+./scripts/metauq plan reads/
 ```
 
 The preview reads input metadata and prints a table in the terminal.
@@ -84,8 +97,10 @@ Database checks run when you launch the analysis.
 
 ## Choose your input
 
-Use the same full-preset command and substitute one row's arguments for
-`--input reads/`.
+Use the same full-preset command and substitute one row's input for `reads/`.
+The options starting with `--sra` and `--sra_list` are for direct Nextflow usage.
+For one run, the launcher takes the accession as input, for example
+`./scripts/metauq run DRR466876`.
 
 | Starting data | Arguments |
 | --- | --- |

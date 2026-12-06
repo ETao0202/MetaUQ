@@ -23,13 +23,13 @@ Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database
 From the current checkout, run all applicable automatic stages with:
 
 ```bash
-nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
+./scripts/metauq run reads/
 ```
 
-Use `auto_full,slurm,apptainer` on Slurm, or `auto_full,docker` where Docker
-is available. Supply a paired FASTQ directory, a public accession, HiFi or ONT
-FASTQ with its platform headers, contigs with a BAM, or existing MAGs.
-Add `--plan_only` to preview the route.
+Use `./scripts/metauq plan reads/` to preview the route. The launcher selects
+an available container runtime and uses Slurm when `sbatch` is available.
+Supply a FASTQ directory, a public accession, a long-read FASTQ, contigs with a
+BAM, or existing MAGs.
 [Copy the command for your input](docs/commands.md#choose-your-input).
 
 ## What MetaUQ does
