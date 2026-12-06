@@ -97,25 +97,40 @@ Database checks run when you launch the analysis.
 
 ## Choose your input
 
-Use the same full-preset command and substitute one row's input for `reads/`.
-The options starting with `--sra` and `--sra_list` are for direct Nextflow usage.
-For one run, the launcher takes the accession as input, for example
-`./scripts/metauq run DRR466876`.
+Keep one R1/R2 pair per sample in a reads directory.
 
-| Starting data | Arguments |
+```text
+reads/
+  S01_R1.fastq.gz
+  S01_R2.fastq.gz
+  S02_R1.fastq.gz
+  S02_R2.fastq.gz
+```
+
+| Starting data | Command from the checkout |
 | --- | --- |
-| Folder of paired FASTQs named `sample_R1` and `sample_R2` | `--input reads/` |
-| Selected paired FASTQs | `--input 'reads/*_R{1,2}.fastq.gz'` |
-| One public paired sequencing run | `--sra DRR466876` |
-| Multiple public paired runs | `--sra_list runs.txt` |
-| PacBio HiFi FASTQ with CCS headers | `--input hifi.fastq.gz` |
-| Oxford Nanopore FASTQ with platform headers | `--input ont.fastq.gz` |
-| Long reads whose FASTQ headers were replaced | `--input reads.fastq.gz --read_type hifi` or `--read_type ont` |
-| Folder containing one contig FASTA and one BAM | `--input assembly/` |
-| Explicit contig and alignment files | `--input contigs.fa --bam aligned.bam` |
-| One FASTA per MAG | `--input mags/` |
-| Known fungal MAGs | `--input fungal_mags/ --auto_domain fungi` |
-| A mixture of input types or nonstandard filenames | `--input samples.csv` using the [input templates](auto.md#choose-the-input-you-have) |
+| Directory of paired FASTQs | `./scripts/metauq run reads/` |
+| Selected pairs in a directory | `./scripts/metauq run 'reads/*_R{1,2}.fastq.gz'` |
+| One subdirectory per sample, with sample IDs in FASTQ names | `./scripts/metauq run 'reads/*/*_R{1,2}.fastq.gz'` |
+| One public paired sequencing run | `./scripts/metauq run DRR466876` |
+| PacBio HiFi reads | `./scripts/metauq run hifi.fastq.gz --read_type hifi` |
+| Oxford Nanopore reads | `./scripts/metauq run ont.fastq.gz --read_type ont` |
+| One contig FASTA and its matching BAM in a directory | `./scripts/metauq run assembly/` |
+| Explicit contig and BAM paths | `./scripts/metauq run contigs.fa --bam aligned.bam` |
+| One FASTA per existing MAG | `./scripts/metauq run mags/` |
+| Known fungal MAGs | `./scripts/metauq run fungal_mags/ --auto_domain fungi` |
+| A mixture of input types or nonstandard filenames | `./scripts/metauq run samples.csv` using the [sample sheet templates](auto.md#choose-the-input-you-have) |
+
+Replace `run` with `plan` to see the recognized samples and analysis routes.
+A directory matches files at its top level. Use a quoted pattern for
+subdirectories with filenames such as `S01_R1.fastq.gz`. If the sample name
+appears only in the subdirectory name, use the
+[paired-read CSV template](../examples/auto/short-reads.csv).
+Keep raw reads, MAGs and assemblies in separate input directories. Each
+FASTA in a directory of FASTAs is treated as an existing genome, so supply
+an unbinned assembly with its BAM.
+
+For several public paired runs, use the [Nextflow accession-list option](auto.md#choose-the-input-you-have).
 
 ## Choose what runs
 

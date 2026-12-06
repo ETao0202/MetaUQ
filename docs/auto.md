@@ -24,7 +24,8 @@ nextflow run . -profile apptainer --mode auto \
 
 The workflow also matches names ending in `_1` and `_2` or `_R1_001` and
 `_R2_001`. Use a quoted glob such as `'reads/*_R{1,2}.fastq.gz'` to select
-part of a directory. Each sample must resolve to one paired set.
+part of a directory. A directory input reads files at its top level. Each
+sample must resolve to one paired set.
 
 On a Docker workstation select `-profile docker`. On Slurm select
 `-profile slurm,apptainer` and add `-c site.config` if your cluster requires
@@ -40,7 +41,7 @@ runtime selection. Append `-resume` to retry in the same run directory.
 | Public paired reads | `--sra DRR466876`, comma-separated run accessions or `--sra_list runs.txt` with one accession per line | SRA Toolkit downloads the paired reads and sends them through the short-read route |
 | PacBio HiFi or ONT | `--input reads.fastq.gz` with platform headers. Use `--read_type hifi` or `ont` for renamed headers. A [CSV](../examples/auto/long-reads.csv) can specify the platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin |
 | Existing assembly and alignment | `--input assembly/` with one contig FASTA and one BAM, or `--input contigs.fa --bam aligned.bam`. For multiple pairs use a [CSV](../examples/auto/contigs-bam.csv). | QuickBin checks that the BAM references match the FASTA and generates bins |
-| Existing genomes or MAGs | `--input genome.fna.gz`, `--input mags/` or a [CSV](../examples/auto/genomes.csv) with `sample_id,genome,domain` | Each FASTA supplies one genome for quality assessment and downstream analysis |
+| Existing genomes or MAGs | `--input genome.fna.gz`, `--input mags/` or a [CSV](../examples/auto/genomes.csv) with `sample_id,genome,domain` | Each FASTA can contain multiple contigs from one genome. To bin a whole assembly, supply its contig FASTA with the matching BAM. |
 | Different inputs in one run | [Mixed CSV](../examples/auto/mixed.csv), with one input type per row | Each sample follows its own route in the same run |
 
 FASTQ and FASTA inputs can be gzip-compressed. Relative paths in a CSV

@@ -17,20 +17,20 @@ For long-read assembly with paired short-read profiling and binning, see the
 
 [One-input analysis](docs/auto.md) · [Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Test it yourself](docs/self-test.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
-## Run from one input
+## Run from a FASTQ or MAG directory
 
 Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory).
-From the current checkout, run all applicable automatic stages with:
+From the current checkout, pass the directory directly.
 
 ```bash
 ./scripts/metauq run reads/
 ```
 
-Use `./scripts/metauq plan reads/` to preview the route. The launcher selects
-an available container runtime and uses Slurm when `sbatch` is available.
-Supply a FASTQ directory, a public accession, a long-read FASTQ, contigs with a
-BAM, or existing MAGs.
-[Copy the command for your input](docs/commands.md#choose-your-input).
+Use one pair per sample with names such as `S01_R1.fastq.gz` and
+`S01_R2.fastq.gz`. For existing bins, pass `mags/` with one FASTA per MAG.
+The launcher selects an available container runtime and uses Slurm when
+`sbatch` is available. See the [input examples](docs/commands.md#choose-your-input)
+for public accessions, long reads and assemblies with BAMs.
 
 ## What MetaUQ does
 

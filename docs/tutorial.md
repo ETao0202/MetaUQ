@@ -82,15 +82,30 @@ Check that the summary contains two rows, one for each fixture sample:
 cut -f1-3 results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv
 ```
 
-The fixture uses bundled tables. To run real reads in your current checkout,
-set `METAUQ_DB_ROOT` once and select an input from the
-[automatic workflow commands](commands.md#choose-your-input).
-Steps 3 and 4 describe the original short-read entry point in the tagged
-release, including grouped assembly and custom sample sheets.
+The fixture uses bundled tables.
+
+### Run a FASTQ or MAG directory
+
+In the current checkout, set `METAUQ_DB_ROOT` to your prepared
+[database directory](auto.md#database-directory). Put paired files such as
+`S01_R1.fastq.gz` and `S01_R2.fastq.gz` together in `reads/`. MetaUQ pairs
+them by sample name.
+
+```bash
+./scripts/metauq plan reads/
+./scripts/metauq run reads/ --outdir results
+```
+
+Replace `reads/` with `mags/` to start from one FASTA per existing MAG.
+Use the [input examples](commands.md#choose-your-input) for long reads and
+contig assemblies with matching BAMs.
+
+Steps 3 and 4 cover the original short-read entry point in the tagged release
+and show how to prepare a sample sheet for grouped assembly.
 
 ## 3. Prepare inputs and databases
 
-### Paired FASTQs
+### Paired FASTQs for the tagged release
 
 Create `samplesheet.csv` in your working directory. Use paths readable by
 the compute nodes. Add a `group_id` column if using grouped assembly.

@@ -20,16 +20,27 @@ From the current checkout, use **DRR466876**, a public Illumina paired WGS run
 from the Mori mock community. Its two compressed FASTQs total about 0.69 GB.
 [ENA run metadata](https://www.ebi.ac.uk/ena/browser/view/DRR466876) · [Source study](https://doi.org/10.1093/dnares/dsad010)
 
+Prepare the [database directory](auto.md#database-directory) for the run.
+
 ```bash
 ./scripts/metauq plan DRR466876
 ./scripts/metauq run DRR466876 --outdir test-mori
 ```
 
-Prepare the [database directory](auto.md#database-directory) before running.
-In `test-mori/`, `pipeline_info/execution_trace.tsv` lists executed tasks and
-their status. `auto/status.tsv` lists the sample and MAG decisions. This run
-covers the paired-short-read route. Use the platform-specific and standalone
-checks below for long reads, eukaryotic MAGs and other input types.
+To test directory input with the same public run, place the downloaded
+`DRR466876_1.fastq.gz` and `DRR466876_2.fastq.gz` together in `reads/`.
+
+```bash
+./scripts/metauq plan reads/
+./scripts/metauq run reads/ --outdir test-mori-folder
+```
+
+The preview should list one sample, `DRR466876`, with the `short` route.
+
+In the selected output directory, `pipeline_info/execution_trace.tsv` lists
+executed tasks and their status. `auto/status.tsv` lists the sample and MAG
+decisions. Use the platform-specific and standalone checks below for long
+reads, eukaryotic MAGs and other input types.
 
 ## Select a runtime and test directory
 
