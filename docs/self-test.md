@@ -1,8 +1,115 @@
 # Test MetaUQ yourself
 
-Work through the checks that match your inputs. Each section identifies the
-files to inspect and what the check demonstrates. The examples use a fixed
-revision that contains myloasm, QuickBin and EukCC.
+Start by testing the downloaded checkout. Then use the commands below for
+each input type you want to try. The tests of the earlier release farther
+down use their own fixed revision.
+
+## Start with a fresh checkout
+
+```bash
+git clone https://github.com/ETao0202/MetaUQ.git
+cd MetaUQ
+git rev-parse HEAD
+./scripts/metauq test
+```
+
+Install Java, Nextflow and one compatible runtime using the
+[environment guide](tutorial.md#1-identify-your-computer-or-cluster).
+The short commands use the available container runtime and choose Slurm
+when `sbatch` is available. If your site needs an account, partition or
+cache configuration, set `METAUQ_SITE_CONFIG` to the path of your
+[site configuration](tutorial.md#slurm-cluster) before running.
+
+Set the output root to a writable directory with space for results and
+intermediate files. On a cluster, use a location accessible on compute nodes.
+Set `METAUQ_DB_ROOT` to a prepared database directory before the real runs.
+
+```bash
+export METAUQ_DB_ROOT=/absolute/path/to/databases
+export METAUQ_TEST_ROOT="${PWD%/*}/metauq-tests"
+mkdir -p "$METAUQ_TEST_ROOT"
+```
+
+`./scripts/metauq plan INPUT` previews the full workflow's input routing and
+proposed analyses. Use `core` to test recovery with the basic databases.
+Use `run` to include the downstream analyses supported by the input.
+[Database layout and module requirements](auto.md#database-directory).
+For example, the following prepares the three core databases in the checkout
+on Linux with Apptainer. Reuse a compatible site copy when available.
+
+```bash
+bash scripts/metauq_setup.sh --runtime apptainer --bundle core --phase databases \
+  --db-dir "$METAUQ_DB_ROOT" --directory "$METAUQ_TEST_ROOT/setup"
+```
+
+If the biological domain is unknown, the automatic workflow also needs
+[the EukCC database](usage.md#assess-eukaryotic-mag-quality-with-eukcc). The
+full workflow uses the additional databases for the stages it selects.
+
+## Choose a test by input
+
+Replace the example paths with your files. The paths in the output column
+are relative to the output directory named in the example.
+
+| Your input | What it should contain | Command | Inspect |
+| --- | --- | --- | --- |
+| Paired short reads in one directory | `S01_R1.fastq.gz` and `S01_R2.fastq.gz`, one pair per sample | `./scripts/metauq core reads/ --outdir "$METAUQ_TEST_ROOT/short"` | `auto/status.tsv`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| Paired reads in separate sample directories | `reads/S01/S01_R1.fastq.gz` and `reads/S01/S01_R2.fastq.gz` | `./scripts/metauq core 'reads/*/*_R{1,2}.fastq.gz' --outdir "$METAUQ_TEST_ROOT/nested"` | One input row per sample in `auto/status.tsv` |
+| Public paired sequencing accession | A paired run such as `DRR466876` | `./scripts/metauq core DRR466876 --outdir "$METAUQ_TEST_ROOT/sra"` | SRA fetch and later sample tasks in `pipeline_info/execution_trace.tsv` |
+| PacBio HiFi reads | One HiFi FASTQ per sample | `./scripts/metauq core hifi.fastq.gz --read_type hifi --outdir "$METAUQ_TEST_ROOT/hifi"` | `longread_assembly/`, `longread_binning/` |
+| Oxford Nanopore reads | One ONT FASTQ per sample | `./scripts/metauq core ont.fastq.gz --read_type ont --outdir "$METAUQ_TEST_ROOT/ont"` | `longread_assembly/`, `longread_binning/` |
+| Existing assembly with reads aligned | `assembly/contigs.fa` and an `assembly/aligned.bam` against exactly those contigs | `./scripts/metauq core assembly/ --outdir "$METAUQ_TEST_ROOT/assembly"` | `longread_binning/`, the `binner` row in `auto/status.tsv` |
+| Existing bacterial MAGs | One FASTA per MAG in `mags/` | `./scripts/metauq core mags/ --auto_domain bacteria --outdir "$METAUQ_TEST_ROOT/mags"` | `auto/quality/`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| Existing fungal MAGs | One FASTA per genome in `fungal_mags/` | `./scripts/metauq core fungal_mags/ --auto_domain fungi --outdir "$METAUQ_TEST_ROOT/fungi"` | `euk_quality/` |
+| Mixed inputs or custom FASTQ names | [CSV templates](auto.md#choose-the-input-you-have) with one input type per row. For multiple inputs, use unique sample IDs. | `./scripts/metauq core samples.csv --outdir "$METAUQ_TEST_ROOT/mixed"` | Expected sample IDs and input types in `auto/status.tsv` |
+
+To compare ANI thresholds on the same bacterial MAGs, reuse the work
+directory and give each run a distinct output folder.
+
+```bash
+./scripts/metauq core mags/ --auto_domain bacteria --derep_ani 99 \
+  --outdir "$METAUQ_TEST_ROOT/ani-99" -w "$METAUQ_TEST_ROOT/ani-work"
+./scripts/metauq core mags/ --auto_domain bacteria --derep_ani 99.9 \
+  --outdir "$METAUQ_TEST_ROOT/ani-99.9" -w "$METAUQ_TEST_ROOT/ani-work" -resume
+```
+
+The numbers are examples. Compare the two `v1_nrmag_catalog/nrmag_clusters.tsv`
+tables. Choose `--derep_af` separately if your study requires a different
+alignment coverage cutoff. [How skani thresholds are applied](commands.md#set-ani-and-aligned-fraction).
+
+## Try downstream analyses
+
+Prepare the relevant databases, then use the same input or a catalogue from an
+earlier run. The [command guide](commands.md#stages-in-the-full-preset) lists
+the tools, required inputs and output location by stage.
+
+```bash
+./scripts/metauq run reads/ --outdir "$METAUQ_TEST_ROOT/full-reads"
+./scripts/metauq core mags/ --auto_domain bacteria --auto_analyses annotation,gem \
+  --outdir "$METAUQ_TEST_ROOT/mag-annotation"
+```
+
+The first command runs the full preset for the paired reads. Open
+`auto/status.tsv` to see which stages ran and where a stage had no eligible
+inputs. The second starts from existing bacterial MAGs and produces Bakta
+annotations and CarveMe models for eligible catalogue representatives.
+The [output guide](auto.md#find-the-results) lists the directories.
+
+For grouped co-assembly, linked short and long libraries, alternate
+assemblers, strain-level coverage and pangenome analysis, use
+[the advanced input and workflow examples](commands.md#additional-workflows).
+
+| Feature you want to check | Input to use | Where to start |
+| --- | --- | --- |
+| Grouped co-assembly | At least two paired samples in the same `group_id` | [Short-read settings](#try-one-optional-setting-at-a-time) |
+| Short-read consensus bins | Paired reads with sufficient depth to produce bins | `./scripts/metauq core reads/ --enable_bin_refine --outdir "$METAUQ_TEST_ROOT/refined"` |
+| Long-read assembler comparison | The same HiFi or ONT reads in a `sample_id,long_reads` CSV | [Select a long-read assembler](usage.md#choose-a-long-read-preset-or-tools) |
+| Long-read assembly with short-read evidence | Short reads and long reads from each matched sample | [Combined input example](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
+| Community metabolic modelling | Reads that recover bacterial MAGs, plus a [study medium](auto.md#database-directory) | `./scripts/metauq core reads/ --auto_analyses community --outdir "$METAUQ_TEST_ROOT/community"` |
+| External workflow adapter | A completed nf-core/mag results directory | [Read nf-core/mag outputs](tutorial.md#5-read-existing-nf-coremag-outputs) |
+| Compare tools against known answers | Public benchmark fixtures or your own matching truth tables | [Independent scoring tools](#6-independent-scoring-tools) |
+
+## Test the earlier release
 
 | What to test | Inputs | What a pass shows |
 | --- | --- | --- |

@@ -1,12 +1,10 @@
 # MetaUQ tutorial
 
-Start with the public fixture, then choose FASTQ, public accessions or an
-existing assembly. The fixture and original short-read examples use the tagged
-release `v1.1.1`. For the automatic workflow in the current checkout, use the
-[one-command guide](commands.md#run-everything-with-one-command).
-
-For copyable validation commands and expected results, use
-[Test MetaUQ yourself](self-test.md).
+Use the [from-scratch test guide](self-test.md#start-with-a-fresh-checkout)
+to try the current GitHub version. It includes commands for FASTQ directories,
+accessions, HiFi, ONT, assemblies with BAMs and existing MAGs.
+The environment notes below apply to all of these. The commands farther down
+for the original short-read workflow use the tagged release `v1.1.1`.
 
 ## 1. Identify your computer or cluster
 
