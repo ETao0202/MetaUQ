@@ -97,6 +97,11 @@
       "type": ["string", "null"],
       "description": "BAM aligned to the supplied assembly for contig_binning."
     },
+    "plan_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "Classify the input and show the planned routes without launching analysis tasks."
+    },
     "auto_db_root": {
       "type": [
         "string",

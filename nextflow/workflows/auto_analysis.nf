@@ -41,6 +41,38 @@ def autoInputFile(base, value, label, suffix) {
     return path
 }
 
+def autoFastqPlatform(path) {
+    def sampled = java.nio.file.Files.newInputStream(path).withCloseable { raw ->
+        def content = path.name.toLowerCase(Locale.ROOT).endsWith('.gz') ?
+            new java.util.zip.GZIPInputStream(raw) : raw
+        new BufferedReader(new InputStreamReader(content, java.nio.charset.StandardCharsets.UTF_8)).withCloseable { reader ->
+            reader.lines().limit(64).toList().collate(4)
+        }
+    }
+    if (!sampled) {
+        error "[INPUT ERROR] FASTQ '${path}' has no reads."
+    }
+    def detected = sampled.collect { record ->
+        if (record.size() != 4 || !record[0].startsWith('@') || !record[1] ||
+            !record[2].startsWith('+') || record[3].length() != record[1].length()) {
+            error "[INPUT ERROR] Expected complete four-line FASTQ records in '${path}'."
+        }
+        def fields = record[0].split(/\s+/)
+        if (fields[0] ==~ /(?i)@m[^\/\s]+\/[0-9]+\/ccs(?:\/(?:fwd|rev))?(?:\/[0-9]+_[0-9]+)?/) {
+            return 'hifi'
+        }
+        if ((fields[0] ==~ /(?i)@[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/) &&
+            fields.drop(1).any { it ==~ /ch(?:=|:i:)[0-9]+/ }) {
+            return 'ont'
+        }
+        return 'unknown'
+    } as Set
+    if (detected.size() > 1) {
+        error "[INPUT ERROR] Conflicting read headers in '${path}'. Supply one consistently formatted FASTQ per input."
+    }
+    return detected.find { it != 'unknown' }
+}
+
 def autoSamples(rows, base, defaultDomain, defaultPlatform) {
     if (!rows) {
         error '[INPUT ERROR] No input files or accessions matched. Check the path, pattern, or sample sheet.'
@@ -78,11 +110,13 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
             return tuple(meta + [source: 'sra'], accession)
         }
         if (selected == ['long_reads']) {
-            def platform = (row.read_type?.toString()?.trim() ?: defaultPlatform).toLowerCase(Locale.ROOT)
+            def reads = autoInputFile(base, row.long_reads.trim(), "Long reads for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
+            def declared = row.read_type?.toString()?.trim()?.toLowerCase(Locale.ROOT)
+            def platform = declared ?: (defaultPlatform == 'short' ? autoFastqPlatform(reads) : defaultPlatform)
             if (!(platform in ['hifi', 'ont'])) {
-                error "[INPUT ERROR] Long reads for '${id}' require read_type=hifi or ont."
+                error "[INPUT ERROR] Cannot assign a long-read platform to '${reads}'. Use --read_type hifi or ont, or set read_type in the sample sheet."
             }
-            return tuple(meta + [source: platform], autoInputFile(base, row.long_reads.trim(), "Long reads for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/))
+            return tuple(meta + [source: platform], reads)
         }
         if (selected == ['genome']) {
             return tuple(meta + [source: 'genome', id: (id + '__input')], autoInputFile(base, row.genome.trim(), "Genome for ${id}", /(?i).+\.(fa|fna|fasta)(\.gz)?$/))
@@ -96,7 +130,7 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
     }
 }
 
-def autoReadPairs(reads, base, domain, platform) {
+def autoReadPairs(reads) {
     def groups = reads.collect { path ->
         def match = path.name =~ /(?i)^(.+?)[._-]R?([12])(?:[._-]([0-9]+))?\.(?:fq|fastq)(?:\.gz)?$/
         if (!match.matches()) {
@@ -104,14 +138,25 @@ def autoReadPairs(reads, base, domain, platform) {
         }
         tuple(match[0][1], match[0][2], match[0][3] ?: '', path)
     }.groupBy { it[0] }
-    def rows = groups.sort { it.key }.collect { sample, mates ->
+    return groups.sort { it.key }.collect { sample, mates ->
         def byMate = mates.groupBy { it[1] }
         if (mates.size() != 2 || byMate.keySet() != (['1', '2'] as Set) || mates[0][2] != mates[1][2]) {
             error "[INPUT ERROR] '${sample}' requires exactly one matched R1/R2 pair. Narrow the pattern or supply a sample sheet."
         }
         [sample_id: sample, fastq_1: byMate['1'][0][3].toString(), fastq_2: byMate['2'][0][3].toString()]
     }
-    autoSamples(rows, base, domain, platform)
+}
+
+def autoReadDirectory(reads, defaultPlatform) {
+    def identified = reads.collect { path ->
+        tuple(path, defaultPlatform == 'short' ? autoFastqPlatform(path) : defaultPlatform)
+    }
+    def longReads = identified.findAll { it[1] }.collect { path, platform ->
+        [sample_id: path.name.replaceFirst(/(?i)\.(fq|fastq)(\.gz)?$/, ''),
+            long_reads: path.toString(), read_type: platform]
+    }
+    def pairedReads = identified.findAll { !it[1] }.collect { it[0] }
+    return autoReadPairs(pairedReads) + longReads
 }
 
 def autoAnalysisSelection(value, compare) {
@@ -209,8 +254,38 @@ def autoStatus(meta, step, state, detail = '') {
     [meta.sample, meta.id, meta.source, meta.domain, step, state, detail, workflow.stubRun ? 'stub' : 'real'].join('\t')
 }
 
-workflow AUTO_ANALYSIS {
-    main:
+def autoInputPlan(records, analyses, plugins, binner) {
+    def routes = [
+        short: 'fastp>MEGAHIT>strobealign>SemiBin2',
+        sra: 'SRA Toolkit>fastp>MEGAHIT>strobealign>SemiBin2',
+        hifi: "Chopper>metaMDBG>minimap2>${binner}",
+        ont: "Chopper>Flye>minimap2>${binner}",
+        contigs_bam: 'QuickBin',
+        genome: 'genome quality'
+    ]
+    def header = 'sample_id\tinput_type\tdomain\troute\tapplicable_analyses\tmag_plugins'
+    def lines = records.collect { entry ->
+        def meta = entry[0]
+        def hasShort = meta.source in ['short', 'sra']
+        def hasReads = meta.source in ['short', 'sra', 'hifi', 'ont']
+        def canHaveBacteria = meta.domain in ['auto', 'bacteria']
+        def conditions = [
+            compare: hasShort,
+            community: hasReads,
+            virome: meta.source != 'genome',
+            euk_binning: meta.source != 'genome' && meta.domain in ['auto', 'eukaryote'],
+            gem: canHaveBacteria,
+            taxonomy: meta.domain != 'eukaryote',
+            chimera: meta.domain != 'eukaryote'
+        ]
+        def applicable = analyses.findAll { step -> !conditions.containsKey(step) || conditions[step] }
+        [meta.sample, meta.source, meta.domain, routes[meta.source],
+            applicable.sort().join(',') ?: '-', canHaveBacteria ? (plugins.join(',') ?: '-') : '-'].join('\t')
+    }
+    return ([header] + lines).join('\n')
+}
+
+def autoRequest() {
     if ([params.input, params.sra, params.sra_list].count { it } != 1) {
         error '[CONFIG ERROR] Auto analysis needs exactly one of --input, --sra, or --sra_list.'
     }
@@ -250,9 +325,9 @@ workflow AUTO_ANALYSIS {
     def inputPath = inputSpec && !(inputSpec =~ /[*?{\[]/) ? file(inputSpec) : null
     def defaultDomain = params.auto_domain.toString()
     def platform = params.read_type.toString().toLowerCase(Locale.ROOT)
-    def rootPath = params.auto_db_root ?: System.getenv('METAUQ_DB_ROOT')
-    def dbRoot = rootPath ? file(rootPath) : null
-
+    if (!(platform in ['short', 'hifi', 'ont'])) {
+        error "[CONFIG ERROR] Auto mode accepts paired short reads or one long-read library per sample. Use v1_stack for hybrid input."
+    }
 
     def rows
     if (params.bam) {
@@ -272,16 +347,19 @@ workflow AUTO_ANALYSIS {
         def entries = inputPath ? inputPath.listFiles().findAll { it.isFile() } : files(inputSpec, type: 'file')
         def reads = entries.findAll { it.name ==~ /(?i).+\.(fq|fastq)(\.gz)?$/ }.sort { it.toString() }
         def assemblies = entries.findAll { it.name ==~ /(?i).+\.(fa|fna|fasta)(\.gz)?$/ }.sort { it.toString() }
+        def alignments = entries.findAll { it.name ==~ /(?i).+\.bam$/ }
         def base = file('.')
-        if (reads && assemblies) {
-            error '[INPUT ERROR] The input matches both FASTQ and FASTA. Use a narrower pattern or a sample sheet.'
+        if (reads && (assemblies || alignments)) {
+            error '[INPUT ERROR] The input matches both reads and assemblies or alignments. Use a narrower pattern or a sample sheet.'
         }
-        if (reads && platform in ['hifi', 'ont']) {
-            rows = Channel.value(autoSamples(reads.collect {
-                [sample_id: it.name.replaceFirst(/(?i)\.(fq|fastq)(\.gz)?$/, ''), long_reads: it.toString()]
-            }, base, defaultDomain, platform))
-        } else if (reads) {
-            rows = Channel.value(autoReadPairs(reads, base, defaultDomain, platform))
+        if (reads) {
+            rows = Channel.value(autoSamples(autoReadDirectory(reads, platform), base, defaultDomain, platform))
+        } else if (alignments) {
+            if (assemblies.size() != 1 || alignments.size() != 1) {
+                error '[INPUT ERROR] An assembly directory must contain one contig FASTA and one BAM. For additional input pairs, use a sample sheet.'
+            }
+            rows = Channel.value(autoSamples([[sample_id: autoGenomeName(assemblies.first().name),
+                contigs: assemblies.first().toString(), bam: alignments.first().toString()]], base, defaultDomain, platform))
         } else {
             rows = Channel.value(autoSamples(assemblies.collect {
                 [sample_id: autoGenomeName(it.name), genome: it.toString()]
@@ -296,7 +374,24 @@ workflow AUTO_ANALYSIS {
         rows = Channel.value(autoSamples([[sample_id: stem, (field): inputPath.name]], inputPath.parent, defaultDomain, platform))
     }
 
-    resolved = rows.map { records ->
+    return [rows: rows, analyses: analyses, plugins: plugins, lrBinner: lrBinner]
+}
+
+workflow AUTO_PLAN {
+    def request = autoRequest()
+    request.rows.view { records -> autoInputPlan(records, request.analyses, request.plugins, request.lrBinner) }
+}
+
+workflow AUTO_ANALYSIS {
+    main:
+    def request = autoRequest()
+    def analyses = request.analyses
+    def plugins = request.plugins
+    def lrBinner = request.lrBinner
+    def rootPath = params.auto_db_root ?: System.getenv('METAUQ_DB_ROOT')
+    def dbRoot = rootPath ? file(rootPath) : null
+
+    resolved = request.rows.map { records ->
         def domains = records.collect { it[0].domain } as Set
         def unknown = domains.contains('auto')
         def prok = unknown || domains.contains('bacteria') || domains.contains('archaea')

@@ -27,8 +27,9 @@ nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
 ```
 
 Use `auto_full,slurm,apptainer` on Slurm, or `auto_full,docker` where Docker
-is available. You can supply a paired FASTQ directory, a public accession,
-HiFi or ONT reads, contigs with a BAM, or existing MAGs.
+is available. Supply a paired FASTQ directory, a public accession, HiFi or ONT
+FASTQ with its platform headers, contigs with a BAM, or existing MAGs.
+Add `--plan_only` to preview the route.
 [Copy the command for your input](docs/commands.md#choose-your-input).
 
 ## What MetaUQ does

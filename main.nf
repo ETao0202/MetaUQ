@@ -12,7 +12,7 @@ nextflow.enable.dsl = 2
 
 include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
-include { AUTO_ANALYSIS        } from './nextflow/workflows/auto_analysis'
+include { AUTO_ANALYSIS; AUTO_PLAN } from './nextflow/workflows/auto_analysis'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
 include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY; printLongreadPresets } from './nextflow/workflows/optional_analysis'
@@ -40,7 +40,8 @@ Automatic analysis options for --mode auto
   --lorbin_container          Site-built LorBin 0.1.0 image or SIF path
   --micom_medium              Community medium TSV with reaction and flux.
                               Defaults to micom_medium.tsv in the database directory.
-  --read_type                 Use hifi or ont for direct long-read inputs
+  --read_type                 Override long-read detection with hifi or ont
+  --plan_only                 Print input routing without launching analysis tasks
   --auto_db_root              Database directory. Defaults to METAUQ_DB_ROOT.
 
 Long-read options for --mode longread_assembly
@@ -55,7 +56,8 @@ Long-read options for --mode longread_assembly
 Examples
   nextflow run . -profile apptainer --mode auto --input reads/
   nextflow run . -profile auto_full,apptainer --input reads/
-  nextflow run . -profile auto_full,apptainer --read_type hifi --input hifi.fastq.gz
+  nextflow run . -profile auto_full,apptainer --input hifi.fastq.gz
+  nextflow run . -profile auto_full --input reads/ --plan_only
   nextflow run . -profile test,docker
   nextflow run . --list_longread_presets
 
@@ -110,7 +112,7 @@ def printBanner() {
     =========================================================================
      mode          : ${params.mode}
      tier          : ${params.tier}
-     read_type     : ${params.lr_preset ? "from ${params.lr_preset}" : params.read_type}
+     read_type     : ${params.lr_preset ? "from ${params.lr_preset}" : (params.mode == 'auto' && params.read_type == 'short' ? 'auto-detect' : params.read_type)}
      assembly_mode : ${params.assembly_mode}
      db_version    : ${params.db_version}
      input / sra   : ${params.input ?: (params.sra ?: params.sra_list)}
@@ -128,6 +130,9 @@ workflow {
         }
         printLongreadPresets()
         exit(0)
+    }
+    if (params.plan_only.toString() == 'true' && params.mode != 'auto') {
+        error '[CONFIG ERROR] --plan_only requires --mode auto or -profile auto_full.'
     }
     checkSmokeRuntime()
     printBanner()
@@ -175,7 +180,11 @@ workflow {
     }
 
     if (params.mode == 'auto') {
-        AUTO_ANALYSIS()
+        if (params.plan_only.toString() == 'true') {
+            AUTO_PLAN()
+        } else {
+            AUTO_ANALYSIS()
+        }
     } else if (params.mode == 'plugin_only') {
         if (!params.input) {
             error "[CONFIG ERROR] plugin_only mode requires --input <cohort_dir> (MetaUQ TSVs or native nf-core/mag output directory)."

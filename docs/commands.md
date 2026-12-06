@@ -67,10 +67,20 @@ QC, assembly, binning, MAG quality and abundance, annotation, GEMs, taxonomy,
 chimerism, eukaryotic binning, virome, reference comparison and MICOM. It also
 enables dbCAN, eggNOG-mapper and KofamScan on bacterial MAGs.
 
-Paired short reads can run reference comparison. Long reads use the selected
-long-read binner. An existing assembly plus BAM starts at binning. A MAG
-directory starts at genome quality and annotation. Read-dependent stages
-require reads, and each supported input runs through the same Nextflow launch.
+MetaUQ pairs standard R1/R2 names and recognizes PacBio CCS and ONT FASTQ
+headers. It can also route a directory with one contig FASTA and one matching
+BAM to binning. A MAG directory starts at genome quality and annotation.
+Reference comparison runs for paired short reads. Long reads use the
+selected long-read binner.
+
+Preview the identified input types and planned analyses before launching:
+
+```bash
+nextflow run . -profile auto_full --input reads/ --plan_only
+```
+
+The preview reads input metadata and prints a table in the terminal.
+Database checks run when you launch the analysis.
 
 ## Choose your input
 
@@ -83,9 +93,11 @@ Use the same full-preset command and substitute one row's arguments for
 | Selected paired FASTQs | `--input 'reads/*_R{1,2}.fastq.gz'` |
 | One public paired sequencing run | `--sra DRR466876` |
 | Multiple public paired runs | `--sra_list runs.txt` |
-| PacBio HiFi reads | `--input hifi.fastq.gz --read_type hifi` |
-| Oxford Nanopore reads | `--input ont.fastq.gz --read_type ont` |
-| Existing contigs and alignment | `--input contigs.fa --bam aligned.bam` |
+| PacBio HiFi FASTQ with CCS headers | `--input hifi.fastq.gz` |
+| Oxford Nanopore FASTQ with platform headers | `--input ont.fastq.gz` |
+| Long reads whose FASTQ headers were replaced | `--input reads.fastq.gz --read_type hifi` or `--read_type ont` |
+| Folder containing one contig FASTA and one BAM | `--input assembly/` |
+| Explicit contig and alignment files | `--input contigs.fa --bam aligned.bam` |
 | One FASTA per MAG | `--input mags/` |
 | Known fungal MAGs | `--input fungal_mags/ --auto_domain fungi` |
 | A mixture of input types or nonstandard filenames | `--input samples.csv` using the [input templates](auto.md#choose-the-input-you-have) |

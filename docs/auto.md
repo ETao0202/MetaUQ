@@ -38,14 +38,27 @@ runtime selection. Append `-resume` to retry in the same run directory.
 | --- | --- | --- |
 | Paired short reads | `--input reads/`, a quoted glob or a [CSV](../examples/auto/short-reads.csv) with `sample_id,fastq_1,fastq_2` | fastp → MEGAHIT → strobealign and SAMtools → SemiBin2 |
 | Public paired reads | `--sra DRR466876`, comma-separated run accessions or `--sra_list runs.txt` with one accession per line | SRA Toolkit downloads the paired reads and sends them through the short-read route |
-| PacBio HiFi or ONT | `--input reads.fastq.gz --read_type hifi` (or `ont`). A [CSV](../examples/auto/long-reads.csv) can specify a platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin |
-| Existing assembly and alignment | `--input contigs.fa --bam aligned.bam` or a [CSV](../examples/auto/contigs-bam.csv) with `sample_id,contigs,bam` | QuickBin checks that the BAM references match the FASTA and generates bins |
+| PacBio HiFi or ONT | `--input reads.fastq.gz` with platform headers. Use `--read_type hifi` or `ont` for renamed headers. A [CSV](../examples/auto/long-reads.csv) can specify the platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin |
+| Existing assembly and alignment | `--input assembly/` with one contig FASTA and one BAM, or `--input contigs.fa --bam aligned.bam`. For multiple pairs use a [CSV](../examples/auto/contigs-bam.csv). | QuickBin checks that the BAM references match the FASTA and generates bins |
 | Existing genomes or MAGs | `--input genome.fna.gz`, `--input mags/` or a [CSV](../examples/auto/genomes.csv) with `sample_id,genome,domain` | Each FASTA supplies one genome for quality assessment and downstream analysis |
 | Different inputs in one run | [Mixed CSV](../examples/auto/mixed.csv), with one input type per row | Each sample follows its own route in the same run |
 
 FASTQ and FASTA inputs can be gzip-compressed. Relative paths in a CSV
 are resolved from the sample sheet's directory. An accession can also be
 supplied as `--input DRR466876`.
+
+MetaUQ samples up to 16 FASTQ records to recognize PacBio CCS and ONT headers.
+A directory can contain conventional paired short-read filenames alongside
+recognized long-read files. Each long-read file is one sample. Merge chunks
+from the same long-read library before supplying the file. When a single FASTQ
+lacks platform information, supply the platform with `--read_type`. For mixed
+inputs with ambiguous filenames or file types, use the CSV.
+[PacBio CCS read IDs](https://pacbiofileformats.readthedocs.io/en/13.1/BAM.html#qname-convention) · [Oxford Nanopore FASTQ headers](https://software-docs.nanoporetech.com/output-specifications/26.01/read_formats/fastq/#record-structure)
+
+Use `--plan_only` with the same input and analysis flags to print the proposed
+routes. The plan applies to the supplied reads, contigs, or MAGs. Actual
+taxonomic assignments and downstream eligibility are decided during the run.
+[Preview command](commands.md#run-everything-with-one-command)
 
 Tiara estimates domain for candidate MAGs whose domain is unspecified. The
 default assignment requires support across at least 80% of total bin bases.

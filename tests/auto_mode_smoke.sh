@@ -14,19 +14,25 @@ process {
     withName: 'AUTO_GTDB_TK' { memory = '256 MB' }
 }
 CONFIG
-mkdir r1 r2 paired
+mkdir r1 r2 paired detect assembly_in
 printf '@read\nACGT\n+\nIIII\n' > r1/reads.fastq
 cp r1/reads.fastq r2/reads.fastq
 cp r1/reads.fastq paired/fast_S1_R1_001.fastq
 cp r2/reads.fastq paired/fast_S1_R2_001.fastq
+printf '@m64001_251206_101010/45/ccs\nACGT\n+\nIIII\n' | gzip -c > detect/hifi.fastq.gz
+printf '@987cf1ed-892c-402b-8b4c-be4458a14e40\tch:i:63\nACGT\n+\nIIII\n' > detect/ont.fastq
+printf '@987cf1ed-892c-402b-8b4c-be4458a14e41 runid=example ch=15\nACGT\n+\nIIII\n' > detect/ont_legacy.fastq
+cp r1/reads.fastq detect/short_R1.fastq
+cp r2/reads.fastq detect/short_R2.fastq
+
 printf 'reaction\tflux\nEX_glc__D_m\t10\n' > medium.tsv
 printf '>contig\nACGT\n' > genome.fa
 printf 'placeholder\n' > fake.bam
 cat > samples.csv <<'CSV'
 sample_id,domain,fastq_1,fastq_2,long_reads,read_type,genome,contigs,bam,accession
 short,auto,r1/reads.fastq,r2/reads.fastq,,,,,,
-hifi,bacteria,,,r1/reads.fastq,hifi,,,,
-ont,bacteria,,,r1/reads.fastq,ont,,,,
+hifi,bacteria,,,detect/hifi.fastq.gz,,,,,
+ont,bacteria,,,detect/ont.fastq,,,,,
 bacterium,bacteria,,,,,genome.fa,,,
 archaeon,archaea,,,,,genome.fa,,,
 fungus,fungi,,,,,genome.fa,,,
@@ -73,6 +79,27 @@ if nextflow run "$repo/main.nf" -c resources.config --mode auto --input 'paired/
     exit 1
 fi
 grep -F 'The MICOM medium TSV needs reaction and flux columns.' invalid_medium.log
+
+nextflow run "$repo/main.nf" -profile auto_full --input detect/ --plan_only > routes.log 2>&1
+grep -F $'short\tshort\tauto\tfastp>MEGAHIT' routes.log
+grep -F $'hifi\thifi\tauto\tChopper>metaMDBG' routes.log
+grep -F $'ont\tont\tauto\tChopper>Flye' routes.log
+grep -F $'ont_legacy\tont\tauto\tChopper>Flye' routes.log
+if grep -E 'Submitted process|executor >' routes.log; then
+    echo 'Preview launched a task.' >&2
+    exit 1
+fi
+
+cp genome.fa assembly_in/contigs.fa
+cp fake.bam assembly_in/aligned.bam
+nextflow run "$repo/main.nf" -profile auto_full --input assembly_in/ --plan_only > assembly_route.log 2>&1
+grep -F $'contigs\tcontigs_bam\tauto\tQuickBin' assembly_route.log
+
+if nextflow run "$repo/main.nf" -profile auto_full --input r1/reads.fastq --plan_only > unknown_route.log 2>&1; then
+    echo 'An unlabeled single FASTQ was routed as long reads.' >&2
+    exit 1
+fi
+grep -F 'Use --read_type hifi or ont' unknown_route.log
 
 # Exercise the real skip path without geNomad, a container, or its database.
 cat > empty_contigs.nf <<NF
