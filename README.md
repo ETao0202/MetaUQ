@@ -34,15 +34,22 @@ for public accessions, long reads and assemblies with BAMs.
 
 ## What MetaUQ does
 
-- **Run a metagenome analysis.** Import paired reads, trim them, profile the
-  sample, assemble contigs, bin genomes and quantify a non-redundant MAG catalogue.
-- **Compare reference catalogues.** Map the same reads against the full and
-  pruned references, then see where counts change. Add truth labels when
-  you have them to score known-absent assignments and present-reference recall.
-- **Check cohort inputs.** An optional manifest checks sample groups, abundance
-  denominators, reference versions and subject overlap across cohort splits.
-- **Choose an analysis by input and goal.** Assemble long reads, bin an
-  existing assembly, assess eukaryotic MAGs or compare gene content.
+- **Automatic analysis from reads to results.** The full preset connects short-
+  or long-read assembly and binning to MAG quality, taxonomy, abundance,
+  gene annotation, virome analysis, bacterial GEMs and community modelling.
+  It also runs eukaryotic binning and compares full and pruned reference
+  catalogues for paired short reads.
+  [See which stages run for your input](docs/commands.md#stages-in-the-full-preset).
+- **Additional workflows.** Choose grouped co-assembly, multi-binner
+  refinement, additional long-read assemblers, strain profiling, pangenomics
+  or DRAM pathway annotation. Start a stage with the reads, BAM, assembly
+  or MAGs it needs.
+  [Choose a workflow by the result you want](docs/commands.md#additional-workflows).
+- **Compare and verify results.** Use known-truth controls to score
+  assembly, binning or taxonomic profiles. Compare abundance from full and
+  pruned references, validate sample definitions and inspect per-stage
+  evidence for a cohort.
+  [Benchmark controls](benchmark/public_controls/README.md) · [Reference comparison](docs/usage.md#6-compare-full-and-pruned-references).
 
 ## Software included
 

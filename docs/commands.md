@@ -4,8 +4,10 @@
 | --- | --- |
 | Test the installation in minutes | [Run the public fixture](#run-the-public-fixture) |
 | Run all applicable automatic analyses | [Run everything with one command](#run-everything-with-one-command) |
+| See what the full preset runs | [Stages in the full preset](#stages-in-the-full-preset) |
 | Start from a particular kind of input | [Choose your input](#choose-your-input) |
 | Run a smaller set of analyses | [Choose what runs](#choose-what-runs) |
+| Refine bins, assemble as a group, profile strains or build a pangenome | [Additional workflows](#additional-workflows) |
 | Run a standalone stage or score a benchmark | [Standalone commands](#standalone-commands) |
 
 The study commands use a checkout of MetaUQ. Run them from that checkout.
@@ -75,17 +77,6 @@ nextflow -c cluster.config run . -profile auto_full,slurm,apptainer --input read
 Use `--micom_medium path.tsv` to override the shared medium for one study. Use `-resume` from the same launch
 directory to reuse completed work.
 
-`auto_full` enables the applicable standard stages, selected by input:
-QC, assembly, binning, MAG quality and abundance, annotation, GEMs, taxonomy,
-chimerism, eukaryotic binning, virome, reference comparison and MICOM. It also
-enables dbCAN, eggNOG-mapper and KofamScan on bacterial MAGs.
-
-MetaUQ pairs standard R1/R2 names and recognizes PacBio CCS and ONT FASTQ
-headers. It can also route a directory with one contig FASTA and one matching
-BAM to binning. A MAG directory starts at genome quality and annotation.
-Reference comparison runs for paired short reads. Long reads use the
-selected long-read binner.
-
 Preview the identified input types and planned analyses before launching:
 
 ```bash
@@ -94,6 +85,30 @@ Preview the identified input types and planned analyses before launching:
 
 The preview reads input metadata and prints a table in the terminal.
 Database checks run when you launch the analysis.
+
+## Stages in the full preset
+
+`./scripts/metauq run` selects `auto_full`. The workflow hands each stage's
+files to the next stage using sample or MAG IDs. A single input can feed
+several analyses when the required data and databases are available.
+
+| Result | Tools | When it runs |
+| --- | --- | --- |
+| Downloaded, trimmed and optionally host-filtered short reads | SRA Toolkit, fastp, Hostile or minimap2 | Downloads public paired accessions. Trims paired FASTQs. Host filtering uses the configured method and reference. |
+| Short-read contigs, alignments and bins | MEGAHIT, strobealign, SAMtools, SemiBin2 | Paired short reads |
+| Long-read contigs, alignments and bins | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin | HiFi or ONT reads. QuickBin is the default binner. |
+| Bins from a previous assembly | QuickBin | One contig FASTA and its matching BAM |
+| Eukaryotic bins and quality estimates | REMAG, Tiara, EukCC | REMAG uses contigs and alignments for eukaryotic recovery. Tiara helps route genome bins of unknown domain. EukCC assesses eukaryotic bins, including supplied fungal MAGs. |
+| Nonredundant MAG catalogue, taxonomy and chimerism | CheckM2, skani, GTDB-Tk, GUNC | Bacterial and archaeal MAGs. Bins that pass CheckM2 enter the catalogue. |
+| MAG coverage and abundance | CoverM | Short or long reads with a nonempty MAG catalogue |
+| Bacterial gene functions and genome-scale models | Bakta, eggNOG-mapper, dbCAN, KofamScan, CarveMe | Bacterial catalogue representatives. The annotation branches use the proteins predicted by Bakta. CarveMe builds one model per MAG. |
+| Eukaryotic gene prediction and function | MetaEuk, eggNOG-mapper | Eukaryotic MAGs with a protein reference. Functional annotation also needs the eggNOG databases. |
+| Viral and plasmid candidates, plus viral quality estimates | geNomad, CheckV | Eligible contigs from reads or an existing assembly with BAM. CheckV runs when there are viral candidates. |
+| Full and pruned reference comparison | Sylph, CoverM | Paired short reads and a reference catalogue. The same reads are mapped to both reference sets. |
+| Community growth and exchange predictions | MICOM | Read-based MAG abundance, matching CarveMe models and a study medium |
+
+Use the [output guide](auto.md#find-the-results) to locate the FASTA, BAM,
+TSV and model files for each stage.
 
 ## Choose your input
 
@@ -158,6 +173,23 @@ comma-separated list for the analyses you want.
 
 See the [tool catalogue](modules.md) for each tool's purpose, database,
 and other flags.
+
+## Additional workflows
+
+For analyses in the short-read stack, start with the command that uses
+[`core.yml` and paired inputs](tutorial.md#4-run-the-short-read-core), then
+add the corresponding flags. The tool catalogue lists the database requirements.
+
+| Result | Tools | Entry point |
+| --- | --- | --- |
+| One assembly per group or cohort | MEGAHIT | `--assembly_mode grouped` or `--assembly_mode coassembly`. Supply explicit group IDs for group-wise co-assembly. |
+| Refined MAGs from two binners | SemiBin2, COMEBin, Binette | `--enable_bin_refine` with the CheckM2 database |
+| Alternative long-read assemblies | myloasm, hifiasm-meta, Flye, metaMDBG | [Long-read presets or assembler selection](usage.md#choose-a-long-read-preset-or-tools) |
+| Long-read assembly with paired short-read profiling and binning | Flye, Sylph, CoverM, SemiBin2 | [Combined short- and long-read inputs](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
+| A marker-based community profile or strain-level evidence | MetaPhlAn 4, inStrain | `--enable_metaphlan4` or `--enable_strains` |
+| Pathway summaries and gene families across related genomes | DRAM, Bakta, Panaroo | `--enable_dram` or `--enable_pangenome` |
+| Additional contig, genome and comparative annotations | See the tool and input for each analysis | [Contig and replicon tools](modules.md#annotate-contig-and-replicon-evidence) · [Comparative and metabolic tools](modules.md#annotate-genes-and-model-metabolism) |
+| Scores against known truth | MetaQUAST, AMBER, OPAL and catalogue comparisons | [Public benchmark controls](../benchmark/public_controls/README.md) |
 
 ## Standalone commands
 
