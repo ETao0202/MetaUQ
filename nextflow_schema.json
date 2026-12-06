@@ -107,7 +107,7 @@
     "auto_analyses": {
       "type": "string",
       "default": "annotation,gem",
-      "description": "Auto mode downstream analyses: all, none, or a comma-separated selection of annotation,gem,community,virome,compare."
+      "description": "Auto mode downstream analyses: all, none, or a comma-separated selection of annotation,gem,community,virome,compare,taxonomy,chimera,euk_binning."
     },
     "micom_medium": {
       "type": ["string", "null"],
@@ -129,6 +129,28 @@
       "default": 0.8,
       "exclusiveMinimum": 0.5,
       "maximum": 1
+    },
+    "auto_mag_plugins": {
+      "type": ["string", "null"],
+      "description": "Bacterial MAG annotation plugins: comma-separated cazy,eggnog,kofam."
+    },
+    "dbcan_db": {
+      "type": ["string", "null"],
+      "description": "Extracted database compatible with dbCAN 4.1."
+    },
+    "kofam_db": {
+      "type": ["string", "null"],
+      "description": "KOfam directory containing profiles and ko_list."
+    },
+    "auto_lr_binner": {
+      "type": "string",
+      "enum": ["quickbin", "semibin2", "lorbin"],
+      "default": "quickbin",
+      "description": "Binner for assembled HiFi and ONT reads in auto mode."
+    },
+    "lorbin_container": {
+      "type": ["string", "null"],
+      "description": "Site-built LorBin 0.1.0 image or SIF path for containerized runs."
     },
     "auto_lr_min_length": {
       "type": "integer",

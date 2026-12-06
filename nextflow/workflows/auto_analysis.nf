@@ -15,6 +15,8 @@ include { V1_SKANI_TRIANGLE; V1_DEREP_NRMAG_SKANI; V1_QUANTIFY_NRMAG_MATRIX } fr
 include { V1_CHECKV_QUALITY; V1_MICOM_COMMUNITY_FBA; V1_HOSTILE_DEHOST } from '../modules/pro_modules'
 include { METAUQ_PRUNE_DECOYS; METAUQ_COMPARE_REFERENCES; METAUQ_VERIFY_REFERENCE_MAP } from '../modules/metauq/metauq_modules'
 include { METAUQ_METAMDBG; METAUQ_FLYE; METAUQ_LONGREAD_MAP as AUTO_HIFI_MAP; METAUQ_LONGREAD_MAP as AUTO_ONT_MAP } from '../modules/longread'
+include { METAUQ_SEMIBIN_LONGREAD } from '../modules/longread'
+include { AUTO_GUNC; AUTO_GTDB_TK; AUTO_REMAG; AUTO_LORBIN; AUTO_DBCAN; AUTO_KOFAM } from '../modules/auto_catalog'
 include { METAUQ_QUICKBIN; METAUQ_EUKCC } from '../modules/optional_analysis'
 
 include {
@@ -24,7 +26,8 @@ include {
     AUTO_BAKTA_MAG
     AUTO_CARVEME_MAG
     AUTO_METAEUK_MAG
-    AUTO_EUK_FUNCTION
+    AUTO_EGGNOG_FUNCTION as AUTO_EUK_FUNCTION
+    AUTO_EGGNOG_FUNCTION as AUTO_BACTERIAL_EGGNOG
     AUTO_STAGE_MAG
     AUTO_CATALOG_INPUT
     AUTO_QUANTIFY_LONG
@@ -112,14 +115,14 @@ def autoReadPairs(reads, base, domain, platform) {
 }
 
 def autoAnalysisSelection(value, compare) {
-    def choices = ['annotation', 'gem', 'community', 'virome', 'compare']
+    def choices = ['annotation', 'gem', 'community', 'virome', 'compare', 'taxonomy', 'chimera', 'euk_binning']
     def selection = value.toString().split(',', -1).collect { it.trim().toLowerCase(Locale.ROOT) }
     if (selection == ['all']) {
         selection = choices.toList()
     } else if (selection == ['none']) {
         selection = []
     } else if (!selection.every { it in choices } || (selection as Set).size() != selection.size()) {
-        error '[CONFIG ERROR] --auto_analyses takes all, none, or a comma-separated selection of annotation,gem,community,virome,compare.'
+        error '[CONFIG ERROR] --auto_analyses takes all, none, or a comma-separated selection of annotation,gem,community,virome,compare,taxonomy,chimera,euk_binning.'
     }
     if (selection.contains('community')) {
         selection = selection + 'gem'
@@ -171,7 +174,7 @@ def autoGenomeName(id) {
     id.replaceFirst(/(?i)\.(fa|fna|fasta)(\.gz)?$/, '').replaceAll(/[^A-Za-z0-9._-]/, '_')
 }
 
-def autoBinned(meta, directory) {
+def autoBinned(meta, directory, prefix = 'bin') {
     def bins = directory.listFiles().findAll { candidate ->
         candidate.isFile() && candidate.size() > 0 && candidate.name ==~ /(?i).+\.(fa|fna|fasta)(\.gz)?$/
     }.sort { candidate -> candidate.name }
@@ -179,7 +182,7 @@ def autoBinned(meta, directory) {
         return [tuple(meta, 'binning', 'no_bins', '')]
     }
     return bins.withIndex().collect { genome, index ->
-        def id = "${meta.sample}__bin${(index + 1).toString().padLeft(5, '0')}".toString()
+        def id = "${meta.sample}__${prefix}${(index + 1).toString().padLeft(5, '0')}".toString()
         tuple(meta + [id: id], 'candidate', 'present', genome)
     }
 }
@@ -212,6 +215,20 @@ workflow AUTO_ANALYSIS {
         error '[CONFIG ERROR] Auto analysis needs exactly one of --input, --sra, or --sra_list.'
     }
     def analyses = autoAnalysisSelection(params.auto_analyses, params.compare_references.toString() == 'true')
+    if (params.enable_gtdbtk.toString() == 'true') {
+        analyses.add('taxonomy')
+    }
+    if (params.enable_gunc.toString() == 'true') {
+        analyses.add('chimera')
+    }
+    def plugins = params.auto_mag_plugins ? params.auto_mag_plugins.toString().split(',', -1).collect { it.trim() } : []
+    if (!plugins.every { it in ['cazy', 'eggnog', 'kofam'] } || plugins.size() != (plugins as Set).size()) {
+        error '[CONFIG ERROR] --auto_mag_plugins accepts a comma-separated selection of cazy,eggnog,kofam.'
+    }
+    def lrBinner = params.auto_lr_binner.toString()
+    if (!(lrBinner in ['quickbin', 'semibin2', 'lorbin'])) {
+        error '[CONFIG ERROR] --auto_lr_binner accepts quickbin, semibin2 or lorbin.'
+    }
     if (params.reference_truth && !analyses.contains('compare')) {
         error '[CONFIG ERROR] --reference_truth requires compare in --auto_analyses or --compare_references.'
     }
@@ -283,7 +300,8 @@ workflow AUTO_ANALYSIS {
         def domains = records.collect { it[0].domain } as Set
         def unknown = domains.contains('auto')
         def prok = unknown || domains.contains('bacteria') || domains.contains('archaea')
-        def bacteria = analyses.contains('annotation') && (unknown || domains.contains('bacteria'))
+        def canHaveBacteria = unknown || domains.contains('bacteria')
+        def bacteria = (analyses.contains('annotation') || plugins) && canHaveBacteria
         def euk = unknown || domains.contains('eukaryote')
         def noDb = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")
         def eukProteinPath = params.metaeuk_proteins ? file(params.metaeuk_proteins) : dbRoot?.resolve('metaeuk_proteins.faa')
@@ -291,7 +309,7 @@ workflow AUTO_ANALYSIS {
         if (euk && params.metaeuk_proteins && !eukProteinPath.isFile() && !workflow.stubRun) {
             error "[CONFIG ERROR] MetaEuk reference protein FASTA is missing: '${eukProteinPath}'."
         }
-        if (euk && params.eggnog_db && (!eggnogPath.resolve('eggnog.db').isFile() || !eggnogPath.resolve('eggnog_proteins.dmnd').isFile()) && !workflow.stubRun) {
+        if ((euk || plugins.contains('eggnog')) && params.eggnog_db && (!eggnogPath.resolve('eggnog.db').isFile() || !eggnogPath.resolve('eggnog_proteins.dmnd').isFile()) && !workflow.stubRun) {
             error "[CONFIG ERROR] eggNOG needs eggnog.db and eggnog_proteins.dmnd in '${eggnogPath}'."
         }
         def eukGenes = euk && analyses.contains('annotation') && (eukProteinPath?.isFile() || (workflow.stubRun && params.metaeuk_proteins))
@@ -299,7 +317,31 @@ workflow AUTO_ANALYSIS {
             ((eggnogPath?.resolve('eggnog.db')?.isFile() && eggnogPath?.resolve('eggnog_proteins.dmnd')?.isFile()) ||
             (workflow.stubRun && params.eggnog_db))
         def checkm = prok ? autoCheckM2(dbRoot) : noDb
+        def taxonomyDb = prok && analyses.contains('taxonomy')
+            ? autoDirectory(dbRoot, params.gtdbtk_db, 'gtdbtk_db', 'metadata/metadata.txt', 'GTDB-Tk R220 database') : noDb
+        if (taxonomyDb != noDb && !workflow.stubRun &&
+            !taxonomyDb.resolve('metadata/metadata.txt').readLines().any { it.trim() ==~ /(?i)VERSION_DATA\s*=\s*r220/ }) {
+            error '[CONFIG ERROR] GTDB-Tk 2.4.0 needs GTDB R220. Check VERSION_DATA in the database metadata.'
+        }
+        def chimeraDb = prok && analyses.contains('chimera')
+            ? autoDatabase(dbRoot, params.gunc_db, 'gunc_db/gunc_db_progenomes2.1.dmnd', null, 'GUNC DIAMOND database') : noDb
+        if (lrBinner == 'lorbin' && workflow.containerEngine && !params.lorbin_container && !workflow.stubRun &&
+            records.any { it[0].source in ['hifi', 'ont'] }) {
+            error '[CONFIG ERROR] Set --lorbin_container to a LorBin 0.1.0 image built from containers/lorbin.Dockerfile.'
+        }
         def bakta = bacteria ? autoDatabase(dbRoot, params.bakta_db, 'bakta_db', 'version.json', 'Bakta database') : noDb
+        def bacterialEggnog = canHaveBacteria && plugins.contains('eggnog')
+            ? autoDirectory(dbRoot, params.eggnog_db, 'eggnog_db', 'eggnog.db', 'eggNOG database') : noDb
+        if (bacterialEggnog != noDb && !bacterialEggnog.resolve('eggnog_proteins.dmnd').isFile() && !workflow.stubRun) {
+            error '[CONFIG ERROR] eggNOG needs eggnog_proteins.dmnd alongside eggnog.db.'
+        }
+        def dbcan = canHaveBacteria && plugins.contains('cazy')
+            ? autoDirectory(dbRoot, params.dbcan_db, 'dbcan_db', 'CAZy.dmnd', 'dbCAN 4.1 database') : noDb
+        def kofam = canHaveBacteria && plugins.contains('kofam')
+            ? autoDirectory(dbRoot, params.kofam_db, 'kofam_db', 'ko_list', 'KofamScan database') : noDb
+        if (kofam != noDb && !kofam.resolve('profiles').isDirectory() && !workflow.stubRun) {
+            error '[CONFIG ERROR] KofamScan needs profiles/ alongside ko_list.'
+        }
         def eukcc = euk ? autoDatabase(dbRoot, params.eukcc_db, 'eukcc_db', 'db_base/db_info.json', 'EukCC 2 database') : noDb
         def hasShort = records.any { it[0].source in ['short', 'sra'] }
         def hasReads = records.any { it[0].source in ['short', 'sra', 'hifi', 'ont'] }
@@ -322,6 +364,8 @@ workflow AUTO_ANALYSIS {
                 genomad: genomad, checkv: checkv, sylph: sylph, candidateList: referenceList,
                 references: references?.isDirectory() ? references : noDb, medium: medium,
                 eukGenes: eukGenes, eukFunctions: eukFunctions,
+                taxonomyDb: taxonomyDb, chimeraDb: chimeraDb,
+                bacterialEggnog: bacterialEggnog, dbcan: dbcan, kofam: kofam,
                 metaeuk: eukProteinPath?.exists() ? eukProteinPath : noDb,
                 eggnog: eggnogPath?.exists() ? eggnogPath : noDb]
     }
@@ -351,8 +395,9 @@ workflow AUTO_ANALYSIS {
     V1_CONTIG_MAP_STROBEALIGN(V1_MEGAHIT_ASSEMBLE.out.contigs.join(
         cleanShort, failOnMismatch: true, failOnDuplicate: true))
     V1_SAMTOOLS_SORT_INDEX(V1_CONTIG_MAP_STROBEALIGN.out.sam)
-    V1_SEMIBIN2_BIN(V1_MEGAHIT_ASSEMBLE.out.contigs.join(
-        V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true))
+    shortAlignments = V1_MEGAHIT_ASSEMBLE.out.contigs.join(
+        V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true)
+    V1_SEMIBIN2_BIN(shortAlignments)
 
     AUTO_LONG_QC(inputs.long_reads)
     longReads = AUTO_LONG_QC.out.reads.branch { meta, reads ->
@@ -366,16 +411,35 @@ workflow AUTO_ANALYSIS {
     AUTO_HIFI_MAP(METAUQ_METAMDBG.out.contigs.join(hifi, failOnMismatch: true, failOnDuplicate: true), 'hifi')
     AUTO_ONT_MAP(METAUQ_FLYE.out.contigs.join(ont, failOnMismatch: true, failOnDuplicate: true), 'ont')
 
-    longBins = METAUQ_METAMDBG.out.contigs.mix(METAUQ_FLYE.out.contigs)
+    longAlignments = METAUQ_METAMDBG.out.contigs.mix(METAUQ_FLYE.out.contigs)
         .join(AUTO_HIFI_MAP.out.alignments.mix(AUTO_ONT_MAP.out.alignments), failOnMismatch: true, failOnDuplicate: true)
-        .map { id, contigs, bam, bai -> tuple(id, contigs, bam) }
     existingAlignments = inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta.id, contigs, bam) }
-    METAUQ_QUICKBIN(longBins.mix(existingAlignments))
-    quickMeta = inputs.contigs_bam.mix(inputs.long_reads).map { entry -> tuple(entry[0].id, entry[0]) }
-    quickBins = quickMeta.join(METAUQ_QUICKBIN.out.by_sample, failOnMismatch: true, failOnDuplicate: true)
+    quickAlignments = lrBinner == 'quickbin'
+        ? existingAlignments.mix(longAlignments.map { id, contigs, bam, bai -> tuple(id, contigs, bam) })
+        : existingAlignments
+    METAUQ_QUICKBIN(quickAlignments)
+    METAUQ_SEMIBIN_LONGREAD(longAlignments.filter { lrBinner == 'semibin2' })
+    AUTO_LORBIN(longAlignments.filter { lrBinner == 'lorbin' })
+    binMeta = inputs.contigs_bam.mix(inputs.long_reads).map { entry -> tuple(entry[0].id, entry[0]) }
+    binned = binMeta.join(METAUQ_QUICKBIN.out.by_sample.mix(
+        METAUQ_SEMIBIN_LONGREAD.out.by_sample, AUTO_LORBIN.out.by_sample),
+        failOnMismatch: true, failOnDuplicate: true)
         .map { id, meta, directory -> tuple(meta, directory) }
 
-    candidates = V1_SEMIBIN2_BIN.out.bin_dir.mix(quickBins).flatMap { meta, directory -> autoBinned(meta, directory) }
+    eukAlignments = shortAlignments.map { meta, contigs, bam, bai -> tuple(meta, contigs, bam) }
+        .mix(inputs.contigs_bam, longAlignments.join(inputs.long_reads.map { meta, reads -> tuple(meta.id, meta) },
+            failOnMismatch: true, failOnDuplicate: true)
+            .map { id, contigs, bam, bai, meta -> tuple(meta, contigs, bam) })
+        .filter { meta, contigs, bam -> analyses.contains('euk_binning') && meta.domain in ['auto', 'eukaryote'] }
+    AUTO_REMAG(eukAlignments)
+    eukBins = AUTO_REMAG.out.bins.flatMap { meta, directory ->
+        autoBinned(meta + [domain: 'eukaryote', euk_binner: 'remag'], directory, 'euk')
+    }.branch { meta, step, state, genome ->
+        bin: step == 'candidate'
+        empty: true
+    }
+
+    candidates = V1_SEMIBIN2_BIN.out.bin_dir.mix(binned).flatMap { meta, directory -> autoBinned(meta, directory) }
         .branch { meta, step, state, genome ->
             bin: step == 'candidate'
             empty: true
@@ -392,6 +456,8 @@ workflow AUTO_ANALYSIS {
             return tuple(meta + [domain: row[0], evidence: "tiara_bp_fraction=${row[1]}"], genome)
         }
     routed = inferred.mix(genomes.declared.map { meta, genome -> tuple(meta + [evidence: 'declared_domain'], genome) })
+        .filter { meta, genome -> !analyses.contains('euk_binning') || meta.domain != 'eukaryote' || meta.source == 'genome' }
+        .mix(eukBins.bin.map { meta, step, state, genome -> tuple(meta + [evidence: 'remag_binning'], genome) })
     typed = routed.branch { meta, genome ->
         prok: meta.domain in ['bacteria', 'archaea']
         euk: meta.domain == 'eukaryote'
@@ -416,6 +482,9 @@ workflow AUTO_ANALYSIS {
     V1_DEREP_NRMAG_SKANI(catalogInput, V1_SKANI_TRIANGLE.out.pairs,
         AUTO_STAGE_MAG.out.staged.map { genome, quality -> quality }.toList())
     catalog = V1_DEREP_NRMAG_SKANI.out.nrmag_dir
+    nonemptyCatalog = catalog.filter { directory -> directory.listFiles().any { it.name.endsWith('.fa') } }
+    AUTO_GUNC(nonemptyCatalog.filter { analyses.contains('chimera') }, resolved.map { it.chimeraDb })
+    AUTO_GTDB_TK(nonemptyCatalog.filter { analyses.contains('taxonomy') }, resolved.map { it.taxonomyDb })
     representatives = catalog.flatMap { directory ->
         directory.listFiles().findAll { it.isFile() && it.name.endsWith('.fa') }
             .collect { tuple(it.baseName, it) }
@@ -423,7 +492,11 @@ workflow AUTO_ANALYSIS {
         .map { id, genome, meta -> tuple(meta, genome) }
 
     bacterialReps = representatives.filter { meta, genome -> meta.domain == 'bacteria' }
-    AUTO_BAKTA_MAG(bacterialReps.filter { analyses.contains('annotation') }, resolved.map { it.bakta })
+    AUTO_BAKTA_MAG(bacterialReps.filter { analyses.contains('annotation') || plugins }, resolved.map { it.bakta })
+    proteinSequences = AUTO_BAKTA_MAG.out.proteins.filter { meta, sequences -> sequences.size() > 0 }
+    AUTO_BACTERIAL_EGGNOG(proteinSequences.filter { plugins.contains('eggnog') }, resolved.map { it.bacterialEggnog })
+    AUTO_DBCAN(proteinSequences.filter { plugins.contains('cazy') }, resolved.map { it.dbcan })
+    AUTO_KOFAM(proteinSequences.filter { plugins.contains('kofam') }, resolved.map { it.kofam })
     AUTO_CARVEME_MAG(bacterialReps.filter { analyses.contains('gem') })
 
     V1_QUANTIFY_NRMAG_MATRIX(cleanShort, catalog)
@@ -479,10 +552,17 @@ workflow AUTO_ANALYSIS {
         .filter { meta, proteins, gff, doFunc -> doFunc && proteins.size() > 0 }
         .map { meta, proteins, gff, doFunc -> tuple(meta, proteins) }, resolved.map { it.eggnog })
 
+    def cohortMeta = [id: 'catalog', sample: 'cohort', source: 'catalog', domain: 'prokaryote']
     events = inputs.short_reads.mix(inputs.sra, inputs.long_reads, inputs.contigs_bam, inputs.genomes)
         .map { entry -> autoStatus(entry[0], 'input', 'validated') }
         .mix(
             candidates.empty.map { meta, step, state, genome -> autoStatus(meta, step, state) },
+            binned.map { meta, directory -> autoStatus(meta, 'binner', 'finished',
+                meta.source == 'contigs_bam' ? 'quickbin' : lrBinner) },
+            eukBins.empty.map { meta, step, state, genome -> autoStatus(meta, 'euk_binning', state, 'remag') },
+            eukBins.bin.map { meta, step, state, genome -> autoStatus(meta, 'euk_binning', 'produced', 'remag') },
+            AUTO_GUNC.out.report.map { report -> autoStatus(cohortMeta, 'chimera', 'produced', report.name) },
+            AUTO_GTDB_TK.out.reports.map { reports -> autoStatus(cohortMeta, 'taxonomy', 'produced', reports.name) },
             routed.map { meta, genome -> autoStatus(meta, 'domain', meta.domain == 'undetermined' ? 'unresolved' : 'routed', meta.evidence) },
             scored.map { meta, genome, passed, scores -> autoStatus(meta, 'checkm2',
                 passed ? 'passed_threshold' : 'below_quality_gate', "completeness=${scores[0]};contamination=${scores[1]}") },
@@ -502,6 +582,9 @@ workflow AUTO_ANALYSIS {
                 .map { entry -> autoStatus(entry[0], 'community', 'missing_reads') },
             communityEvents,
             AUTO_BAKTA_MAG.out.annotation.map { meta, gff, tsv -> autoStatus(meta, 'bakta', 'produced', "${meta.id}.gff3") },
+            AUTO_BACTERIAL_EGGNOG.out.annotation.map { meta, report -> autoStatus(meta, 'mag_plugin_eggnog', 'produced', report.name) },
+            AUTO_DBCAN.out.annotation.map { meta, report -> autoStatus(meta, 'mag_plugin_cazy', 'produced', report.name) },
+            AUTO_KOFAM.out.annotation.map { meta, report -> autoStatus(meta, 'mag_plugin_kofam', 'produced', report.name) },
             AUTO_CARVEME_MAG.out.model.map { meta, xml -> autoStatus(meta, 'gem', 'produced', xml.name) },
             eukScored.map { id, meta, genome, quality, doGenes, doFunc -> autoStatus(meta, 'eukcc', 'produced', quality.name) },
             eukScored.filter { id, meta, genome, quality, doGenes, doFunc -> !doGenes && analyses.contains('annotation') }

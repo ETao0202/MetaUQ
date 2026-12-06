@@ -1,9 +1,8 @@
 # Tools by analysis goal
 
-MetaUQ calls **45 distinct third-party analysis tools** from its pinned workflow images.
-The workflow references **45 images**, including MetaUQ's own image and a
-combined minimap2/SAMtools image. SAMtools is counted once in the tool total.
-There are 74 Nextflow process definitions. The count is at the tool level,
+MetaUQ wraps **48 distinct third-party analysis tools**.
+The workflow references **47 registry images** and a site-built LorBin image.
+There are 80 Nextflow process definitions. The count is at the tool level,
 with a package such as SRA Toolkit counted once. External-runtime
 extensions and benchmark tools have their own entries below.
 
@@ -13,10 +12,10 @@ Choose by the result you need.
 | --- | --- | ---: |
 | [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 7 |
 | [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, aligners and BAM handling | 7 |
-| [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 4 |
+| [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 6 |
 | [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
 | [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
-| [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 9 |
+| [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 10 |
 | [Annotate contig and replicon evidence](#annotate-contig-and-replicon-evidence) | Specialized sequence annotation and evidence summaries | 8 |
 
 Use the [tutorial](tutorial.md) for inputs and runtime selection and the
@@ -53,6 +52,8 @@ below are the versions pinned by MetaUQ.
 | --- | --- | --- | --- |
 | SemiBin2 2.1.0 | Contigs and sorted read alignments | Candidate MAG FASTAs and a contig-to-bin table | Default short-read binner or `--lr_binner semibin2` in long-read mode |
 | QuickBin (BBTools 40.06) | An assembly FASTA and its matching BAM | MAG FASTAs, membership TSV and a native summary | [Bin an existing assembly](usage.md#bin-existing-contigs-with-quickbin) |
+| LorBin 0.1.0 | Long-read contigs and a matching sorted BAM | Prokaryotic candidate MAGs and contig-to-bin assignments | `--auto_lr_binner lorbin`, with the [site-built image](auto.md#choose-a-long-read-binner) |
+| REMAG 0.6.2 | Contig FASTA and a matching sorted BAM | Eukaryotic candidate MAGs and contig-to-bin assignments | `--auto_analyses euk_binning` |
 | COMEBin 1.0.3 | The same contigs and their BAM/BAM index | A second set of candidate bins based on contig sequence and coverage | `--enable_bin_refine` with the CheckM2 database |
 | Binette 1.2.0 | SemiBin2 and COMEBin bins, source contigs and the CheckM2 database | Refined bin FASTAs and a quality table | Runs after both binners on the refinement route |
 
@@ -61,8 +62,8 @@ below are the versions pinned by MetaUQ.
 | Tool | Input | Output and purpose | Where to use it |
 | --- | --- | --- | --- |
 | CheckM2 1.1.0 | Bacterial or archaeal MAG FASTAs and DIAMOND database | Estimated completeness and contamination per bin | Core MAG quality, with `--checkm2_db` |
-| GUNC 1.0.6 | MAG FASTAs and a GUNC database file | Chimerism metrics for bins whose genes suggest mixed taxonomic lineages | `--enable_gunc` with `--gunc_db` |
-| GTDB-Tk 2.4.0 | Bacterial or archaeal bins and a compatible GTDB reference package | Genome-level taxonomic assignments | `--enable_gtdbtk` with `--gtdbtk_db` |
+| GUNC 1.0.6 | MAG FASTAs and a GUNC database file | Chimerism metrics for bins whose genes suggest mixed taxonomic lineages | `--auto_analyses chimera` or `--enable_gunc`, with `--gunc_db` |
+| GTDB-Tk 2.4.0 | Bacterial or archaeal bins and a compatible GTDB reference package | Genome-level taxonomic assignments | `--auto_analyses taxonomy` or `--enable_gtdbtk`, with `--gtdbtk_db` |
 | skani 0.2.2 | MAGs selected using CheckM2 scores | Pairwise ANI and aligned fraction used by MetaUQ to cluster genomes and choose catalogue representatives | Core dereplication and catalogue generation |
 | Tiara 1.0.3 | Assembled contig FASTAs | Broad sequence classes, including bacterial, archaeal and eukaryotic categories | `--enable_euk` for contig screening |
 | EukCC 2.3.1 | Eukaryotic MAG FASTAs and an EukCC 2 database | Per-MAG completeness and contamination estimated using lineage-aware markers | [Assess eukaryotic MAG quality](usage.md#assess-eukaryotic-mag-quality-with-eukcc) |
@@ -91,6 +92,7 @@ See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
 | Bakta 1.12.2 | Bacterial catalogue MAG FASTAs and the Bakta database | GFF3 gene and feature annotations for each genome | First stage of `--enable_pangenome` |
 | MetaEuk | Eukaryotic MAG FASTA and a reference protein FASTA | Predicted proteins and GFF gene coordinates | Automatic eukaryotic annotation with `--metaeuk_proteins`, in the EukCC 2.3.1 image |
 | eggNOG-mapper 2.1.13 | Predicted proteins and an eggNOG database | Functional ortholog annotations per protein | After MetaEuk in `--mode auto`, with `--eggnog_db` |
+| KofamScan 1.3.0 | Bakta protein FASTA, KO profiles and score thresholds | KEGG Orthology profile matches | `--auto_mag_plugins kofam` |
 | Panaroo 1.5.0 | GFF3 annotations from at least two genomes | A gene family presence–absence matrix | After Bakta on the pangenome route. Choose related genomes for interpretation |
 | CarveMe 1.6.6 | MAG FASTA | One genome-scale metabolic model in SBML per reconstructed bin | `--enable_gem` |
 | MICOM 0.37.0 | SBML models and abundance rows whose genome IDs match the model IDs | Simulated community growth rates and exchange fluxes under the model's medium | After reconstruction on the community metabolic modelling route |

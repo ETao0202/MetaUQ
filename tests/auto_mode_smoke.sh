@@ -11,6 +11,7 @@ process {
     withLabel: 'process_single' { cpus = 1; memory = '256 MB' }
     withLabel: 'process_medium' { cpus = 1; memory = '256 MB' }
     withLabel: 'process_high' { cpus = 1; memory = '256 MB' }
+    withName: 'AUTO_GTDB_TK' { memory = '256 MB' }
 }
 CONFIG
 mkdir r1 r2 paired
@@ -35,7 +36,7 @@ CSV
 
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input samples.csv \
     --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog \
-    --auto_analyses all --micom_medium medium.tsv
+    --auto_analyses all --auto_mag_plugins cazy,eggnog,kofam --micom_medium medium.tsv
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input 'paired/*.fastq' \
     --auto_domain bacteria --auto_analyses none --outdir paired_out
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
@@ -46,6 +47,13 @@ nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input g
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
     --bam fake.bam --auto_domain bacteria --auto_analyses none --outdir direct_contigs
 grep -F $'genome\tgenome\tcontigs_bam\tbacteria\tinput\tvalidated' direct_contigs/auto/status.tsv
+
+for binner in semibin2 lorbin; do
+    nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input r1/reads.fastq \
+        --read_type ont --auto_domain bacteria --auto_analyses none --auto_lr_binner "$binner" --outdir "$binner"
+    test -s "$binner/longread_binning/reads/$binner/bin_assignments.tsv"
+    grep -F "$(printf 'reads\treads\tont\tbacteria\tbinner\tfinished\t%s' "$binner")" "$binner/auto/status.tsv"
+done
 
 printf 'sample_id,fastq_1\ninvalid,r1/reads.fastq\n' > invalid.csv
 if nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input invalid.csv > invalid.log 2>&1; then
@@ -92,8 +100,8 @@ mixed = rows("mixed")
 modeled = {"short", "hifi", "ont", "bacterium", "contigs", "sra"}
 assert {r["sample_id"] for r in mixed if r["stage"] == "gem"} == modeled
 assert {r["sample_id"] for r in mixed if r["stage"] == "bakta"} == modeled
-assert {r["sample_id"] for r in mixed if r["stage"] == "eukcc"} == {"fungus"}
-assert {r["sample_id"] for r in mixed if r["stage"] == "eggnog"} == {"fungus"}
+assert {r["sample_id"] for r in mixed if r["stage"] == "eukcc"} == {"fungus", "short"}
+assert {r["sample_id"] for r in mixed if r["stage"] == "eggnog"} == {"fungus", "short"}
 assert {r["run_type"] for r in mixed} == {"stub"}
 assert any(r["sample_id"] == "archaeon" and r["stage"] == "checkm2" for r in mixed)
 assert len(list(Path("mixed/auto/gem").glob("*.xml"))) == 6
@@ -104,6 +112,15 @@ assert {r["sample_id"] for r in mixed if r["stage"] == "community" and r["status
 }
 catalog = {path.stem for path in Path("mixed/v1_nrmag_catalog/nrmag_catalog").glob("*.fa")}
 assert len(catalog) == 7
+assert any(r["stage"] == "euk_binning" and r["sample_id"] == "short" for r in mixed)
+assert any(r["stage"] == "eukcc" and r["genome_id"] == "short__euk00001" for r in mixed)
+for relative, id_field in [("taxonomy/classification/gtdbtk.bac120.summary.tsv", "user_genome"),
+                           ("chimera/gunc_max_css.tsv", "genome")]:
+    with (Path("mixed/auto") / relative).open() as stream:
+        assert {r[id_field] for r in csv.DictReader(stream, delimiter="\t")} == catalog
+for plugin, suffix in [("cazy", ".dbcan.tsv"), ("kofam", ".kofam.tsv"), ("eggnog", ".emapper.annotations")]:
+    paths = (Path("mixed/auto/mag_plugins") / plugin).glob(f"*{suffix}")
+    assert {p.name.removesuffix(suffix) for p in paths} == {p.stem for p in Path("mixed/auto/gem").glob("*.xml")}
 assert {path.stem for path in Path("mixed/auto/gem").glob("*.xml")} <= catalog
 for table in Path("mixed/v1_nrmag_quant").glob("*.tsv"):
     with table.open() as stream:

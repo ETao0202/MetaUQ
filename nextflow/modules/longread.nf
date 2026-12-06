@@ -125,6 +125,7 @@ process METAUQ_SEMIBIN_LONGREAD {
 
     output:
     path 'bins'
+    tuple val(sample_id), path('bins'), emit: by_sample
     path 'bin_assignments.tsv'
 
     script:

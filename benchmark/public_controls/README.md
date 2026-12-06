@@ -69,3 +69,26 @@ The first run downloads [nf-prov 1.8.0](https://github.com/nextflow-io/nf-prov/t
 (Apache-2.0). Review `provenance/` for local paths and parameter values before
 sharing. Keep the Nextflow execution trace and SHA-256 stage receipts with the
 run record.
+
+## Score your own binning runs
+
+Run the binners on the same contigs and alignments. Prepare a single-sample
+CAMI gold standard whose `@@SEQUENCEID`, `BINID` and `_LENGTH` columns give the
+contig ID, source genome and contig length in bases. For cross-binner comparisons,
+freeze this entire contig set before comparing the predictions.
+
+```bash
+python3 benchmark/public_controls/run.py binning --runtime apptainer \
+  --binning-gold truth.binning \
+  --binning-prediction quickbin=quickbin/bin_assignments.tsv \
+  --binning-prediction semibin2=semibin2/bin_assignments.tsv \
+  --binning-prediction lorbin=lorbin/bin_assignments.tsv \
+  --outdir binning-benchmark
+```
+
+Each prediction is a TSV with `contig_id` and `bin_id` columns. Contigs without
+an assignment stay in the gold standard. The scorer rejects duplicate contig
+assignments and prediction IDs absent from the gold standard. See
+`binning/results.tsv` for AMBER's base-pair scores and
+`binning/assigned_bases.tsv` for assigned bases out of the truth set.
+A binner that returns zero assignments has an assigned-base count of zero.

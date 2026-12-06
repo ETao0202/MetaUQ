@@ -38,7 +38,7 @@ runtime selection. Append `-resume` to retry in the same run directory.
 | --- | --- | --- |
 | Paired short reads | `--input reads/`, a quoted glob or a [CSV](../examples/auto/short-reads.csv) with `sample_id,fastq_1,fastq_2` | fastp → MEGAHIT → strobealign and SAMtools → SemiBin2 |
 | Public paired reads | `--sra DRR466876`, comma-separated run accessions or `--sra_list runs.txt` with one accession per line | SRA Toolkit downloads the paired reads and sends them through the short-read route |
-| PacBio HiFi or ONT | `--input reads.fastq.gz --read_type hifi` (or `ont`). A [CSV](../examples/auto/long-reads.csv) can specify a platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin |
+| PacBio HiFi or ONT | `--input reads.fastq.gz --read_type hifi` (or `ont`). A [CSV](../examples/auto/long-reads.csv) can specify a platform per sample. | Chopper → metaMDBG (HiFi) or Flye (ONT) → minimap2 and SAMtools → QuickBin, SemiBin2 or LorBin |
 | Existing assembly and alignment | `--input contigs.fa --bam aligned.bam` or a [CSV](../examples/auto/contigs-bam.csv) with `sample_id,contigs,bam` | QuickBin checks that the BAM references match the FASTA and generates bins |
 | Existing genomes or MAGs | `--input genome.fna.gz`, `--input mags/` or a [CSV](../examples/auto/genomes.csv) with `sample_id,genome,domain` | Each FASTA supplies one genome for quality assessment and downstream analysis |
 | Different inputs in one run | [Mixed CSV](../examples/auto/mixed.csv), with one input type per row | Each sample follows its own route in the same run |
@@ -57,7 +57,7 @@ requires at least 50% estimated completeness and at most 10% estimated
 contamination. Use `--mag_min_completeness` and `--mag_max_contamination` to
 adjust those thresholds. EukCC evaluates eukaryotic MAGs, including supplied
 fungal genomes. This route can assess eukaryotic bins recovered from mixed
-samples. Dedicated fungal binning is outside the automatic route.
+samples. Select `euk_binning` to recover eukaryotic bins with REMAG from the same contigs and alignments. For samples routed through REMAG, its bins feed EukCC and optional eukaryotic annotation. Supplied fungal MAGs enter directly at EukCC.
 
 ## Select downstream analyses
 
@@ -72,6 +72,9 @@ still run where the inputs support them.
 | `community` | MICOM uses the same catalogue IDs in the CoverM table and CarveMe models. MetaUQ enables `gem` automatically. | Reads and `--micom_medium` pointing to a tab-delimited file with `reaction` and `flux` columns. |
 | `virome` | geNomad scans sample contigs and CheckV evaluates the viral predictions. | Assembled contigs, geNomad DB and CheckV DB. |
 | `compare` | Sylph and paired CoverM runs compare the full and pruned references with the same clean reads and mapping settings. | Paired short reads, the Sylph DB, an accession list and the corresponding reference FASTAs. |
+| `taxonomy` | GTDB-Tk classifies the bacterial and archaeal catalogue representatives. | A GTDB R220 reference package compatible with GTDB-Tk 2.4.0. |
+| `chimera` | GUNC reports cross-lineage contamination and chimerism for the same catalogue. | GUNC DIAMOND reference database. |
+| `euk_binning` | REMAG recovers eukaryotic candidates. EukCC assesses their quality. | Contigs and matching BAM from samples with `domain=auto` or `eukaryote`. REMAG 0.6.2 ships its reference models and marker database. |
 
 With all applicable databases in place, run the combined analysis with one command.
 
@@ -86,6 +89,41 @@ or separate reference catalogue. To evaluate the reference comparison
 against known labels, supply `--reference_truth truth.tsv` following the
 [truth table format](usage.md#6-compare-full-and-pruned-references). Truth is
 used for scoring after mapping.
+
+## Choose a long-read binner
+
+Set `--auto_lr_binner quickbin`, `semibin2` or `lorbin` for HiFi and ONT.
+QuickBin is the default. Each produces a contig-to-bin TSV in
+`longread_binning/<sample>/<binner>/`. The
+[benchmark guide](../benchmark/public_controls/README.md#score-your-own-binning-runs)
+shows how to score multiple binners against the same assembled contigs.
+
+```bash
+nextflow run . -profile apptainer --mode auto --input reads.fastq.gz \
+  --read_type hifi --auto_lr_binner semibin2 \
+  --auto_analyses annotation,taxonomy,chimera,euk_binning --outdir results
+```
+
+LorBin uses a separately built Linux x86-64 image. The image carries a
+compatibility fix for marker-free inputs and small sets of remaining contigs.
+On a Docker system, build it from this checkout with:
+
+```bash
+docker build --platform linux/amd64 -f containers/lorbin.Dockerfile \
+  -t metauq-lorbin:0.1.0 containers
+```
+
+Select `--auto_lr_binner lorbin --lorbin_container metauq-lorbin:0.1.0` with Docker.
+For Apptainer, set `--lorbin_container` to a site-provided SIF or a registry image
+built from the same Dockerfile. For a native Linux environment, put the
+LorBin 0.1.0 executable and its dependencies on PATH before launching Nextflow.
+
+## Extend bacterial MAG annotation
+
+Add `--auto_mag_plugins cazy,eggnog,kofam` to run dbCAN, eggNOG-mapper
+and KofamScan on the proteins predicted by Bakta for each bacterial catalogue
+representative. You can choose any subset of the three. Each output keeps its
+catalogue MAG ID and receives a row in `auto/status.tsv`.
 
 ## Database directory
 
@@ -102,6 +140,10 @@ you select.
 | `metaeuk_proteins.faa` | `--metaeuk_proteins` | Eukaryotic gene prediction. |
 | `eggnog_db/eggnog.db` and `eggnog_db/eggnog_proteins.dmnd` | `--eggnog_db` | Optional annotation of MetaEuk proteins. |
 | `genomad_db/version.txt` | `--genomad_db` | geNomad. One nested release directory is supported. |
+| `gtdbtk_db/metadata/metadata.txt` | `--gtdbtk_db` | Extracted GTDB R220 reference package for GTDB-Tk 2.4.0. |
+| `gunc_db/gunc_db_progenomes2.1.dmnd` | `--gunc_db` | GUNC DIAMOND reference database. |
+| `dbcan_db/CAZy.dmnd` | `--dbcan_db` | Complete dbCAN 4.1-compatible database, including HMM indices. |
+| `kofam_db/ko_list` and `kofam_db/profiles/` | `--kofam_db` | KofamScan KO thresholds and profiles. |
 | `checkv_db/genome_db/` | `--checkv_db` | CheckV. One nested release directory is supported. |
 | `gtdb-r220-c200-dbv1.syldb` | `--sylph_db` | Sylph for the paired reference comparison. |
 | `reference_accessions.txt` and `ref_genomes/` | `--reference_candidates` and `--ref_genome_dir` | One accession per line, each matching exactly one uncompressed reference FASTA. |
@@ -118,6 +160,9 @@ database sources.
 | Sample and MAG stage status | `auto/status.tsv` |
 | CheckM2 and EukCC quality | `auto/quality/` and `euk_quality/` |
 | Representative FASTAs and membership | `v1_nrmag_catalog/nrmag_catalog/` and `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| MAG taxonomy and chimerism | `auto/taxonomy/classification/` and `auto/chimera/gunc_max_css.tsv` |
+| Eukaryotic bins and assignments | `auto/eukaryotic_bins/<sample>/` |
+| dbCAN, eggNOG and KofamScan | `auto/mag_plugins/` |
 | Per-sample MAG abundance | `v1_nrmag_quant/*_nrmag_abundance.tsv` |
 | Functional annotation and bacterial GEMs | `auto/annotation/`, `auto/eukaryotic_genes/`, `auto/eukaryotic_functions/` and `auto/gem/` |
 | Viral and plasmid candidates and CheckV quality | `v1_genomad/` and `v1_viral_qc_host/*_checkv_quality.tsv` |
@@ -128,3 +173,5 @@ Look at `auto/status.tsv` for empty catalogues, missing raw reads or short
 assemblies that have no eligible contigs for geNomad. Each stage that ran
 records its evidential state in TSV. Model predictions depend on the supplied
 medium and the fraction of sample relative abundance represented by a GEM.
+
+[REMAG source and requirements](https://github.com/danielzmbp/remag/tree/v0.6.2) · [LorBin source and requirements](https://github.com/LorMeBioAI/LorBin)

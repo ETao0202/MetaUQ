@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -152,6 +153,70 @@ def binning(control):
             check('metabat_fixture_base_pair_f1', float(results['MetaBAT-example']['f1_score_bp']), 0.6763570214873194)]
 
 
+def compare_binning(control, gold, predictions):
+    def stage_input(path, name):
+        shutil.copyfile(path, control.scratch / name)
+        digest = hashlib.sha256()
+        with (control.scratch / name).open('rb') as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(block)
+        control.inputs.append({'file': name, 'source': str(path.resolve()), 'sha256': digest.hexdigest()})
+
+    stage_input(gold, 'truth.binning')
+    sample_ids = []
+    lengths = {}
+    with gold.open() as stream:
+        for line in stream:
+            line = line.rstrip()
+            if line.startswith('@SampleID:'):
+                sample_ids.append(line.partition(':')[2].strip())
+            elif line and not line.startswith(('@', '#')):
+                contig, genome, length = line.split('\t')
+                bases = int(length)
+                if contig in lengths or not contig or not genome or bases < 1:
+                    raise ValueError(f'Invalid or duplicate gold-standard contig {contig!r}')
+                lengths[contig] = bases
+    if len(sample_ids) != 1 or not sample_ids[0] or not lengths:
+        raise ValueError('Supply single-sample CAMI truth with contig lengths.')
+
+    labels = []
+    files = []
+    assigned = []
+    for label, path in predictions:
+        name = f'{label}.tsv'
+        stage_input(path, name)
+        target = f'{label}.prediction.binning'
+        seen = set()
+        with path.open(newline='') as source, (control.scratch / target).open('w', newline='') as output:
+            reader = csv.DictReader(source, delimiter='\t')
+            if reader.fieldnames != ['contig_id', 'bin_id']:
+                raise ValueError(f'{path}: expected contig_id and bin_id columns')
+            output.write(f'@Version:0.9.0\n@SampleID:{sample_ids[0]}\n@@SEQUENCEID\tBINID\n')
+            writer = csv.writer(output, delimiter='\t', lineterminator='\n')
+            for row in reader:
+                contig, bin_id = row['contig_id'], row['bin_id']
+                if contig not in lengths or contig in seen or not bin_id or None in row:
+                    raise ValueError(f'{path}: invalid assignment, duplicate contig, or ID outside truth: {contig!r}')
+                seen.add(contig)
+                writer.writerow([contig, bin_id])
+        count = sum(lengths[contig] for contig in seen)
+        assigned.append((label, len(seen), count, sum(lengths.values())))
+        if seen:
+            labels.append(label)
+            files.append(target)
+
+    with (control.out / 'assigned_bases.tsv').open('w', newline='') as stream:
+        writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+        writer.writerow(['binner', 'assigned_contigs', 'assigned_bp', 'truth_bp'])
+        writer.writerows(assigned)
+    if files:
+        shutil.copyfile(WRAPPER, control.scratch / WRAPPER.name)
+        control.run('python', WRAPPER.name, 'amber', '-g', 'truth.binning', '-l', ','.join(labels), '-o', 'tool', *files)
+        for result in ('results.tsv', 'bin_metrics.tsv', 'genome_metrics_cami1.tsv'):
+            control.save(f'tool/{result}')
+    return [check('html_files', sum(1 for _ in control.scratch.rglob('*.html')), 0)]
+
+
 def profiling(control):
     base = RAW_GITHUB + 'OPAL/v1.0.13/data/'
     control.fetch('gold.profile', base + 'goldstandard_low_1.bin', '2034f9491e0d9dd53146611d22003da00a2a60a8a0933bba18bff0dbfd5fcf5b')
@@ -213,9 +278,22 @@ def main():
     parser.add_argument('control', choices=('all', *CONTROLS))
     parser.add_argument('--runtime', choices=('docker', 'apptainer', 'singularity'), required=True)
     parser.add_argument('--outdir', type=Path, default=Path('benchmark-output'))
+    parser.add_argument('--binning-gold', type=Path, help='Single-sample CAMI gold standard with contig lengths.')
+    parser.add_argument('--binning-prediction', action='append', default=[], metavar='LABEL=TSV',
+                        help='Evaluate a workflow contig_id/bin_id table. Repeat for each binner on the same contigs.')
     parser.add_argument('--threads', type=int, default=4)
     parser.add_argument('--memory-gib', type=int, default=4, help='Memory limit for Docker. On HPC use the scheduler request.')
     args = parser.parse_args()
+    predictions = []
+    if args.binning_gold or args.binning_prediction:
+        if args.control != 'binning' or not args.binning_gold or not args.binning_prediction:
+            parser.error('Supply binning, --binning-gold and at least one --binning-prediction together.')
+        for value in args.binning_prediction:
+            label, _, path = value.partition('=')
+            if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', label) or not path
+                or label in {name for name, _ in predictions}):
+                parser.error(f'Use unique LABEL=TSV predictions, got {value!r}.')
+            predictions.append((label, Path(path)))
     if args.threads < 1 or args.memory_gib < 1:
         parser.error('--threads and --memory-gib must be positive')
     if shutil.which(args.runtime) is None:
@@ -236,9 +314,12 @@ def main():
                 with tempfile.TemporaryDirectory(prefix=f'metauq-{name}-') as folder:
                     control = Control(name, args.runtime, args.threads, args.memory_gib, destination, Path(folder))
                     try:
-                        checks = execute(control)
-                        html_count = sum(1 for _ in control.scratch.rglob('*.html'))
-                        checks.append(check('html_files', html_count, 0))
+                        if predictions:
+                            checks = compare_binning(control, args.binning_gold, predictions)
+                        else:
+                            checks = execute(control)
+                            html_count = sum(1 for _ in control.scratch.rglob('*.html'))
+                            checks.append(check('html_files', html_count, 0))
                     except Exception:
                         control.record('failed')
                         raise

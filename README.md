@@ -23,7 +23,7 @@ For long-read assembly with paired short-read profiling and binning, see the
 nextflow run . -profile apptainer --mode auto --input reads/
 ```
 
-After the one-time [database setup](docs/auto.md#database-directory), give MetaUQ paired reads, a public run accession, long reads, an existing assembly plus BAM, or genome FASTAs. A single run recovers and dereplicates MAGs, measures their abundance, and passes the same representatives to annotation and GEM reconstruction. Choose virome, paired reference comparison, and community modeling with `--auto_analyses`. [Input templates and route guide](docs/auto.md)
+After the one-time [database setup](docs/auto.md#database-directory), give MetaUQ paired reads, a public run accession, long reads, an existing assembly plus BAM, or genome FASTAs. A single run recovers and dereplicates MAGs, measures their abundance, and passes the same representatives to annotation and GEM reconstruction. Choose taxonomy, chimerism checks, eukaryotic binning, virome, reference comparison or community modeling with `--auto_analyses`. [Input templates and route guide](docs/auto.md)
 
 ## What MetaUQ does
 
@@ -43,14 +43,14 @@ After the one-time [database setup](docs/auto.md#database-directory), give MetaU
 | --- | --- | --- |
 | [Import and clean reads](docs/modules.md#import-and-clean-reads) | SRA Toolkit, FastQC, fastp, MultiQC, Chopper, minimap2, Hostile | Paired FASTQs, quality metrics and host filtering |
 | [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, metaMDBG, hifiasm-meta, strobealign, SAMtools | Short- or long-read contigs, assembly graphs and BAMs |
-| [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
+| [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, LorBin, REMAG, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
 | [Assess and classify genomes](docs/modules.md#assess-and-classify-genomes) | CheckM2, GUNC, GTDB-Tk, skani, Tiara, EukCC | Quality scores, taxonomic labels, catalogue representatives and eukaryotic MAG estimates |
 | [Profile abundance and strain variation](docs/modules.md#measure-abundance-and-strain-variation) | Sylph, CoverM, MetaPhlAn 4, inStrain | Taxonomic profiles, mapping counts, coverage and variation |
-| [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, MetaEuk, eggNOG-mapper, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
+| [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, MetaEuk, eggNOG-mapper, KofamScan, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
 | [Annotate contig and replicon evidence](docs/modules.md#annotate-contig-and-replicon-evidence) | geNomad, CheckV, iPHoP, MinCED, SpacePHARER, MOB-suite, AMRFinderPlus, Macrel | Specialized sequence annotation and evidence summaries |
 
-MetaUQ calls **45 third-party tools** through its pinned workflow images.
-The workflow defines 74 Nextflow processes and references 45 container images.
+MetaUQ wraps **48 third-party tools** in 80 Nextflow processes. The workflow references
+47 pinned registry images plus a separately built LorBin image.
 See the [tool catalogue](docs/modules.md) for inputs, outputs, selection and
 database requirements for each group.
 

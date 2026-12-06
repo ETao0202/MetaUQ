@@ -33,8 +33,11 @@ Automatic analysis options for --mode auto
   --input                     FASTQ directory or glob, FASTA, MAG directory or CSV
   --sra                       One or more public paired-read accessions, comma-separated
   --bam                       Alignment for one contig FASTA supplied with --input
-  --auto_analyses             annotation,gem by default. Select any of annotation,gem,community,virome,compare.
-                              Use all for all analyses and none for the core workflow.
+  --auto_analyses             annotation,gem by default. Also accepts community,virome,compare,
+                              taxonomy,chimera,euk_binning, or the presets all and none.
+  --auto_lr_binner            quickbin, semibin2 or lorbin for HiFi/ONT
+  --auto_mag_plugins          Comma-separated selection of cazy,eggnog,kofam on bacterial MAGs
+  --lorbin_container          Site-built LorBin 0.1.0 image or SIF path
   --micom_medium              Community medium TSV with reaction and flux
   --read_type                 Use hifi or ont for direct long-read inputs
   --auto_db_root              Database directory. Defaults to METAUQ_DB_ROOT.

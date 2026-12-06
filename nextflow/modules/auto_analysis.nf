@@ -152,6 +152,7 @@ process AUTO_BAKTA_MAG {
 
     output:
     tuple val(meta), path("${meta.id}.bakta/*.gff3"), path("${meta.id}.bakta/*.tsv"), emit: annotation
+    tuple val(meta), path("${meta.id}.bakta/*.faa"), emit: proteins
 
     script:
     """
@@ -167,6 +168,7 @@ process AUTO_BAKTA_MAG {
     mkdir '${meta.id}.bakta'
     printf '##gff-version 3\n' > '${meta.id}.bakta/${meta.id}.gff3'
     printf '# feature\n' > '${meta.id}.bakta/${meta.id}.tsv'
+    printf '>mock_gene\nMKA\n' > '${meta.id}.bakta/${meta.id}.faa'
     """
 }
 
@@ -229,11 +231,11 @@ process AUTO_METAEUK_MAG {
     """
 }
 
-process AUTO_EUK_FUNCTION {
+process AUTO_EGGNOG_FUNCTION {
     tag { meta.id }
     label 'process_high'
     container 'quay.io/biocontainers/eggnog-mapper:2.1.13--pyhdfd78af_2'
-    publishDir "${params.outdir}/auto/eukaryotic_functions", mode: 'copy'
+    publishDir { "${params.outdir}/auto/${meta.domain == 'eukaryote' ? 'eukaryotic_functions' : 'mag_plugins/eggnog'}" }, mode: 'copy'
 
     input:
     tuple val(meta), path(proteins, stageAs: 'query.faa')

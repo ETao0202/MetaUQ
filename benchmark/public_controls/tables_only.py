@@ -1,5 +1,6 @@
 """Call the pinned CAMI tools with their native metric writers and no renderers."""
 
+import math
 import runpy
 import shutil
 import sys
@@ -8,6 +9,24 @@ from pathlib import Path
 
 def skip_report(*args, **kwargs):
     return []
+
+
+def amber_rand_index(confusion, bin_column, truth_column, count_column):
+    # AMBER 2.0.8 narrows intermediate counts to uint32 on some inputs.
+    # Keep the upstream calculation in Python integers so large pairs fit.
+    def pairs(counts):
+        return sum(math.comb(int(count), 2) for count in counts)
+
+    total = math.comb(sum(map(int, confusion[count_column])), 2)
+    if not total:
+        return 0.0, 1.0
+    intersection = pairs(confusion[count_column])
+    bins = pairs(confusion.groupby(bin_column)[count_column].sum())
+    genomes = pairs(confusion.groupby(truth_column)[count_column].sum())
+    expected = bins * (genomes / total)
+    denominator = (bins + genomes) / 2.0 - expected
+    rand = (total - bins - genomes + 2 * intersection) / total
+    return rand, (intersection - expected) / denominator if denominator else 1.0
 
 
 def main():
@@ -19,7 +38,9 @@ def main():
     # Each supported CLI writes its TSVs before invoking these rendering hooks.
     if tool == 'amber':
         from cami_amber import amber_html, plots
+        from cami_amber.binning_classes import Metrics
 
+        Metrics.compute_rand_index = staticmethod(amber_rand_index)
         plots.plot_genome_binning = skip_report
         plots.plot_taxonomic_binning = skip_report
         amber_html.create_html = skip_report
