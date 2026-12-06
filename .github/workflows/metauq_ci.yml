@@ -23,6 +23,13 @@ jobs:
           grep -F 'MetaUQ command guide' "$RUNNER_TEMP/metauq-help.txt"
           grep -Fx $'hifi-bins\thifi\tmetamdbg\tquickbin' "$RUNNER_TEMP/metauq-help.txt"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MetaUQ CLI for the local workflow controls
+        run: python -m pip install --no-cache-dir -e .
+
       - name: Exercise automatic input routing and genome quality gating
         run: bash tests/auto_mode_smoke.sh
 
