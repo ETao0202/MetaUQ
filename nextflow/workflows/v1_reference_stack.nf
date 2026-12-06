@@ -65,7 +65,7 @@ process V1_FASTP_TRIM {
     publishDir "${params.outdir}/v1_qc/trimmed_reads", mode: 'copy', pattern: "*_trimmed_R*.fastq.gz", enabled: params.save_clean_reads
 
     input:
-    tuple val(meta), path(r1), path(r2)
+    tuple val(meta), path(r1, stageAs: 'r1/*'), path(r2, stageAs: 'r2/*')
 
     output:
     tuple val(meta), path("${meta.id}_trimmed_R1.fastq.gz"), path("${meta.id}_trimmed_R2.fastq.gz"), emit: trimmed_reads
@@ -75,7 +75,7 @@ process V1_FASTP_TRIM {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    fastp -i ${r1} -I ${r2} \\
+    fastp -i "${r1}" -I "${r2}" \\
         -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
         -q ${params.fastp_q} -l ${params.fastp_min_len} -w ${task.cpus} \\
         --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
@@ -83,8 +83,8 @@ process V1_FASTP_TRIM {
 
     stub:
     """
-    cp ${r1} ${meta.id}_trimmed_R1.fastq.gz
-    cp ${r2} ${meta.id}_trimmed_R2.fastq.gz
+    cp "${r1}" ${meta.id}_trimmed_R1.fastq.gz
+    cp "${r2}" ${meta.id}_trimmed_R2.fastq.gz
     echo '{"summary":{"before_filtering":{"total_reads":100}}}' > ${meta.id}_fastp.json
     echo '<html>fastp stub</html>' > ${meta.id}_fastp.html
     """

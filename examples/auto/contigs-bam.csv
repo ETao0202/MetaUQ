@@ -1,0 +1,2 @@
+sample_id,contigs,bam
+assembly1,assemblies/contigs.fa,alignments/contigs.sorted.bam

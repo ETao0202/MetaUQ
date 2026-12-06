@@ -1,0 +1,3 @@
+sample_id,long_reads,read_type
+hi1,reads/hifi.fastq.gz,hifi
+on1,reads/ont.fastq.gz,ont

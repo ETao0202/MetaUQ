@@ -44,6 +44,7 @@ process METAUQ_QUICKBIN {
     path 'bins'
     path 'bin_assignments.tsv'
     path 'quickbin_report.tsv'
+    tuple val(sample_id), path('bins'), emit: by_sample
 
     script:
     def heap_mb = (task.memory.toMega() * 0.75) as long

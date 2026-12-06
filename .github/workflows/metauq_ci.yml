@@ -23,6 +23,9 @@ jobs:
           grep -F 'MetaUQ command guide' "$RUNNER_TEMP/metauq-help.txt"
           grep -Fx $'hifi-bins\thifi\tmetamdbg\tquickbin' "$RUNNER_TEMP/metauq-help.txt"
 
+      - name: Exercise automatic input routing and genome quality gating
+        run: bash tests/auto_mode_smoke.sh
+
   optional-analysis-containers:
     name: Standalone analysis (${{ matrix.runtime }})
     runs-on: ubuntu-24.04

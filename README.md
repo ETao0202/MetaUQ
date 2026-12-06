@@ -15,7 +15,15 @@ For long-read assembly with paired short-read profiling and binning, see the
 [![CI](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml/badge.svg?branch=main)](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Test it yourself](docs/self-test.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
+[One-input analysis](docs/auto.md) · [Quick start](#quick-start) · [Tutorial](docs/tutorial.md) · [Test it yourself](docs/self-test.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
+
+## Automatic analysis
+
+```bash
+nextflow run . -profile apptainer --mode auto --input samples.csv
+```
+
+After the one-time [database setup](docs/auto.md#database-directory), give MetaUQ paired reads, a public run accession, long reads, an existing assembly plus BAM, or genome FASTAs. The workflow connects each input to the applicable genome recovery, quality, annotation and bacterial GEM steps. [Input templates and route guide](docs/auto.md)
 
 ## What MetaUQ does
 

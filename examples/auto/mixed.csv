@@ -1,0 +1,7 @@
+sample_id,fastq_1,fastq_2,long_reads,read_type,genome,contigs,bam,domain
+short1,reads/R1.fastq.gz,reads/R2.fastq.gz,,,,,,
+hi1,,,reads/hifi.fastq.gz,hifi,,,,
+on1,,,reads/ont.fastq.gz,ont,,,,
+mag1,,,,,genomes/bacterial_mag.fna,,,bacteria
+fungus1,,,,,genomes/fungal_mag.fna,,,fungi
+assembly1,,,,,,assemblies/contigs.fa,alignments/contigs.sorted.bam,

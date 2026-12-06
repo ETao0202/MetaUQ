@@ -12,6 +12,7 @@ nextflow.enable.dsl = 2
 
 include { ATTACH_METAUQ_PLUGIN } from './nextflow/workflows/nfcore_mag_attach'
 include { V1_REFERENCE_STACK   } from './nextflow/workflows/v1_reference_stack'
+include { AUTO_ANALYSIS        } from './nextflow/workflows/auto_analysis'
 include { V1_SRA_FETCH         } from './nextflow/modules/qc_sra'
 include { METAUQ_INGEST_NFCORE_MAG } from './nextflow/modules/metauq/metauq_modules'
 include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY; printLongreadPresets } from './nextflow/workflows/optional_analysis'
@@ -21,6 +22,7 @@ def printHelp() {
 MetaUQ command guide
 
 Choose one mode with --mode
+  auto                 One input with automatic QC, binning, annotation and bacterial GEMs
   plugin_only          Existing MetaUQ tables or an nf-core/mag result directory
   v1_stack             Paired FASTQs or public paired sequencing accessions
   longread_assembly    Long-read FASTQ sample sheet and optional binning
@@ -37,6 +39,7 @@ Long-read options for --mode longread_assembly
   --lr_hifiasm_bloom_bits     0 to 37 for hifiasm_meta. 0 is suitable for small tests.
 
 Examples
+  nextflow run . -profile apptainer --mode auto --input samples.csv
   nextflow run ETao0202/MetaUQ -r main -profile test,docker
   nextflow run ETao0202/MetaUQ -r main -profile apptainer --mode longread_assembly --lr_preset hifi-bins --input longreads.csv --outdir hifi_bins
   nextflow run ETao0202/MetaUQ -r main --list_longread_presets
@@ -154,7 +157,9 @@ workflow {
         error "[INPUT ERROR] --manifest file not found: '${params.manifest}'"
     }
 
-    if (params.mode == 'plugin_only') {
+    if (params.mode == 'auto') {
+        AUTO_ANALYSIS()
+    } else if (params.mode == 'plugin_only') {
         if (!params.input) {
             error "[CONFIG ERROR] plugin_only mode requires --input <cohort_dir> (MetaUQ TSVs or native nf-core/mag output directory)."
         }
@@ -356,6 +361,6 @@ workflow {
     } else if (params.mode == 'euk_quality') {
         EUK_QUALITY()
     } else {
-        error "[CONFIG ERROR] Unknown --mode '${params.mode}'. Supported: plugin_only, v1_stack, longread_assembly, contig_binning, euk_quality."
+        error "[CONFIG ERROR] Unknown --mode '${params.mode}'. Supported: auto, plugin_only, v1_stack, longread_assembly, contig_binning, euk_quality."
     }
 }

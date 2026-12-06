@@ -1,0 +1,3 @@
+sample_id,genome,domain
+mag1,genomes/bacterial_mag.fna,bacteria
+yeast1,genomes/fungal_mag.fna,fungi

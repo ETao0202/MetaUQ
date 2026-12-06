@@ -1,0 +1,2 @@
+sample_id,fastq_1,fastq_2
+soil1,reads/soil1_R1.fastq.gz,reads/soil1_R2.fastq.gz

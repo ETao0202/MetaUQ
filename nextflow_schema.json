@@ -8,6 +8,7 @@
       "type": "string",
       "default": "plugin_only",
       "enum": [
+        "auto",
         "v1_stack",
         "plugin_only",
         "longread_assembly",
@@ -95,6 +96,54 @@
     "bam": {
       "type": ["string", "null"],
       "description": "BAM aligned to the supplied assembly for contig_binning."
+    },
+    "auto_db_root": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Shared database root for auto analysis."
+    },
+    "auto_domain": {
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "bacteria",
+        "archaea",
+        "eukaryote",
+        "fungi"
+      ]
+    },
+    "auto_domain_fraction": {
+      "type": "number",
+      "default": 0.8,
+      "exclusiveMinimum": 0.5,
+      "maximum": 1
+    },
+    "auto_lr_min_length": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000
+    },
+    "auto_lr_min_quality": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 8
+    },
+    "metaeuk_proteins": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Protein reference FASTA for optional eukaryotic gene predictions."
+    },
+    "eggnog_db": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "eggNOG data directory for eukaryotic protein annotation."
     },
     "eukcc_db": {
       "type": ["string", "null"],
