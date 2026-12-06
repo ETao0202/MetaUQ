@@ -697,10 +697,10 @@ workflow AUTO_ANALYSIS {
                 'community', row.status, "matched_relative_abundance_pct=${row.modeled_abundance_pct}") }
     }
 
-    def longContigs = longAssemblies
+    longContigs = longAssemblies
         .join(inputs.long_reads.map { meta, reads -> tuple(meta.id, meta) }, failOnMismatch: true, failOnDuplicate: true)
         .map { id, contigs, meta -> tuple(meta, contigs) }
-    def viromeInput = shortContigs.mix(longContigs,
+    viromeInput = shortContigs.mix(longContigs,
         inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta, contigs) })
     V1_GENOMAD_CLASSIFY(viromeInput.filter { analyses.contains('virome') }, resolved.map { it.genomad })
     V1_CHECKV_QUALITY(V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 },
