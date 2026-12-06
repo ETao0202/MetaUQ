@@ -463,12 +463,16 @@
     "derep_ani": {
       "type": "number",
       "default": 95.0,
-      "description": "skani ANI threshold (%) for species/strain-level nrMAG dereplication (e.g., 95 for species, 99 for strain)."
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "description": "Minimum skani ANI (%) for a MAG clustering edge. Decimal values are accepted."
     },
     "derep_af": {
       "type": "number",
       "default": 50.0,
-      "description": "skani minimum aligned fraction (%) for nrMAG clustering."
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "description": "Minimum skani aligned fraction (%) on at least one genome for a MAG clustering edge."
     },
     "mag_min_completeness": {
       "type": "number",

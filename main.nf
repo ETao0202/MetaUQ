@@ -36,6 +36,9 @@ Automatic analysis options for --mode auto
   --auto_analyses             annotation,gem by default. Also accepts community,virome,compare,
                               taxonomy,chimera,euk_binning, or the presets all and none.
   --auto_lr_binner            quickbin, semibin2 or lorbin for HiFi/ONT
+  --enable_bin_refine         Refine short-read bins with COMEBin and Binette
+  --derep_ani                 Custom skani ANI cutoff in percent, e.g. 99.9 (default 95)
+  --derep_af                  Custom aligned fraction cutoff in percent (default 50)
   --auto_mag_plugins          Comma-separated selection of cazy,eggnog,kofam on bacterial MAGs
   --lorbin_container          Site-built LorBin 0.1.0 image or SIF path
   --micom_medium              Community medium TSV with reaction and flux.
@@ -142,6 +145,12 @@ workflow {
     }
     if (!(params.read_type in ['short', 'hifi', 'ont', 'hybrid'])) {
         error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, hifi, ont, or hybrid."
+    }
+    [derep_ani: params.derep_ani, derep_af: params.derep_af].each { name, value ->
+        def percent = value.toString()
+        if (!percent.isBigDecimal() || percent.toBigDecimal() <= 0 || percent.toBigDecimal() > 100) {
+            error "[CONFIG ERROR] --${name} must be a percentage greater than 0 and at most 100."
+        }
     }
     if (params.mode != 'longread_assembly' &&
         (params.lr_preset || params.lr_assembler || params.lr_binner || params.lr_hifiasm_bloom_bits != null || params.save_lr_alignments)) {

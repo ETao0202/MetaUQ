@@ -20,9 +20,12 @@ For long-read assembly with paired short-read profiling and binning, see the
 ## Run from a FASTQ or MAG directory
 
 Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory).
-From the current checkout, pass the directory directly.
+Clone MetaUQ and pass the directory directly.
 
 ```bash
+git clone https://github.com/ETao0202/MetaUQ.git
+cd MetaUQ
+./scripts/metauq plan reads/
 ./scripts/metauq run reads/
 ```
 
@@ -31,6 +34,9 @@ Use one pair per sample with names such as `S01_R1.fastq.gz` and
 The launcher selects an available container runtime and uses Slurm when
 `sbatch` is available. See the [input examples](docs/commands.md#choose-your-input)
 for public accessions, long reads and assemblies with BAMs.
+Use `./scripts/metauq core reads/` when you only need the recovery stages.
+Adjust MAG dereplication with
+[`--derep_ani` and `--derep_af`](docs/commands.md#set-ani-and-aligned-fraction).
 
 ## What MetaUQ does
 

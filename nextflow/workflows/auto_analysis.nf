@@ -12,7 +12,13 @@ include {
 
 include { V1_SRA_FETCH } from '../modules/qc_sra'
 include { V1_SKANI_TRIANGLE; V1_DEREP_NRMAG_SKANI; V1_QUANTIFY_NRMAG_MATRIX } from '../modules/cohort_nrmag'
-include { V1_CHECKV_QUALITY; V1_MICOM_COMMUNITY_FBA; V1_HOSTILE_DEHOST } from '../modules/pro_modules'
+include {
+    V1_CHECKV_QUALITY
+    V1_MICOM_COMMUNITY_FBA
+    V1_HOSTILE_DEHOST
+    V1_COMEBIN_BIN
+    V1_BINETTE_REFINE
+} from '../modules/pro_modules'
 include { METAUQ_PRUNE_DECOYS; METAUQ_COMPARE_REFERENCES; METAUQ_VERIFY_REFERENCE_MAP } from '../modules/metauq/metauq_modules'
 include { METAUQ_METAMDBG; METAUQ_FLYE; METAUQ_LONGREAD_MAP as AUTO_HIFI_MAP; METAUQ_LONGREAD_MAP as AUTO_ONT_MAP } from '../modules/longread'
 include { METAUQ_SEMIBIN_LONGREAD } from '../modules/longread'
@@ -254,10 +260,11 @@ def autoStatus(meta, step, state, detail = '') {
     [meta.sample, meta.id, meta.source, meta.domain, step, state, detail, workflow.stubRun ? 'stub' : 'real'].join('\t')
 }
 
-def autoInputPlan(records, analyses, plugins, binner) {
+def autoInputPlan(records, analyses, plugins, binner, refine) {
+    def shortBinning = refine ? 'SemiBin2+COMEBin>Binette' : 'SemiBin2'
     def routes = [
-        short: 'fastp>MEGAHIT>strobealign>SemiBin2',
-        sra: 'SRA Toolkit>fastp>MEGAHIT>strobealign>SemiBin2',
+        short: "fastp>MEGAHIT>strobealign>${shortBinning}",
+        sra: "SRA Toolkit>fastp>MEGAHIT>strobealign>${shortBinning}",
         hifi: "Chopper>metaMDBG>minimap2>${binner}",
         ont: "Chopper>Flye>minimap2>${binner}",
         contigs_bam: 'QuickBin',
@@ -374,12 +381,15 @@ def autoRequest() {
         rows = Channel.value(autoSamples([[sample_id: stem, (field): inputPath.name]], inputPath.parent, defaultDomain, platform))
     }
 
-    return [rows: rows, analyses: analyses, plugins: plugins, lrBinner: lrBinner]
+    return [rows: rows, analyses: analyses, plugins: plugins, lrBinner: lrBinner,
+        refine: params.enable_bin_refine.toString() == 'true']
 }
 
 workflow AUTO_PLAN {
     def request = autoRequest()
-    request.rows.view { records -> autoInputPlan(records, request.analyses, request.plugins, request.lrBinner) }
+    request.rows.view { records ->
+        autoInputPlan(records, request.analyses, request.plugins, request.lrBinner, request.refine)
+    }
 }
 
 workflow AUTO_ANALYSIS {
@@ -411,7 +421,8 @@ workflow AUTO_ANALYSIS {
         def eukFunctions = eukGenes &&
             ((eggnogPath?.resolve('eggnog.db')?.isFile() && eggnogPath?.resolve('eggnog_proteins.dmnd')?.isFile()) ||
             (workflow.stubRun && params.eggnog_db))
-        def checkm = prok ? autoCheckM2(dbRoot) : noDb
+        def refine = request.refine && records.any { it[0].source in ['short', 'sra'] }
+        def checkm = (prok || refine) ? autoCheckM2(dbRoot) : noDb
         def taxonomyDb = prok && analyses.contains('taxonomy')
             ? autoDirectory(dbRoot, params.gtdbtk_db, 'gtdbtk_db', 'metadata/metadata.txt', 'GTDB-Tk R220 database') : noDb
         if (taxonomyDb != noDb && !workflow.stubRun &&
@@ -497,6 +508,15 @@ workflow AUTO_ANALYSIS {
     shortAlignments = V1_MEGAHIT_ASSEMBLE.out.contigs.join(
         V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true)
     V1_SEMIBIN2_BIN(shortAlignments)
+    shortBins = V1_SEMIBIN2_BIN.out.bin_dir
+    if (request.refine) {
+        V1_COMEBIN_BIN(shortAlignments)
+        refinementInputs = V1_MEGAHIT_ASSEMBLE.out.contigs
+            .join(V1_SEMIBIN2_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
+            .join(V1_COMEBIN_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
+        V1_BINETTE_REFINE(refinementInputs, resolved.map { it.checkm })
+        shortBins = V1_BINETTE_REFINE.out.bin_dir
+    }
 
     AUTO_LONG_QC(inputs.long_reads)
     longReads = AUTO_LONG_QC.out.reads.branch { meta, reads ->
@@ -538,7 +558,7 @@ workflow AUTO_ANALYSIS {
         empty: true
     }
 
-    candidates = V1_SEMIBIN2_BIN.out.bin_dir.mix(binned).flatMap { meta, directory -> autoBinned(meta, directory) }
+    candidates = shortBins.mix(binned).flatMap { meta, directory -> autoBinned(meta, directory) }
         .branch { meta, step, state, genome ->
             bin: step == 'candidate'
             empty: true

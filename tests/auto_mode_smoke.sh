@@ -46,7 +46,9 @@ nextflow run "$repo/main.nf" -c resources.config -stub-run -profile auto_full --
     --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog --auto_db_root shared_db
 test -n "$(find work -name micom_medium.tsv -print -quit)"
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input 'paired/*.fastq' \
-    --auto_domain bacteria --auto_analyses none --outdir paired_out
+    --auto_domain bacteria --auto_analyses none --enable_bin_refine --outdir paired_out
+test -s paired_out/v1_binette/fast_S1_refined_bins/refined.0.fa
+test -s paired_out/v1_nrmag_catalog/nrmag_catalog/fast_S1__bin00001.fa
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
     --auto_domain bacteria --mag_min_completeness 99 --outdir filtered
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \

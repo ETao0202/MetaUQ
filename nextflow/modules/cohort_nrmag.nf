@@ -101,11 +101,13 @@ process V1_SKANI_TRIANGLE {
     path("skani_pairs.tsv"), emit: pairs
 
     script:
+    // skani reports pairs above its AF floor. Preserve pairs at the user's inclusive cutoff.
+    def screeningAf = params.derep_af.toString().toBigDecimal() > 15 ? 15 : 0
     """
     shopt -s nullglob
     genomes=("${hq_bins_dir}"/*.fa)
     if (( \${#genomes[@]} > 1 )); then
-        skani triangle -t ${task.cpus} --sparse "\${genomes[@]}" > skani_pairs.tsv
+        skani triangle -t ${task.cpus} --sparse --min-af ${screeningAf} "\${genomes[@]}" > skani_pairs.tsv
     else
         touch skani_pairs.tsv
     fi

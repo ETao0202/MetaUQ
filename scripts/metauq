@@ -6,6 +6,7 @@ usage() {
 Usage
   ./scripts/metauq test
   ./scripts/metauq plan INPUT
+  ./scripts/metauq core INPUT
   ./scripts/metauq run INPUT
 
 INPUT can be a FASTQ folder, a long-read FASTQ, a paired SRA accession,
@@ -29,8 +30,8 @@ fail() {
 action=${1:-}
 case "$action" in
     ''|-h|--help) usage; exit 0 ;;
-    plan|run|test) shift ;;
-    *) fail "Use test, plan or run. See --help." ;;
+    plan|core|run|test) shift ;;
+    *) fail "Use test, plan, core or run. See --help." ;;
 esac
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
     usage
@@ -38,7 +39,7 @@ if [[ ${1:-} == --help || ${1:-} == -h ]]; then
 fi
 
 input=
-if [[ $action == plan || $action == run ]]; then
+if [[ $action != test ]]; then
     [[ $# -ge 1 && -n $1 && $1 != -* ]] || fail "Supply one input path or public accession after $action."
     input=$1
     shift
@@ -91,8 +92,8 @@ case "$executor" in
     *) fail 'METAUQ_EXECUTOR must be local or slurm.' ;;
 esac
 
-if [[ $action == test ]]; then
-    exec "${launch[@]}" -profile "test,${execution_profile}${runtime}" "$@"
-else
-    exec "${launch[@]}" -profile "auto_full,${execution_profile}${runtime}" --input "$input" "$@"
-fi
+case "$action" in
+    test) exec "${launch[@]}" -profile "test,${execution_profile}${runtime}" "$@" ;;
+    core) exec "${launch[@]}" -profile "${execution_profile}${runtime}" --mode auto --auto_analyses none --input "$input" "$@" ;;
+    run) exec "${launch[@]}" -profile "auto_full,${execution_profile}${runtime}" --input "$input" "$@" ;;
+esac

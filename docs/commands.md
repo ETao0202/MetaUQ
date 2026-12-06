@@ -5,6 +5,7 @@
 | Test the installation in minutes | [Run the public fixture](#run-the-public-fixture) |
 | Run all applicable automatic analyses | [Run everything with one command](#run-everything-with-one-command) |
 | See what the full preset runs | [Stages in the full preset](#stages-in-the-full-preset) |
+| Set the MAG clustering threshold | [Set ANI and aligned fraction](#set-ani-and-aligned-fraction) |
 | Start from a particular kind of input | [Choose your input](#choose-your-input) |
 | Run a smaller set of analyses | [Choose what runs](#choose-what-runs) |
 | Refine bins, assemble as a group, profile strains or build a pangenome | [Additional workflows](#additional-workflows) |
@@ -18,6 +19,7 @@ is intended for Linux x86-64. The public fixture also supports Mac with Docker.
 ```bash
 ./scripts/metauq test
 ./scripts/metauq plan reads/
+./scripts/metauq core reads/
 ./scripts/metauq run reads/
 ```
 
@@ -149,6 +151,10 @@ For several public paired runs, use the [Nextflow accession-list option](auto.md
 
 ## Choose what runs
 
+Use `./scripts/metauq core reads/` for recovery, genome quality and MAG
+abundance with fewer databases. See the [database layout](auto.md#database-directory)
+for CheckM2 and EukCC. Use `--auto_domain bacteria` for inputs of known bacterial origin.
+
 For standard recovery, annotation and bacterial GEMs:
 
 ```bash
@@ -161,6 +167,7 @@ comma-separated list for the analyses you want.
 | What you want | Argument |
 | --- | --- |
 | Gene annotation and bacterial GEMs | `--auto_analyses annotation,gem` |
+| Run COMEBin and Binette on the same short-read assembly | `./scripts/metauq run reads/ --enable_bin_refine` |
 | MAG taxonomy and chimerism | `--auto_analyses taxonomy,chimera` |
 | Eukaryotic binning and annotation | `--auto_analyses euk_binning,annotation` |
 | Add virome analysis | Include `virome` in `--auto_analyses` |
@@ -174,6 +181,22 @@ comma-separated list for the analyses you want.
 See the [tool catalogue](modules.md) for each tool's purpose, database,
 and other flags.
 
+## Set ANI and aligned fraction
+
+MetaUQ uses skani for MAG similarity. Set either cutoff as a percentage with
+`--derep_ani` or `--derep_af`. The defaults are 95 and 50, respectively.
+These examples use two different choices and output directories.
+
+```bash
+./scripts/metauq run reads/ --derep_ani 99.9 --derep_af 80 --outdir catalogue-99.9
+./scripts/metauq core mags/ --derep_ani 99.2 --derep_af 70 --outdir catalogue-99.2
+```
+
+An edge requires ANI at or above the chosen cutoff and sufficient AF on at
+least one genome. Clusters are connected components of those edges.
+See `v1_nrmag_catalog/nrmag_clusters.tsv` for membership and
+`v1_nrmag_catalog/nrmag_derep.verified.json` for the thresholds used.
+
 ## Additional workflows
 
 For analyses in the short-read stack, start with the command that uses
@@ -183,7 +206,7 @@ add the corresponding flags. The tool catalogue lists the database requirements.
 | Result | Tools | Entry point |
 | --- | --- | --- |
 | One assembly per group or cohort | MEGAHIT | `--assembly_mode grouped` or `--assembly_mode coassembly`. Supply explicit group IDs for group-wise co-assembly. |
-| Refined MAGs from two binners | SemiBin2, COMEBin, Binette | `--enable_bin_refine` with the CheckM2 database |
+| Refined MAGs from two binners | SemiBin2, COMEBin, Binette | `--enable_bin_refine` in the automatic or short-read stack, with the CheckM2 database |
 | Alternative long-read assemblies | myloasm, hifiasm-meta, Flye, metaMDBG | [Long-read presets or assembler selection](usage.md#choose-a-long-read-preset-or-tools) |
 | Long-read assembly with paired short-read profiling and binning | Flye, Sylph, CoverM, SemiBin2 | [Combined short- and long-read inputs](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
 | A marker-based community profile or strain-level evidence | MetaPhlAn 4, inStrain | `--enable_metaphlan4` or `--enable_strains` |
