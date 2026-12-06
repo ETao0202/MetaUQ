@@ -355,11 +355,15 @@ workflow AUTO_ANALYSIS {
         if (compare && !references?.isDirectory() && !workflow.stubRun) {
             error '[CONFIG ERROR] Reference comparison needs --ref_genome_dir or ref_genomes/ under METAUQ_DB_ROOT.'
         }
-        if (analyses.contains('community') && hasReads && !params.micom_medium && !workflow.stubRun) {
-            error '[CONFIG ERROR] Community modeling requires --micom_medium with reaction and flux columns.'
+        def medium = noDb
+        if (analyses.contains('community') && hasReads) {
+            medium = autoDatabase(dbRoot, params.micom_medium, 'micom_medium.tsv', null, 'MICOM medium TSV')
+            if (!workflow.stubRun && !medium.withReader { reader ->
+                reader.readLine()?.replaceFirst(/^\uFEFF/, '')?.split('\t')?.toList()?.containsAll(['reaction', 'flux'])
+            }) {
+                error '[CONFIG ERROR] The MICOM medium TSV needs reaction and flux columns.'
+            }
         }
-        def medium = analyses.contains('community') && hasReads && params.micom_medium
-            ? file(params.micom_medium, checkIfExists: !workflow.stubRun) : noDb
         return [records: records, checkm: checkm, bakta: bakta, eukcc: eukcc,
                 genomad: genomad, checkv: checkv, sylph: sylph, candidateList: referenceList,
                 references: references?.isDirectory() ? references : noDb, medium: medium,

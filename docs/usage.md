@@ -1,9 +1,9 @@
 # Usage Guide
 
-Use `--mode v1_stack` for the complete pipeline or `--mode plugin_only`
-for native nf-core/mag layouts and normalized MetaUQ tables. The [standalone
-analyses](#8-standalone-analyses) also accept long-read FASTQs, an existing
-assembly, or a directory of eukaryotic MAGs.
+For automatic analysis from paired or long reads, accessions, contigs or MAGs,
+start with the [one-command guide](commands.md#run-everything-with-one-command).
+This page covers the original `v1_stack` workflow, `plugin_only` for existing
+nf-core/mag results, and [standalone analyses](#8-standalone-analyses).
 
 ---
 
@@ -58,11 +58,14 @@ parameter defaults.
 Provide `fastq_1` and `fastq_2` for profiling and binning and `long_reads`
 for metaFlye assembly for every sample. Choose `hifi` for PacBio HiFi or
 `ont` for high-quality ONT reads. `hybrid` uses the ONT assembly preset
-and the same paired short-read evidence stages. This route has stub coverage.
+and the same paired short-read evidence stages. Use the same
+[`core.yml` database settings](tutorial.md#4-run-the-short-read-core).
 
 ```bash
-nextflow run main.nf --mode v1_stack --read_type hifi --input lr_samplesheet.csv ...
-nextflow run main.nf --mode v1_stack --read_type hybrid --input hybrid_samplesheet.csv ...
+nextflow run . -profile apptainer -params-file core.yml \
+  --read_type hifi --input lr_samplesheet.csv --outdir hifi_paired
+nextflow run . -profile apptainer -params-file core.yml \
+  --read_type hybrid --input hybrid_samplesheet.csv --outdir ont_paired
 ```
 
 ## 4. Audit existing `nf-core/mag` outputs
@@ -73,17 +76,28 @@ nextflow run main.nf -profile plugin_nfcore,docker \
     --outdir ./metauq_audit_out
 ```
 
-## 5. Standalone `metauq` CLI Commands
-```bash
-metauq doctor                    # Preflight environment & tool verification
-metauq prune-decoys ...          # Sylph-gated pre-mapping decoy pruning
-metauq forecast-recovery ...     # Zero-shot pre-assembly MAG/KO recall forecast
-metauq calibrate-replicon ...    # Replicon-aware unbinned plasmid/AMR/AMP rescue
-metauq calibrate-pathways ...    # FP-budgeted Empirical Bayes pathway calibration
-metauq audit ...                 # Cohort evidence ledger and sample summary
-metauq verify-stage ...          # SHA-256 deliverable integrity receipt
-metauq compare-references ...    # Compare paired CoverM tables and optional truth labels
-```
+## 5. Standalone `metauq` CLI commands
+
+Install the [Python CLI](installation.md#install-the-standalone-python-cli)
+and run `metauq --help` to see the subcommands. Each subcommand has its own
+`--help` with required inputs and output flags.
+
+| Command | Purpose |
+| --- | --- |
+| `metauq doctor` | Check runtimes, databases and study inputs |
+| `metauq make-samplesheet` | Create a paired FASTQ CSV for modes that use one |
+| `metauq preflight-guard` | Check sample grouping, abundance denominators, database versions and study splits |
+| `metauq ingest-nfcore-mag` | Convert an nf-core/mag result directory to MetaUQ plugin inputs |
+| `metauq prune-decoys` | Select reference candidates using a Sylph profile |
+| `metauq forecast-recovery` | Estimate functional recovery from a Sylph profile |
+| `metauq calibrate-replicon` | Summarize replicon recovery from existing contig evidence |
+| `metauq calibrate-pathways` | Apply the pathway evidence threshold to existing scores |
+| `metauq compare-references` | Compare matching full and pruned abundance tables |
+| `metauq plan-reference-review` | Select samples for a limited number of full-reference comparisons |
+| `metauq audit-assemblies` | Summarize assembly and bin membership across workflows |
+| `metauq audit` | Write a machine-readable cohort evidence summary |
+| `metauq verify-stage` | Validate an output and write a SHA-256 receipt |
+| `metauq inspect-recovery` | Summarize completed, failed and retried tasks from logs |
 
 ## 6. Compare full and pruned references
 

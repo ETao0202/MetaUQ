@@ -1,111 +1,182 @@
-# MetaUQ command reference
+# MetaUQ commands
 
-Choose a bundle, then choose whether to download everything for that bundle
-in one run or prepare images and databases in separate phases.
-
-| Bundle | Image downloads | Database downloads |
-| --- | --- | --- |
-| `smoke` | One multi-platform MetaUQ image for the public test | None |
-| `core` | 16 images covering the short-read core and its input/QC choices | Sylph GTDB-R220, geNomad and CheckM2 DIAMOND v3 |
-| `full` | 38 images from the pinned setup release. The checkout's installer lists the images for that checkout | The same three core databases |
-
-Optional database-backed modules may need site-managed databases or custom
-runtimes. See the [tool catalogue](modules.md) for those requirements.
-Your samples and study-specific reference FASTAs are provided when running an
-analysis. Some registries and download hosts may need to be accessible from
-a site's network-enabled node.
-
-## Set up and test on a Mac
-
-Start Docker Desktop and ensure `nextflow -version` works. From a new
-directory, run:
-
-```bash
-curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle smoke --runtime docker --test
-```
-
-You can also use the smoke bundle on Linux with Docker, Apptainer or
-Singularity. Replace the runtime flag with the one your computer provides.
-Without `--test`, image and database preparation can be run separately from
-Nextflow and Java.
-
-## Prepare a Linux workstation or HPC project
-
-Use a Linux x86-64 machine. For Slurm, use a shared project directory readable
-by the compute nodes. Check your environment in the
-[tutorial](tutorial.md#1-identify-your-computer-or-cluster).
-
-```bash
-curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle core --runtime apptainer
-```
-
-Replace `--bundle core` with `--bundle full` to download all released
-images. Choose `--runtime docker` or `--runtime singularity` where appropriate.
-The core databases require about 20 GB of storage before counting container
-images and task data.
-
-### Preview, split or resume preparation
-
-| What you want | Command |
+| What you want | Start here |
 | --- | --- |
-| See the full image list before downloading | `bash metauq-setup.sh --bundle full --phase images --list` |
-| Prepare only the full set of images | `bash metauq-setup.sh --bundle full --phase images --runtime apptainer` |
-| Prepare only the core databases | `bash metauq-setup.sh --bundle core --phase databases --runtime apptainer` |
-| Use shared caches already present at your site | Add `--cache-dir /shared/images` and `--db-dir /shared/db` |
-| Store the setup outside your working directory | Add `--directory /shared/project/metauq-setup` |
-| Test the prepared environment | Add `--test` |
+| Test the installation in minutes | [Run the public fixture](#run-the-public-fixture) |
+| Run all applicable automatic analyses | [Run everything with one command](#run-everything-with-one-command) |
+| Start from a particular kind of input | [Choose your input](#choose-your-input) |
+| Run a smaller set of analyses | [Choose what runs](#choose-what-runs) |
+| Run a standalone stage or score a benchmark | [Standalone commands](#standalone-commands) |
 
-Rerun the same command after an interrupted download. Completed SIF
-images and prepared core databases are reused. Docker keeps its own image
-store. An Apptainer or Singularity cache prepared using `--cache-dir` is
-written into the generated Nextflow configuration.
+The study commands use a checkout of MetaUQ. Run them from that checkout.
+Choose one runtime your machine provides. The full database-backed workflow
+is intended for Linux x86-64. The public fixture also supports Mac with Docker.
+
+| Where you run | Nextflow profile |
+| --- | --- |
+| Mac with Docker Desktop or Linux with Docker | `docker` |
+| Linux with Apptainer | `apptainer` |
+| Linux with Singularity | `singularity` |
+| Slurm with Apptainer | `slurm,apptainer` |
+| Slurm with Singularity | `slurm,singularity` |
+
+## Run the public fixture
+
+From a clean directory, run one of these against the tagged release:
+
+```bash
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,docker
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,apptainer
+nextflow run ETao0202/MetaUQ -r v1.1.1 -profile test,singularity
+```
+
+The fixture uses bundled tables and downloads the MetaUQ image. The
+[acceptance guide](self-test.md) covers expected outputs and real-read tests.
+To check changes in your current checkout, replace the repository and release
+arguments with `.`.
+
+## Run everything with one command
+
+Set the shared database directory once for your shell. Put the study's MICOM
+medium in that directory as `micom_medium.tsv`, with columns `reaction` and
+`flux`. The [database layout](auto.md#database-directory) lists the remaining
+entries and where to provide your reference catalogue.
+
+```bash
+export METAUQ_DB_ROOT=/path/to/metauq-databases
+```
+
+Then run the full automatic preset on your input.
+
+```bash
+nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
+```
+
+On Slurm with Apptainer, use this command with your
+[site configuration](tutorial.md#slurm-cluster).
+
+```bash
+nextflow -c cluster.config run . -profile auto_full,slurm,apptainer --input reads/ --outdir results
+```
+
+Use `--micom_medium path.tsv` to override the shared medium for one study. Use `-resume` from the same launch
+directory to reuse completed work.
+
+`auto_full` enables the applicable standard stages, selected by input:
+QC, assembly, binning, MAG quality and abundance, annotation, GEMs, taxonomy,
+chimerism, eukaryotic binning, virome, reference comparison and MICOM. It also
+enables dbCAN, eggNOG-mapper and KofamScan on bacterial MAGs.
+
+Paired short reads can run reference comparison. Long reads use the selected
+long-read binner. An existing assembly plus BAM starts at binning. A MAG
+directory starts at genome quality and annotation. Read-dependent stages
+require reads, and each supported input runs through the same Nextflow launch.
+
+## Choose your input
+
+Use the same full-preset command and substitute one row's arguments for
+`--input reads/`.
+
+| Starting data | Arguments |
+| --- | --- |
+| Folder of paired FASTQs named `sample_R1` and `sample_R2` | `--input reads/` |
+| Selected paired FASTQs | `--input 'reads/*_R{1,2}.fastq.gz'` |
+| One public paired sequencing run | `--sra DRR466876` |
+| Multiple public paired runs | `--sra_list runs.txt` |
+| PacBio HiFi reads | `--input hifi.fastq.gz --read_type hifi` |
+| Oxford Nanopore reads | `--input ont.fastq.gz --read_type ont` |
+| Existing contigs and alignment | `--input contigs.fa --bam aligned.bam` |
+| One FASTA per MAG | `--input mags/` |
+| Known fungal MAGs | `--input fungal_mags/ --auto_domain fungi` |
+| A mixture of input types or nonstandard filenames | `--input samples.csv` using the [input templates](auto.md#choose-the-input-you-have) |
+
+## Choose what runs
+
+For standard recovery, annotation and bacterial GEMs:
+
+```bash
+nextflow run . -profile apptainer --mode auto --input reads/ --outdir results
+```
+
+Add `--auto_analyses none` for the core stages only, or specify a
+comma-separated list for the analyses you want.
+
+| What you want | Argument |
+| --- | --- |
+| Gene annotation and bacterial GEMs | `--auto_analyses annotation,gem` |
+| MAG taxonomy and chimerism | `--auto_analyses taxonomy,chimera` |
+| Eukaryotic binning and annotation | `--auto_analyses euk_binning,annotation` |
+| Add virome analysis | Include `virome` in `--auto_analyses` |
+| Compare the full and pruned references | Include `compare` in `--auto_analyses` |
+| Simulate community metabolism | Include `community` in `--auto_analyses` to enable GEMs and MICOM |
+| Add bacterial functional annotations | `--auto_mag_plugins cazy,eggnog,kofam` or a subset |
+| Use a different long-read binner | `--auto_lr_binner semibin2` or `--auto_lr_binner lorbin` with the [LorBin image](auto.md#choose-a-long-read-binner) |
+| Find outputs and skip reasons | Open `results/auto/status.tsv` and the [output guide](auto.md#find-the-results) |
+| Resume a previously started analysis | Add `-resume` and keep its work directory |
+
+See the [tool catalogue](modules.md) for each tool's purpose, database,
+and other flags.
+
+## Standalone commands
+
+Use these when you want just one stage or an existing workflow entry point.
+
+```bash
+nextflow run . --help
+nextflow run . --list_longread_presets
+```
+
+| Stage | Command from the checkout |
+| --- | --- |
+| Assemble and bin HiFi from a CSV | `nextflow run . -profile apptainer --mode longread_assembly --lr_preset hifi-bins --input longreads.csv` |
+| Assemble and bin ONT from a CSV | `nextflow run . -profile apptainer --mode longread_assembly --lr_preset ont-bins --input longreads.csv` |
+| Bin an existing assembly with QuickBin | `nextflow run . -profile apptainer --mode contig_binning --input contigs.fa --bam aligned.bam` |
+| Assess eukaryotic MAGs with EukCC | `nextflow run . -profile apptainer --mode euk_quality --input fungal_mags/ --eukcc_db /path/to/eukcc_db` |
+| Read an existing nf-core/mag output directory | `nextflow run . -profile apptainer --mode plugin_only --input nfcore_results/` |
+| Run the release's original short-read workflow | `nextflow run . -profile apptainer -params-file core.yml --input samplesheet.csv` |
+
+The [short-read tutorial](tutorial.md#4-run-the-short-read-core) shows how to
+create `core.yml`. The [usage guide](usage.md) covers cohort manifests,
+paired short-plus-long input, individual `metauq` CLI commands and
+advanced reference options. After installing the Python package, run
+`metauq --help` or `metauq doctor --help`.
+
+## Prepare the released installation
+
+For the tagged release, download the setup script once.
+
+```bash
+curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh
+```
+
+| Setup action | Command |
+| --- | --- |
+| Prepare and test the fixture on a Mac with Docker Desktop | `bash metauq-setup.sh --bundle smoke --runtime docker --test` |
+| Prepare core images and core databases on Linux | `bash metauq-setup.sh --bundle core --runtime apptainer` |
+| Preview the full release image list | `bash metauq-setup.sh --bundle full --phase images --list` |
+| Download the full release image bundle | `bash metauq-setup.sh --bundle full --phase images --runtime apptainer` |
+| Download the core databases only | `bash metauq-setup.sh --bundle core --phase databases --runtime apptainer` |
+
+The installer prepares the published release's core databases. Optional
+references for `auto_full` follow the [database layout](auto.md#database-directory).
+Add `--cache-dir`, `--db-dir` or `--directory` to use shared storage. Rerun the
+same setup command after an interrupted download.
 
 ## Run from the prepared installation
 
-The default setup directory includes a local source checkout, a container
-configuration, and, after the database phase, `core-databases.yml`.
-
-Run the fixture later from a new study directory using the prepared paths:
-
 ```bash
-nextflow -c /path/to/metauq-setup/containers.config run /path/to/metauq-setup/source-v1.1.1 -profile test,apptainer
+nextflow -c ./metauq-setup/containers.config run ./metauq-setup/source-v1.1.1 -profile test,apptainer
 ```
 
-For a paired FASTQ study from the directory where you prepared `./metauq-setup`:
-
-```bash
-nextflow -c ./metauq-setup/containers.config run ./metauq-setup/source-v1.1.1 \
-  -profile apptainer -params-file ./metauq-setup/core-databases.yml \
-  --input samplesheet.csv --reference_candidates accessions.txt \
-  --ref_genome_dir ref_genomes -resume
-```
-
-| Change the run | Choose |
-| --- | --- |
-| Use a public paired run | Replace `--input samplesheet.csv` with `--sra DRR032968` or `--sra_list sra_accessions.txt` |
-| Submit tasks to Slurm | Add `-c cluster.config` before `run` and use `-profile slurm,apptainer`. Set the account and partition in the local config |
-| Compare reference catalogues | Add `--compare_references` |
-| Cap additional reference comparisons | Add `--reference_review_limit 10` on its own |
-| Group samples for assembly | Add `--assembly_mode grouped` and include `group_id` in the sample sheet |
-| Add an optional analysis | Choose a flag from the [tool catalogue](modules.md) |
-| Assemble long reads, bin existing contigs, or assess eukaryotic MAGs | Choose a [standalone analysis](usage.md#8-standalone-analyses) |
-
-For sample-sheet and reference formats, see the [tutorial](tutorial.md).
-For published file names and units, see [outputs](output.md).
-For a manual acceptance run with explicit checks, see [self-test](self-test.md).
+Run the [tagged release's short-read core](tutorial.md#4-run-the-short-read-core)
+using that source path and the prepared `core-databases.yml` as a starting
+point for `core.yml`.
 
 ## Check the evaluation tools
 
-Run the [public benchmark controls](../benchmark/public_controls/README.md)
-with Docker, Apptainer, or Singularity. They verify the scoring inputs and
-TSV outputs for assembly, binning, taxonomic profiles, and dereplication.
-
-## Print long-read choices in the terminal
-
 ```bash
-nextflow run ETao0202/MetaUQ -r main -latest --help
-nextflow run ETao0202/MetaUQ -r main -latest --list_longread_presets
+python3 benchmark/public_controls/run.py all --runtime apptainer --outdir benchmark-controls
 ```
 
-Choose an assembly-only or assembly-and-binning preset for your read type.
-See the [tool selection examples](usage.md#choose-a-long-read-preset-or-tools).
+The [benchmark guide](../benchmark/public_controls/README.md#score-your-own-binning-runs)
+also shows how to score multiple actual binners against a single truth set.

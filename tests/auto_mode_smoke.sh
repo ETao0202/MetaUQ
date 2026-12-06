@@ -34,9 +34,11 @@ contigs,bacteria,,,,,,genome.fa,fake.bam,
 sra,bacteria,,,,,,,,DRR466876
 CSV
 
-nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input samples.csv \
-    --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog \
-    --auto_analyses all --auto_mag_plugins cazy,eggnog,kofam --micom_medium medium.tsv
+mkdir shared_db
+cp medium.tsv shared_db/micom_medium.tsv
+nextflow run "$repo/main.nf" -c resources.config -stub-run -profile auto_full --input samples.csv \
+    --outdir mixed --metaeuk_proteins stub.faa --eggnog_db stub-eggnog --auto_db_root shared_db
+test -n "$(find work -name micom_medium.tsv -print -quit)"
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input 'paired/*.fastq' \
     --auto_domain bacteria --auto_analyses none --outdir paired_out
 nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --input genome.fa \
@@ -61,6 +63,16 @@ if nextflow run "$repo/main.nf" -c resources.config -stub-run --mode auto --inpu
     exit 1
 fi
 grep -F "requires one of: paired FASTQ" invalid.log
+
+mkdir -p invalid_db/checkm2_db
+touch invalid_db/checkm2_db/uniref100.KO.1.dmnd
+printf 'bad_header\nvalue\n' > invalid_db/micom_medium.tsv
+if nextflow run "$repo/main.nf" -c resources.config --mode auto --input 'paired/*.fastq' \
+    --auto_analyses community --auto_domain bacteria --auto_db_root invalid_db > invalid_medium.log 2>&1; then
+    echo 'A modeling run accepted a medium with an invalid header.' >&2
+    exit 1
+fi
+grep -F 'The MICOM medium TSV needs reaction and flux columns.' invalid_medium.log
 
 # Exercise the real skip path without geNomad, a container, or its database.
 cat > empty_contigs.nf <<NF

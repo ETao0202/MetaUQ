@@ -1,9 +1,9 @@
 # MetaUQ tutorial
 
-Start with a small fixture, then choose FASTQ, public accessions, or an existing
-assembly. The examples use the fixed release `v1.1.1`. For one-command
-preparation, selectable bundles and separated download phases, see the
-[command reference](commands.md).
+Start with the public fixture, then choose FASTQ, public accessions or an
+existing assembly. The fixture and original short-read examples use the tagged
+release `v1.1.1`. For the automatic workflow in the current checkout, use the
+[one-command guide](commands.md#run-everything-with-one-command).
 
 For copyable validation commands and expected results, use
 [Test MetaUQ yourself](self-test.md).
@@ -82,8 +82,11 @@ Check that the summary contains two rows, one for each fixture sample:
 cut -f1-3 results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv
 ```
 
-This test uses bundled tables. To produce contigs and MAGs from reads, follow
-the core workflow below.
+The fixture uses bundled tables. To run real reads in your current checkout,
+set `METAUQ_DB_ROOT` once and select an input from the
+[automatic workflow commands](commands.md#choose-your-input).
+Steps 3 and 4 describe the original short-read entry point in the tagged
+release, including grouped assembly and custom sample sheets.
 
 ## 3. Prepare inputs and databases
 

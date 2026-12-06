@@ -111,7 +111,7 @@
     },
     "micom_medium": {
       "type": ["string", "null"],
-      "description": "Community modeling medium TSV with reaction and flux columns. Required for auto community modeling with reads."
+      "description": "Community modeling medium TSV with reaction and flux columns. Auto mode also looks for micom_medium.tsv under its database directory."
     },
     "auto_domain": {
       "type": "string",

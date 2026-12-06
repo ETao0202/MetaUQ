@@ -76,16 +76,17 @@ still run where the inputs support them.
 | `chimera` | GUNC reports cross-lineage contamination and chimerism for the same catalogue. | GUNC DIAMOND reference database. |
 | `euk_binning` | REMAG recovers eukaryotic candidates. EukCC assesses their quality. | Contigs and matching BAM from samples with `domain=auto` or `eukaryote`. REMAG 0.6.2 ships its reference models and marker database. |
 
-With all applicable databases in place, run the combined analysis with one command.
+With all applicable databases in place, run all automatic analyses and the
+three bacterial functional annotation plugins in one invocation.
 
 ```bash
-nextflow run . -profile apptainer --mode auto \
-  --input reads/ --auto_analyses all --micom_medium medium.tsv \
-  --outdir results
+nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
 ```
 
-A targeted run can use `--auto_analyses annotation,gem,virome` without a medium
-or separate reference catalogue. To evaluate the reference comparison
+The full preset reads `micom_medium.tsv` from `METAUQ_DB_ROOT` when the input
+includes reads. Set `--micom_medium medium.tsv` to use a study-specific file.
+With `--mode auto`, use `--auto_analyses annotation,gem,virome` for a targeted
+run without a medium or separate reference catalogue. To evaluate the reference comparison
 against known labels, supply `--reference_truth truth.tsv` following the
 [truth table format](usage.md#6-compare-full-and-pruned-references). Truth is
 used for scoring after mapping.
@@ -146,6 +147,7 @@ you select.
 | `kofam_db/ko_list` and `kofam_db/profiles/` | `--kofam_db` | KofamScan KO thresholds and profiles. |
 | `checkv_db/genome_db/` | `--checkv_db` | CheckV. One nested release directory is supported. |
 | `gtdb-r220-c200-dbv1.syldb` | `--sylph_db` | Sylph for the paired reference comparison. |
+| `micom_medium.tsv` | `--micom_medium` | Study medium for MICOM. Supply a TSV with reaction IDs and maximum uptake fluxes in the `reaction` and `flux` columns. |
 | `reference_accessions.txt` and `ref_genomes/` | `--reference_candidates` and `--ref_genome_dir` | One accession per line, each matching exactly one uncompressed reference FASTA. |
 
 When domain is inferred, configure CheckM2 and EukCC, and include Bakta

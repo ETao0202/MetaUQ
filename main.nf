@@ -38,7 +38,8 @@ Automatic analysis options for --mode auto
   --auto_lr_binner            quickbin, semibin2 or lorbin for HiFi/ONT
   --auto_mag_plugins          Comma-separated selection of cazy,eggnog,kofam on bacterial MAGs
   --lorbin_container          Site-built LorBin 0.1.0 image or SIF path
-  --micom_medium              Community medium TSV with reaction and flux
+  --micom_medium              Community medium TSV with reaction and flux.
+                              Defaults to micom_medium.tsv in the database directory.
   --read_type                 Use hifi or ont for direct long-read inputs
   --auto_db_root              Database directory. Defaults to METAUQ_DB_ROOT.
 
@@ -52,13 +53,15 @@ Long-read options for --mode longread_assembly
   --lr_hifiasm_bloom_bits     0 to 37 for hifiasm_meta. 0 is suitable for small tests.
 
 Examples
-  nextflow run . -profile apptainer --mode auto --input samples.csv --auto_analyses all --micom_medium medium.tsv
-  nextflow run ETao0202/MetaUQ -r main -profile test,docker
-  nextflow run ETao0202/MetaUQ -r main -profile apptainer --mode longread_assembly --lr_preset hifi-bins --input longreads.csv --outdir hifi_bins
-  nextflow run ETao0202/MetaUQ -r main --list_longread_presets
+  nextflow run . -profile apptainer --mode auto --input reads/
+  nextflow run . -profile auto_full,apptainer --input reads/
+  nextflow run . -profile auto_full,apptainer --read_type hifi --input hifi.fastq.gz
+  nextflow run . -profile test,docker
+  nextflow run . --list_longread_presets
 
-Select -profile docker, apptainer or singularity for your runtime.
-Use -profile slurm,apptainer with a site configuration on Slurm.
+auto_full runs all applicable automatic stages and the cazy, eggnog and kofam plugins.
+Set METAUQ_DB_ROOT or --auto_db_root once before using the full profile.
+Choose docker, apptainer or singularity for your runtime. Add slurm on a Slurm cluster.
 '''
 }
 
