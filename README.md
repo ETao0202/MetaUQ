@@ -15,7 +15,7 @@ For long-read assembly with paired short-read profiling and binning, see the
 [![CI](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml/badge.svg?branch=main)](https://github.com/ETao0202/MetaUQ/actions/workflows/metauq_ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Tutorial](docs/tutorial.md) · [Test each input type](docs/self-test.md#choose-a-test-by-input) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
+[Test on HPC](docs/hpc.md) · [Test each input type](docs/self-test.md#choose-a-test-by-input) · [Tutorial](docs/tutorial.md) · [Commands](docs/commands.md) · [Tools](docs/modules.md) · [Outputs](docs/output.md) · [Benchmarks](benchmark/public_controls/README.md)
 
 | Start with | What MetaUQ connects |
 | --- | --- |

@@ -4,6 +4,9 @@ Start by testing the downloaded checkout. Then use the commands below for
 each input type you want to try. The tests of the earlier release farther
 down use their own fixed revision.
 
+On a cluster, follow the [HPC setup and fixture](hpc.md) first. After the fixture,
+continue with [the input table](#choose-a-test-by-input) in the same shell.
+
 ## Start with a fresh checkout
 
 ```bash

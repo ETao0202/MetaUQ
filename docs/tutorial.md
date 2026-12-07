@@ -8,7 +8,8 @@ for the original short-read workflow use the tagged release `v1.1.1`.
 
 ## 1. Identify your computer or cluster
 
-On a cluster, connect to its login shell before checking the environment.
+On a Slurm cluster, start with the [HPC guide](hpc.md) for a shared storage
+layout, container cache and submit settings.
 
 ```bash
 hostname
