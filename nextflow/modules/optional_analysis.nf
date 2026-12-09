@@ -120,7 +120,15 @@ process METAUQ_EUKCC {
         *) ln -s genome/* input.fa ;;
     esac
     eukcc single --DNA --out eukcc_output --threads ${task.cpus} --db database input.fa
-    test -s eukcc_output/eukcc.tsv
+    awk -F '\t' 'NR == 1 {
+        for (i = 1; i <= NF; i++) { if (\$i == "completeness") comp=i; if (\$i == "contamination") cont=i }
+        width = NF
+    }
+    NR == 2 { valid = (comp && cont && NF == width) }
+    END { exit !(NR == 2 && valid) }' eukcc_output/eukcc.tsv || {
+        echo 'Expected one quality record with EukCC completeness and contamination fields.' >&2
+        exit 2
+    }
     mv eukcc_output/eukcc.tsv '${genome_id}_eukcc.tsv'
     """
 

@@ -67,9 +67,21 @@
     },
     "lr_polisher": {
       "type": "string",
-      "enum": ["none", "racon"],
+      "enum": ["none", "racon", "pypolca"],
       "default": "none",
-      "description": "Optional Racon consensus polishing before mapping and binning."
+      "description": "Optional consensus polishing (racon for long reads, pypolca for hybrid short-read polishing) before mapping and binning."
+    },
+    "sr_assembler": {
+      "type": "string",
+      "enum": ["megahit", "metaspades"],
+      "default": "megahit",
+      "description": "Short-read metagenomic assembler."
+    },
+    "bin_refiner": {
+      "type": "string",
+      "enum": ["binette", "dastool"],
+      "default": "binette",
+      "description": "Multi-binner consolidation engine."
     },
     "lr_hifiasm_bloom_bits": {
       "type": ["integer", "null"],
@@ -108,6 +120,33 @@
       "default": false,
       "description": "Classify the input and show the planned routes without launching analysis tasks."
     },
+    "fungal_catalog": {
+      "type": "boolean",
+      "default": false,
+      "description": "Quantify reads against prokaryotic representatives and EukCC-supported fungal representatives in one competitive mapping."
+    },
+    "fungal_min_completeness": {
+      "type": "number",
+      "default": 50,
+      "description": "Minimum fungal EukCC completeness (percent) for catalogue eligibility.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "fungal_max_contamination": {
+      "type": "number",
+      "default": 10,
+      "description": "Maximum fungal EukCC contamination (percent) for catalogue eligibility.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "core_plan_input": {
+      "type": ["string", "null"],
+      "description": "Internal input for the multi-input core plan launcher."
+    },
+    "core_plan_output": {
+      "type": ["string", "null"],
+      "description": "Internal output for the multi-input core planner."
+    },
     "auto_db_root": {
       "type": [
         "string",
@@ -118,7 +157,7 @@
     "auto_analyses": {
       "type": "string",
       "default": "annotation,gem",
-      "description": "Auto mode downstream analyses: all, none, or a comma-separated selection of annotation,gem,community,virome,compare,taxonomy,chimera,euk_binning."
+      "description": "Auto mode downstream analyses: all, none, or a comma-separated selection of annotation,gem,community,virome,compare,taxonomy,chimera,euk_binning,forecast,pathways,strains,pangenome,singlem,humann,kraken2,audit,export."
     },
     "micom_medium": {
       "type": ["string", "null"],
@@ -155,9 +194,9 @@
     },
     "auto_lr_binner": {
       "type": "string",
-      "enum": ["quickbin", "semibin2", "lorbin"],
+      "enum": ["quickbin", "semibin2", "lorbin", "ensemble"],
       "default": "quickbin",
-      "description": "Binner for assembled HiFi and ONT reads in auto mode."
+      "description": "Binner for assembled HiFi and ONT reads in auto mode (use ensemble to fuse QuickBin+SemiBin2+optional LorBin via Binette)."
     },
     "lorbin_container": {
       "type": ["string", "null"],
@@ -524,6 +563,22 @@
       "type": "number",
       "default": 0.5,
       "description": "Maximum reassigned read fraction for decoy pruning retention."
-    }
+    },
+    "enable_vamb": { "type": "boolean", "default": false },
+    "metabat2_seed": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "Optional explicit random seed passed to MetaBAT2."
+    },
+    "enable_metabat2": { "type": "boolean", "default": false },
+    "enable_multi_sample_binning": { "type": "boolean", "default": false },
+    "enable_reassemble_bins": { "type": "boolean", "default": false },
+    "enable_singlem": { "type": "boolean", "default": false },
+    "enable_humann": { "type": "boolean", "default": false },
+    "enable_kraken2": { "type": "boolean", "default": false },
+    "enable_report": { "type": "boolean", "default": false },
+    "enable_export": { "type": "boolean", "default": false },
+    "skip_missing_dbs": { "type": "boolean", "default": false }
   }
 }

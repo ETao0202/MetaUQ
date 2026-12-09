@@ -1,10 +1,6 @@
 # Tools by analysis goal
 
-MetaUQ wraps **49 distinct third-party analysis tools**.
-The workflow references **49 registry images** and a site-built LorBin image.
-There are 82 Nextflow process definitions. The count is at the tool level,
-with a package such as SRA Toolkit counted once. External-runtime
-extensions and benchmark tools have their own entries below.
+The tables list analysis tools by the input they accept and the output they produce. A package such as SRA Toolkit counts once within a table. External-runtime extensions and benchmark tools have their own entries below.
 
 Choose by the result you need.
 
@@ -12,7 +8,7 @@ Choose by the result you need.
 | --- | --- | ---: |
 | [Import and clean reads](#import-and-clean-reads) | Read fetching, trimming, QC and host filtering | 7 |
 | [Assemble contigs and align reads](#assemble-contigs-and-align-reads) | Short-read and long-read assemblers, consensus polishing, aligners and BAM handling | 8 |
-| [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 6 |
+| [Build and refine MAG bins](#build-and-refine-mag-bins) | Contig binning and reconciliation of candidate bins | 7 |
 | [Assess and classify genomes](#assess-and-classify-genomes) | MAG quality, taxonomy, dereplication and eukaryotic screening | 6 |
 | [Measure abundance and strain variation](#measure-abundance-and-strain-variation) | Community profiles, coverage and within-population variation | 4 |
 | [Annotate genes and model metabolism](#annotate-genes-and-model-metabolism) | Gene annotation, pangenomes, metabolic models and comparative genomics | 10 |
@@ -54,7 +50,8 @@ below are the versions pinned by MetaUQ.
 | SemiBin2 2.1.0 | Contigs and sorted read alignments | Candidate MAG FASTAs and a contig-to-bin table | Default short-read binner or `--lr_binner semibin2` in long-read mode |
 | QuickBin (BBTools 40.06) | An assembly FASTA and its matching BAM | MAG FASTAs, membership TSV and a native summary | [Bin an existing assembly](usage.md#bin-existing-contigs-with-quickbin) |
 | LorBin 0.1.0 | Long-read contigs and a matching sorted BAM | Prokaryotic candidate MAGs and contig-to-bin assignments | `--auto_lr_binner lorbin`, with the [site-built image](auto.md#choose-a-long-read-binner) |
-| REMAG 0.6.2 | Contig FASTA and a matching sorted BAM | Eukaryotic candidate MAGs and contig-to-bin assignments | `--auto_analyses euk_binning` |
+| MetaBAT2 2.18 | Assembly and matching coverage BAM | Bins from depth and sequence composition | `--enable_metabat2` for short reads, or `--enable_metabat2 --fungal_catalog` for supplied contigs and BAM |
+| REMAG 0.6.2 | Contig FASTA and a matching sorted BAM | Eukaryotic candidate MAGs and contig-to-bin assignments | `--fungal_catalog` in a saved core plan, or `--auto_analyses euk_binning` |
 | COMEBin 1.0.3 | The same contigs and their BAM/BAM index | A second set of candidate bins based on contig sequence and coverage | `--enable_bin_refine` with the CheckM2 database |
 | Binette 1.2.0 | SemiBin2 and COMEBin bins, source contigs and the CheckM2 database | Refined bin FASTAs and a quality table | Runs after both binners on the refinement route |
 

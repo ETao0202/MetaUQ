@@ -35,9 +35,13 @@ from src.metareconcile.sylph_decoy_pruner import (
 )
 from src.metauq_audit import build_cohort_audit, run_preflight_guard_report
 from src.metauq_assembly_evidence import audit_assemblies
+from src.metauq_autotune import recommend_pipeline_settings
+from src.metauq_export import export_downstream_bundle
 from src.metauq_nfcore import ingest_nfcore_mag_outputs
+from src.metauq_pathways import write_pathway_summary
 from src.metauq_preflight import run_preflight_doctor, write_samplesheet
 from src.metauq_recovery import inspect_recovery
+from src.metauq_report import build_interactive_report
 from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
 from src.schemas import FORECAST_RECOVERY_COLS, PATHWAY_CALIBRATION_EXTRA_COLS, PRUNE_DECOYS_COLS
 
@@ -265,6 +269,47 @@ def cmd_make_samplesheet(args: argparse.Namespace) -> None:
     print(f"Wrote {n} paired-end samples -> {args.output}")
 
 
+def cmd_summarize_pathways(args: argparse.Namespace) -> None:
+    n = write_pathway_summary(
+        annotation_paths=[Path(p) for p in args.annotations],
+        output_path=Path(args.output),
+        module_defs_path=Path(args.module_defs) if args.module_defs else None,
+        checkm2_paths=[Path(p) for p in (args.checkm2 or [])],
+        default_bin_id=args.default_bin_id,
+    )
+    print(f"Summarized {n} bin-module pathway rows -> {args.output}")
+
+
+def cmd_auto_tune(args: argparse.Namespace) -> None:
+    rec = recommend_pipeline_settings(
+        fastq_files=[Path(p) for p in args.fastqs],
+        sylph_profiles=[Path(p) for p in (args.sylph_profiles or [])],
+        available_ram_gb=args.ram_gb,
+        n_samples=args.n_samples,
+    )
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rec, indent=2) + "\n")
+    print(f"Auto-tune recommendation ({rec['recommended']['sr_assembler']}, env={rec['recommended']['semibin_environment']}) -> {out}")
+
+
+def cmd_export(args: argparse.Namespace) -> None:
+    try:
+        exported = export_downstream_bundle(
+            results_dir=Path(args.results_dir),
+            output_dir=Path(args.output_dir),
+            manifest_path=Path(args.manifest) if args.manifest else None,
+        )
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"[EXPORT ERROR] {exc}") from exc
+    print(f"Exported downstream bundle ({len(exported)} files) -> {args.output_dir}")
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    out = build_interactive_report(Path(args.results_dir), Path(args.output))
+    print(f"Wrote interactive MetaUQ report -> {out}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="metauq", description="MetaUQ Evidence-Calibrated Metagenomics CLI")
     sub = p.add_subparsers(dest="command", required=True)
@@ -372,6 +417,33 @@ def build_parser() -> argparse.ArgumentParser:
     recovery.add_argument("--accounting", type=Path, help="Pipe-delimited sacct output with JobIDRaw and State")
     recovery.add_argument("--output", required=True, type=Path)
     recovery.set_defaults(func=cmd_inspect_recovery)
+
+    pw_sum = sub.add_parser("summarize-pathways", help="Aggregate KofamScan/DRAM/eggNOG KOs into calibrate-pathways input TSV")
+    pw_sum.add_argument("--annotations", nargs="+", required=True)
+    pw_sum.add_argument("--output", required=True)
+    pw_sum.add_argument("--module-defs", default=None)
+    pw_sum.add_argument("--checkm2", nargs="*", default=[])
+    pw_sum.add_argument("--default-bin-id", default="sample")
+    pw_sum.set_defaults(func=cmd_summarize_pathways)
+
+    tune = sub.add_parser("auto-tune", help="Recommend assembler, habitat model, and binning strategy from input reads")
+    tune.add_argument("--fastqs", nargs="+", required=True)
+    tune.add_argument("--sylph-profiles", nargs="*", default=[])
+    tune.add_argument("--ram-gb", type=float, default=64.0)
+    tune.add_argument("--n-samples", type=int, default=None)
+    tune.add_argument("--output", required=True)
+    tune.set_defaults(func=cmd_auto_tune)
+
+    exp = sub.add_parser("export", help="Export merged abundance matrices, taxonomy, BIOM JSON, and R/Python loaders")
+    exp.add_argument("--results-dir", required=True)
+    exp.add_argument("--output-dir", required=True)
+    exp.add_argument("--manifest", default=None)
+    exp.set_defaults(func=cmd_export)
+
+    rep = sub.add_parser("report", help="Generate opt-in standalone HTML cohort evidence dashboard")
+    rep.add_argument("--results-dir", required=True)
+    rep.add_argument("--output", required=True)
+    rep.set_defaults(func=cmd_report)
     return p
 
 

@@ -86,10 +86,18 @@ process AUTO_REMAG {
     script:
     """
     remag assembly/* -c alignments.bam -o remag_out --threads ${task.cpus}
+    if [[ ! -e remag_out/bins.csv && ! -d remag_out/bins ]]; then
+        echo 'REMAG returned without its assignment table or bins directory; recovery is unknown.' >&2
+        exit 2
+    fi
     mkdir bins
     printf 'contig_id\tbin_id\n' > bin_assignments.tsv
     shopt -s nullglob
     for genome in remag_out/bins/*.{fa,fna,fasta}; do
+        awk '/^>/ { headers++; next } NF && headers { bases += length(\$0) } END { exit !(headers && bases) }' "\$genome" || {
+            echo "REMAG returned an empty or malformed FASTA: \$genome" >&2
+            exit 2
+        }
         cp -- "\$genome" bins/
         name="\$(basename "\$genome")"
         awk -v bin="\${name%.*}" '/^>/ { print substr(\$1, 2) "\t" bin }' "\$genome" >> bin_assignments.tsv

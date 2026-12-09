@@ -2,8 +2,8 @@
 
 Filters candidate reference genomes before CoverM/minimap2/strobealign competitive mapping
 using purely observable Sylph profiling signals, AND outputs per-genome:
-  - read_theft_risk:         calibrated [0, 1] probability that an absent/low-containment
-                             near-neighbor steals competitive mapping reads if retained
+  - read_theft_risk:         heuristic [0, 1] score for possible reference competition;
+                             a missing profile receives the maximum score
   - attribution_uncertainty: [0, 1] near-neighbor k-mer reassignment ambiguity score
 """
 from __future__ import annotations
@@ -41,12 +41,26 @@ class PruningConfig:
     max_reassigned_frac: float = 0.50
 
 
+def genome_accession(filename: str) -> str:
+    """Strip a compression suffix and FASTA extension, preserving accession versions."""
+    path = Path(filename)
+    if path.suffix.lower() == ".gz":
+        path = path.with_suffix("")
+    return path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta", ".fas"} else path.name
+
+
 def parse_sylph_profile(path: Path) -> dict[str, SylphRecord]:
     records: dict[str, SylphRecord] = {}
     with path.open() as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
+        rows = csv.DictReader(fh, delimiter="\t")
+        required = {"Genome_file", "Eff_cov", "Adjusted_ANI", "Containment_ind", "kmers_reassigned"}
+        if not required <= set(rows.fieldnames or []):
+            raise ValueError(f"{path}: invalid Sylph profile header")
+        for row in rows:
             gfile = row["Genome_file"]
-            acc = Path(gfile).stem
+            acc = genome_accession(gfile)
+            if not acc or acc in records:
+                raise ValueError(f"{path}: empty or duplicate Sylph accession {acc!r}")
             c_num_s, c_den_s = row["Containment_ind"].split("/")
             records[acc] = SylphRecord(
                 accession=acc,

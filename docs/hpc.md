@@ -103,3 +103,16 @@ If you need to restart an interrupted run, use the same launch directory,
 input, work directory and output path. Add `-resume` to reuse completed
 tasks. Inspect `.nextflow.log`, the execution trace and `auto/status.tsv`
 for results and skip reasons.
+
+## Frozen multi-input core on Slurm
+
+Load Nextflow and Python, set the database paths for your project, and use a shared project or scratch path for the run. The launcher creates the plan with input SHA-256 hashes and submits the tasks through Slurm. Set `METAUQ_SITE_CONFIG` for your account, queue and resource limits. For a single existing compute allocation, set `METAUQ_EXECUTOR=local` and supply a site configuration sized to that allocation.
+
+```bash
+module load nextflow/26.10.2 python/3.12
+./scripts/metauq_osc.sh core inputs.csv /path/to/run --fungal_catalog \
+  --checkm2_db /path/to/uniref100.KO.1.dmnd --eukcc_db /path/to/eukcc2_db
+./scripts/metauq_osc.sh core-resume /path/to/run
+```
+
+Nextflow forwards the driver's TMPDIR into each Apptainer or Singularity task. The OSC launcher selects the explicit runtime TMPDIR override when supplied and falls back to /tmp if the resulting path exceeds 64 bytes. A custom short path should exist on the driver and workers and be visible in the container. The shared work directory still stores the execution cache. The second command resumes a previously started run. The plan, per-library abundance outcomes and file checksums are in the run directory and `results/.metauq/execution_receipt.json`. See the [input manifest](auto.md#freeze-the-inputs-and-execute-the-core-plan).

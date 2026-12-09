@@ -1,3 +1,5 @@
+include { binetteRefinementScript } from './sota_modules'
+
 // MetaUQ v1.0.0 — 6-Tier Pro / Clinical / GEM / Advanced-MAG / Eukaryote / Long-Read / Frontier DSL2 Module Library
 // Strictly curated 2020-2026 top-journal gold-standard tools (zero legacy/high-FP tools).
 // Every process includes a portable Biocontainers/Seqera container directive and Nextflow DSL2 stub block.
@@ -131,27 +133,24 @@ process V1_BINETTE_REFINE {
     publishDir "${params.outdir}/v1_binette", mode: 'copy'
 
     input:
-    tuple val(meta), path(contigs), path(semibin2_dir), path(comebin_dir)
+    tuple val(meta), path(contigs), path(semibin2_dir, stageAs: 'input_binners/binner_1'), path(comebin_dir, stageAs: 'input_binners/binner_2')
     path(checkm2_db)
 
     output:
     tuple val(meta), path("${meta.id}_refined_bins"),        emit: bin_dir
     tuple val(meta), path("${meta.id}_binette_quality.tsv"), emit: quality
+    tuple val(meta), path("${meta.id}_binette_status.tsv"),  emit: status
+    path "${meta.id}_binette_zero.json", optional: true, emit: zero_evidence
 
     script:
-    """
-    binette -d ${semibin2_dir} ${comebin_dir} -c ${contigs} -t ${task.cpus} \\
-        --checkm2_db "${checkm2_db}" -o binette_out
-    mkdir -p ${meta.id}_refined_bins
-    cp -L binette_out/final_bins/*.fa* ${meta.id}_refined_bins/ || true
-    cp binette_out/final_bins_quality_reports.tsv ${meta.id}_binette_quality.tsv
-    """
+    binetteRefinementScript(meta, contigs, checkm2_db, task.cpus, moduleDir.resolve('binette_zero.py').text)
 
     stub:
     """
     mkdir -p ${meta.id}_refined_bins
     printf '>contig_1\\nACGTACGTACGT\\n' > ${meta.id}_refined_bins/refined.0.fa
     printf 'Name\\tCompleteness\\tContamination\\nrefined.0\\t96.0\\t0.5\\n' > ${meta.id}_binette_quality.tsv
+    printf 'status\\tdetail\\nproduced\\tstub\\n' > "${meta.id}_binette_status.tsv"
     """
 }
 

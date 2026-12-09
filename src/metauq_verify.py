@@ -116,10 +116,30 @@ def verify_stage_deliverable(
 
     if kind == "fasta":
         n_seq = 0
-        with path.open() as fh:
-            for line in fh:
-                if line.startswith(">"):
-                    n_seq += 1
+        header_seen = False
+        sequence_seen = False
+        try:
+            with path.open() as fh:
+                for raw_line in fh:
+                    line = raw_line.rstrip()
+                    if not line or line.startswith(";"):
+                        continue
+                    if line.startswith(">"):
+                        if header_seen and not sequence_seen:
+                            return _fail("invalid_fasta:empty_sequence", size=size, recs=n_seq, digest=digest)
+                        if not line[1:].strip():
+                            return _fail("invalid_fasta:empty_header", size=size, recs=n_seq, digest=digest)
+                        header_seen = True
+                        sequence_seen = False
+                    elif not header_seen:
+                        return _fail("invalid_fasta:sequence_before_header", size=size, digest=digest)
+                    elif not sequence_seen:
+                        n_seq += 1
+                        sequence_seen = True
+        except UnicodeError:
+            return _fail("invalid_fasta:invalid_text", size=size, digest=digest)
+        if header_seen and not sequence_seen:
+            return _fail("invalid_fasta:empty_sequence", size=size, recs=n_seq, digest=digest)
         if n_seq < min_records:
             return _fail(f"too_few_sequences:{n_seq}<{min_records}", size=size, recs=n_seq, digest=digest)
         return _ok(size, n_seq, digest)

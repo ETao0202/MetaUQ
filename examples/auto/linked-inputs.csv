@@ -1,0 +1,6 @@
+sample_id,library_id,parent_library_ids,domain,read_type,fastq_1,fastq_2,long_reads,contigs,bam,genome
+Mix,paired,,auto,,reads/R1.fastq.gz,reads/R2.fastq.gz,,,,
+Mix,hifi,,auto,hifi,,,reads/hifi.fastq.gz,,,
+Mix,ont,,auto,ont,,,reads/ont.fastq.gz,,,
+Mix,assembly,paired;hifi,auto,,,,,assemblies/contigs.fa,alignments/contigs.sorted.bam,
+Mix,yeast,assembly,fungi,,,,,,,genomes/yeast.fa

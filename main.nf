@@ -121,7 +121,7 @@ def printBanner() {
      read_type     : ${params.lr_preset ? "from ${params.lr_preset}" : (params.mode == 'auto' && params.read_type == 'short' ? 'auto-detect' : params.read_type)}
      assembly_mode : ${params.assembly_mode}
      db_version    : ${params.db_version}
-     input / sra   : ${params.input ?: (params.sra ?: params.sra_list)}
+     input / sra   : ${params.core_plan_input ?: (params.input ?: (params.sra ?: params.sra_list))}
      manifest      : ${params.manifest ?: 'none'}
      outdir        : ${params.outdir}
      fp_budget     : ${params.fp_budget} (pathway_tau=${params.pathway_tau})
@@ -140,11 +140,21 @@ workflow {
     if (params.plan_only.toString() == 'true' && params.mode != 'auto') {
         error '[CONFIG ERROR] --plan_only requires --mode auto or -profile auto_full.'
     }
+    if ((params.core_plan_input && (params.mode != 'auto' || params.plan_only)) ||
+        (params.core_plan_output && !params.plan_only)) {
+        error '[CONFIG ERROR] Use scripts/metauq plan --preset core or scripts/metauq run --plan.'
+    }
     checkSmokeRuntime()
     printBanner()
 
     if (!(params.assembly_mode in ['single', 'grouped', 'coassembly'])) {
         error "[CONFIG ERROR] Invalid --assembly_mode '${params.assembly_mode}'. Use single, grouped, or coassembly."
+    }
+    if (!(params.sr_assembler in ['megahit', 'metaspades'])) {
+        error "[CONFIG ERROR] Invalid --sr_assembler '${params.sr_assembler}'. Use megahit or metaspades."
+    }
+    if (!(params.bin_refiner in ['binette', 'dastool'])) {
+        error "[CONFIG ERROR] Invalid --bin_refiner '${params.bin_refiner}'. Use binette or dastool."
     }
     if (!(params.read_type in ['short', 'hifi', 'ont', 'hybrid'])) {
         error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, hifi, ont, or hybrid."
@@ -162,8 +172,8 @@ workflow {
         (params.lr_assembler || params.lr_hifiasm_bloom_bits != null || params.save_lr_alignments || params.lr_polisher != 'none')) {
         error '[CONFIG ERROR] Long-read assembly options require auto or longread_assembly mode.'
     }
-    if (!(params.lr_polisher in ['none', 'racon'])) {
-        error '[CONFIG ERROR] --lr_polisher accepts none or racon.'
+    if (!(params.lr_polisher in ['none', 'racon', 'pypolca'])) {
+        error '[CONFIG ERROR] --lr_polisher accepts none, racon, or pypolca.'
     }
     def comparison_flag = params.compare_references.toString().toLowerCase()
     if (!(comparison_flag in ['true', 'false'])) {
@@ -212,8 +222,12 @@ workflow {
             error "[INPUT ERROR] --input directory does not exist: '${params.input}'"
         }
 
-        // Detect native nf-core/mag output layout (Assembly/ or GenomeBinning/)
-        def is_nfcore = new File(root.toString(), 'Assembly').isDirectory() || new File(root.toString(), 'GenomeBinning').isDirectory()
+        // Detect native nf-core/mag or TOFU-MAaPO output layout
+        def is_nfcore = new File(root.toString(), 'Assembly').isDirectory() ||
+            new File(root.toString(), 'GenomeBinning').isDirectory() ||
+            new File(root.toString(), 'Megahit').isDirectory() ||
+            new File(root.toString(), 'megahit').isDirectory() ||
+            new File(root.toString(), 'magscot').isDirectory()
 
         def existing_sylph    = files("${root}/*_sylph.tsv")    + files("${root}/**/*_sylph.tsv")
         def existing_contigs  = files("${root}/*_contigs.tsv")  + files("${root}/**/*_contigs.tsv")

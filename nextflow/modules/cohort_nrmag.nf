@@ -124,7 +124,7 @@ process V1_DEREP_NRMAG_SKANI {
     tag "cohort_nrmag_derep"
     label 'process_single'
     container "${params.metauq_container}"
-    publishDir "${params.outdir}/v1_nrmag_catalog", mode: 'copy'
+    publishDir { task.process.tokenize(':').last() == 'AUTO_FUNGAL_DEREP' ? "${params.outdir}/auto/fungal_catalog" : "${params.outdir}/v1_nrmag_catalog" }, mode: 'copy'
 
     input:
     path(hq_bins_dir)
@@ -147,7 +147,7 @@ from collections import defaultdict
 from pathlib import Path
 
 qual = {}
-for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")):
+for tsv in sorted(Path(".").glob("*_checkm2_quality.tsv")) + sorted(Path(".").glob("*_eukcc_quality.tsv")):
     sid = tsv.name.replace("_checkm2_quality.tsv", "")
     with tsv.open() as fh:
         for r in csv.DictReader(fh, delimiter="\\t"):

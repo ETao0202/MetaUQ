@@ -357,7 +357,99 @@ process METAUQ_AUDIT {
     stub:
     """
     mkdir -p exports
-    echo '{"meta":{"metauq_version":"1.1.0","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
+    echo '{"meta":{"metauq_version":"1.2.0","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
     printf 'sample_id\\tterminal_state\\tassembly_grade\\nERR9190637\\tSUCCESS\\tA\\nERR9190638\\tSUCCESS\\tA\\n' > cohort_evidence_summary.tsv
+    """
+}
+
+process METAUQ_SUMMARIZE_PATHWAYS {
+    tag "$meta.id"
+    label 'process_single'
+    container "${params.metauq_container}"
+
+    input:
+    tuple val(meta), path(annotation_files, stageAs: 'ann/*'), path(checkm2_files, stageAs: 'cm2/*')
+
+    output:
+    tuple val(meta), path("${meta.id}_pathways.tsv"), emit: pathways
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    cm_args=""
+    shopt -s nullglob
+    cm_list=(cm2/*.tsv)
+    if (( \${#cm_list[@]} > 0 )); then
+        cm_args="--checkm2 \${cm_list[*]}"
+    fi
+    metauq summarize-pathways \\
+        --annotations ann/* \\
+        --output ${meta.id}_pathways.tsv \\
+        --default-bin-id ${meta.id} \\
+        \${cm_args}
+    """
+
+    stub:
+    """
+    printf 'bin_id\\tmodule\\tobserved\\tprior_calibrated\\n${meta.id}\\tM00001\\t0.800000\\t0.850000\\n${meta.id}\\tM00176\\t0.000000\\t0.150000\\n' > ${meta.id}_pathways.tsv
+    """
+}
+
+process METAUQ_EXPORT {
+    tag "cohort_export"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/06_downstream_export", mode: 'copy'
+
+    input:
+    path(abundance_files, stageAs: 'inputs/*')
+    path(taxonomy_files, stageAs: 'inputs/*')
+    path(manifest_file, stageAs: 'export_manifest.tsv')
+    val(has_manifest)
+    path(cli_source, stageAs: 'src')
+
+    output:
+    path("export_bundle/*"), emit: bundle
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def man_arg = has_manifest ? '--manifest export_manifest.tsv' : ''
+    """
+    ${p0_env}
+    python3 -B -m src.metauq_cli export --results-dir inputs --output-dir export_bundle ${man_arg}
+    """
+
+    stub:
+    """
+    mkdir -p export_bundle
+    printf 'genome_id\\tS01\\n' > export_bundle/merged_nrmag_abundance.tsv
+    printf 'genome_id\\tDomain\\tPhylum\\tClass\\tOrder\\tFamily\\tGenus\\tSpecies\\n' > export_bundle/merged_taxonomy.tsv
+    echo '{"id":"MetaUQ_nrMAG_Catalog","shape":[0,1]}' > export_bundle/metauq_biom.json
+    """
+}
+
+process METAUQ_REPORT {
+    tag "cohort_report"
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/07_interactive_report", mode: 'copy'
+
+    input:
+    path(result_files, stageAs: 'inputs/*')
+
+    output:
+    path("metauq_dashboard.html"), emit: html
+
+    script:
+    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    """
+    ${p0_env}
+    metauq report --results-dir inputs --output metauq_dashboard.html
+    """
+
+    stub:
+    """
+    echo '<html><body>MetaUQ Dashboard Stub</body></html>' > metauq_dashboard.html
     """
 }

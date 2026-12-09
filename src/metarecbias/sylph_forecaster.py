@@ -1,6 +1,6 @@
 """Pre-assembly 6-feature Sylph KO recoverability forecaster (pure Python stdlib).
 
-Implements the verified zero-leakage 2-stage hurdle logistic model using observable
+Implements a 2-stage hurdle logistic model using observable
 pre-assembly Sylph physics signals:
   - log_read_depth      = log(1 + Eff_cov)
   - inv_depth           = 1 / (1 + Eff_cov)
@@ -15,6 +15,8 @@ import csv
 import json
 import math
 from pathlib import Path
+
+from src.metareconcile.sylph_decoy_pruner import genome_accession
 
 FEATURE_COLS = [
     "log_read_depth",
@@ -54,7 +56,7 @@ def extract_sylph_6features(path: Path) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     with path.open() as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
-            acc = Path(r["Genome_file"]).stem
+            acc = genome_accession(r["Genome_file"])
             cov = float(r["Eff_cov"])
             ani = float(r["Adjusted_ANI"]) / 100.0
             c_num_s, c_den_s = r["Containment_ind"].split("/")
@@ -145,8 +147,9 @@ def predict_hurdle_recovery(
         p_pos = _predict_single(model_bundle["stage1_binned"], r)
         p_cond = _predict_single(model_bundle["stage2_cond_ko"], r)
         exp_ko = p_pos * p_cond
-        # Analytic hurdle prediction uncertainty (Stage-1 binning variance + Stage-2 conditional variance)
-        var_hurdle = (p_pos * (1.0 - p_pos) * (p_cond ** 2) + p_pos * p_cond * (1.0 - p_cond)) / 12.0
+        # Legacy sensitivity band. Its width depends only on expected recovery.
+        # Coverage has not been calibrated against held-out observed KO recovery.
+        var_hurdle = exp_ko * (1.0 - exp_ko) / 12.0
         se = math.sqrt(max(var_hurdle, 1e-4))
         ci_low = max(0.0, exp_ko - 1.96 * se)
         ci_high = min(1.0, exp_ko + 1.96 * se)
@@ -176,6 +179,7 @@ def predict_hurdle_recovery(
                 "observability_uncertainty": f"{obs_unc:.6f}",
                 "risk_tier": tier,
                 "assembly_grade": grade,
+                "forecast_band_kind": "uncalibrated_sensitivity_band",
             }
         )
     return out

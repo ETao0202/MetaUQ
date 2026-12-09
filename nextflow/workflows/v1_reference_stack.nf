@@ -8,12 +8,31 @@ include {
     METAUQ_FORECAST_RECOVERY;
     METAUQ_CALIBRATE_REPLICON;
     METAUQ_CALIBRATE_PATHWAYS;
+    METAUQ_SUMMARIZE_PATHWAYS;
     METAUQ_COMPARE_REFERENCES;
     METAUQ_PLAN_REFERENCE_REVIEW;
     METAUQ_VERIFY_STAGE;
     METAUQ_VERIFY_REFERENCE_MAP;
-    METAUQ_AUDIT
+    METAUQ_AUDIT;
+    METAUQ_EXPORT;
+    METAUQ_REPORT
 } from '../modules/metauq/metauq_modules'
+
+include {
+    V1_METASPADES_ASSEMBLE;
+    V1_PYPOLCA_POLISH;
+    V1_METABAT2_BIN;
+    V1_VAMB_BIN;
+    V1_DASTOOL_REFINE;
+    V1_BINETTE_ENSEMBLE_REFINE;
+    V1_EXTRACT_BORDERLINE_BIN_READS;
+    V1_SPADES_REASSEMBLE_BINS;
+    V1_SELECT_REASSEMBLED_BINS;
+    V1_SINGLEM_PROFILE;
+    V1_SINGLEM_APPRAISE;
+    V1_HUMANN_PROFILE;
+    V1_KRAKEN2_PROFILE;
+} from '../modules/sota_modules'
 
 include {
     V1_FASTQC;
@@ -571,6 +590,12 @@ workflow V1_REFERENCE_STACK {
     def do_invertons   = asBool(params.enable_invertons) || is_frontier
     def do_hgt         = (asBool(params.enable_hgt) || is_frontier) && do_nrmag && do_gtdbtk
     def do_spacepharer = asBool(params.enable_spacepharer) || is_frontier
+    def do_vamb        = asBool(params.enable_vamb) || is_full
+    def do_metabat2    = asBool(params.enable_metabat2)
+    def do_reassemble  = asBool(params.enable_reassemble_bins) && do_checkm2
+    def do_singlem     = asBool(params.enable_singlem)
+    def do_humann      = asBool(params.enable_humann) && params.humann_db
+    def do_kraken2     = asBool(params.enable_kraken2) && params.kraken2_db
 
     // 1. Decoupled Read QC (FastQC + fastp) & Optional Host Decontamination (minimap2 or Hostile)
     ch_qc_collect = Channel.empty()
@@ -655,8 +680,18 @@ workflow V1_REFERENCE_STACK {
     if (do_metaphlan4) {
         V1_METAPHLAN4_ORTHOGONAL(ch_clean_reads)
     }
+    if (do_singlem) {
+        def sm_db = params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat
+        V1_SINGLEM_PROFILE(ch_clean_reads, sm_db)
+    }
+    if (do_humann) {
+        V1_HUMANN_PROFILE(ch_clean_reads, file(params.humann_db, checkIfExists: !workflow.stubRun))
+    }
+    if (do_kraken2) {
+        V1_KRAKEN2_PROFILE(ch_clean_reads, file(params.kraken2_db, checkIfExists: !workflow.stubRun))
+    }
 
-    // 3. Assembly (Short-Read Single / Grouped / Co-Assembly OR Tier 5 Long-Read / Hybrid)
+    // 3. Assembly (Short-Read Single [MEGAHIT/metaSPAdes] / Grouped / Co-Assembly OR Tier 5 Long-Read / Hybrid + PyPOLCA)
     ch_contigs = Channel.empty()
     ch_sample_contigs = Channel.empty()
     ch_for_align = Channel.empty()
@@ -665,7 +700,13 @@ workflow V1_REFERENCE_STACK {
     if (params.read_type in ['hifi', 'ont', 'hybrid']) {
         ch_lr_join = ch_long_reads.join(ch_clean_reads, failOnMismatch: true, failOnDuplicate: true)
         V1_LONGREAD_HYBRID_ASSEMBLE(ch_lr_join)
-        ch_contigs        = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
+        ch_lr_draft = V1_LONGREAD_HYBRID_ASSEMBLE.out.contigs
+        if (params.read_type == 'hybrid' || params.lr_polisher == 'pypolca') {
+            V1_PYPOLCA_POLISH(ch_lr_draft.join(ch_clean_reads, failOnMismatch: true, failOnDuplicate: true))
+            ch_contigs = V1_PYPOLCA_POLISH.out.contigs
+        } else {
+            ch_contigs = ch_lr_draft
+        }
         ch_sample_contigs = ch_contigs
         ch_for_align      = ch_contigs.join(ch_clean_reads)
         ch_asm_to_verify  = ch_contigs.map { meta, fa -> tuple(meta, 'longread_assembly', fa, 'fasta', '', 1, 'long_reads', 'quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0', 'denovo') }
@@ -689,6 +730,12 @@ workflow V1_REFERENCE_STACK {
             .combine(ch_reads_by_group, by: 0)
             .map { grp, contigs, meta, r1, r2 -> tuple(meta, contigs, r1, r2) }
         ch_sample_contigs = ch_for_align.map { meta, contigs, r1, r2 -> tuple(meta, contigs) }
+    } else if (params.sr_assembler == 'metaspades') {
+        V1_METASPADES_ASSEMBLE(ch_clean_reads)
+        ch_contigs        = V1_METASPADES_ASSEMBLE.out.contigs
+        ch_sample_contigs = ch_contigs
+        ch_for_align      = ch_contigs.join(ch_clean_reads)
+        ch_asm_to_verify  = ch_contigs.map { meta, fa -> tuple(meta, 'metaspades_assembly', fa, 'fasta', '', 1, "${meta.id}_clean_reads", 'quay.io/biocontainers/spades:4.3.0--hde4eca7_2', 'denovo') }
     } else {
         V1_MEGAHIT_ASSEMBLE(ch_clean_reads)
         ch_contigs        = V1_MEGAHIT_ASSEMBLE.out.contigs
@@ -697,31 +744,82 @@ workflow V1_REFERENCE_STACK {
         ch_asm_to_verify  = ch_contigs.map { meta, fa -> tuple(meta, 'megahit_assembly', fa, 'fasta', '', 1, "${meta.id}_clean_reads", 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5', 'denovo') }
     }
 
-    // 4. Alignment (strobealign + samtools) -> Deep Binning (SemiBin2 + optional COMEBin & Binette) + geNomad Virome/Plasmidome
+    // 4. Alignment (strobealign + samtools) -> Multi-Binner (SemiBin2 + COMEBin/VAMB/MetaBAT2 -> Binette/DAS Tool) + geNomad
     V1_CONTIG_MAP_STROBEALIGN(ch_for_align)
     V1_SAMTOOLS_SORT_INDEX(V1_CONTIG_MAP_STROBEALIGN.out.sam)
 
     ch_for_bin = ch_sample_contigs.join(V1_SAMTOOLS_SORT_INDEX.out.bam)
     V1_SEMIBIN2_BIN(ch_for_bin)
+    ch_extra_bin_dirs = V1_SEMIBIN2_BIN.out.bin_dir
+
+    if (do_vamb) {
+        V1_VAMB_BIN(ch_for_bin)
+        ch_extra_bin_dirs = ch_extra_bin_dirs.mix(V1_VAMB_BIN.out.bin_dir)
+    }
+    if (do_metabat2) {
+        V1_METABAT2_BIN(ch_for_bin)
+        ch_extra_bin_dirs = ch_extra_bin_dirs.mix(V1_METABAT2_BIN.out.bin_dir)
+    }
 
     if (do_bin_refine) {
         V1_COMEBIN_BIN(ch_for_bin)
-        ch_for_refine = ch_sample_contigs
-            .join(V1_SEMIBIN2_BIN.out.bin_dir)
-            .join(V1_COMEBIN_BIN.out.bin_dir)
-        V1_BINETTE_REFINE(ch_for_refine, checkm2_db)
-        ch_final_bins = V1_BINETTE_REFINE.out.bin_dir
+        if (params.bin_refiner == 'dastool') {
+            ch_for_das = ch_sample_contigs.join(
+                ch_extra_bin_dirs.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(),
+                failOnMismatch: true, failOnDuplicate: true
+            )
+            V1_DASTOOL_REFINE(ch_for_das)
+            ch_final_bins = V1_DASTOOL_REFINE.out.bin_dir
+        } else if (do_vamb || do_metabat2) {
+            ch_for_ens = ch_sample_contigs.join(
+                ch_extra_bin_dirs.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(),
+                failOnMismatch: true, failOnDuplicate: true
+            )
+            V1_BINETTE_ENSEMBLE_REFINE(ch_for_ens, checkm2_db)
+            ch_final_bins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
+        } else {
+            ch_for_refine = ch_sample_contigs
+                .join(V1_SEMIBIN2_BIN.out.bin_dir)
+                .join(V1_COMEBIN_BIN.out.bin_dir)
+            V1_BINETTE_REFINE(ch_for_refine, checkm2_db)
+            ch_final_bins = V1_BINETTE_REFINE.out.bin_dir
+        }
+    } else if (do_vamb || do_metabat2) {
+        if (params.bin_refiner == 'dastool' || !do_checkm2) {
+            V1_DASTOOL_REFINE(ch_sample_contigs.join(ch_extra_bin_dirs.groupTuple()))
+            ch_final_bins = V1_DASTOOL_REFINE.out.bin_dir
+        } else {
+            V1_BINETTE_ENSEMBLE_REFINE(ch_sample_contigs.join(ch_extra_bin_dirs.groupTuple()), checkm2_db)
+            ch_final_bins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
+        }
     } else {
         ch_final_bins = V1_SEMIBIN2_BIN.out.bin_dir
     }
 
     V1_GENOMAD_CLASSIFY(ch_sample_contigs, genomad_db)
 
-    // 5. MAG Quality (CheckM2), Chimera (GUNC), Taxonomy (GTDB-Tk), and Cohort skani nrMAG Catalog
+    // 5. MAG Quality (CheckM2), Optional Targeted Edge-MAG Reassembly, Chimera (GUNC), Taxonomy (GTDB-Tk), and nrMAG Catalog
     ch_checkm2_to_verify = Channel.empty()
+    ch_quality_reports = Channel.empty()
     if (do_checkm2) {
         V1_CHECKM2_QUALITY(ch_final_bins, checkm2_db)
-        ch_checkm2_to_verify = V1_CHECKM2_QUALITY.out.quality_report.map { meta, tsv ->
+        ch_quality_reports = V1_CHECKM2_QUALITY.out.quality_report
+        if (do_reassemble) {
+            ch_reasm_in = ch_final_bins
+                .join(ch_quality_reports, failOnMismatch: true, failOnDuplicate: true)
+                .join(V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true)
+            V1_EXTRACT_BORDERLINE_BIN_READS(ch_reasm_in)
+            V1_SPADES_REASSEMBLE_BINS(V1_EXTRACT_BORDERLINE_BIN_READS.out.edge_reads_dir)
+            V1_SELECT_REASSEMBLED_BINS(
+                ch_final_bins
+                    .join(ch_quality_reports, failOnMismatch: true, failOnDuplicate: true)
+                    .join(V1_SPADES_REASSEMBLE_BINS.out.reassembled_dir, failOnMismatch: true, failOnDuplicate: true),
+                checkm2_db
+            )
+            ch_final_bins = V1_SELECT_REASSEMBLED_BINS.out.bin_dir
+            ch_quality_reports = V1_SELECT_REASSEMBLED_BINS.out.quality_report
+        }
+        ch_checkm2_to_verify = ch_quality_reports.map { meta, tsv ->
             tuple(meta, 'checkm2_quality', tsv, 'tsv', 'Name,Completeness,Contamination', 0, "${meta.id}_bins", 'quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1', checkm2_db.name)
         }
     }
@@ -734,15 +832,19 @@ workflow V1_REFERENCE_STACK {
     if (do_nrmag) {
         V1_STAGE_HQ_MAGS(
             ch_final_bins.map { it[1] }.collect(),
-            V1_CHECKM2_QUALITY.out.quality_report.map { it[1] }.collect()
+            ch_quality_reports.map { it[1] }.collect()
         )
         V1_SKANI_TRIANGLE(V1_STAGE_HQ_MAGS.out.hq_bins_dir)
         V1_DEREP_NRMAG_SKANI(
             V1_STAGE_HQ_MAGS.out.hq_bins_dir,
             V1_SKANI_TRIANGLE.out.pairs,
-            V1_CHECKM2_QUALITY.out.quality_report.map { it[1] }.collect()
+            ch_quality_reports.map { it[1] }.collect()
         )
         V1_QUANTIFY_NRMAG_MATRIX(ch_clean_reads, V1_DEREP_NRMAG_SKANI.out.nrmag_dir)
+        if (do_singlem) {
+            def sm_db2 = params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat
+            V1_SINGLEM_APPRAISE(V1_SINGLEM_PROFILE.out.profile.map { it[1] }.collect(), V1_DEREP_NRMAG_SKANI.out.nrmag_dir, sm_db2)
+        }
     }
 
     // Container-isolated SHA-256 stage provenance verification (runs in MetaUQ container)
@@ -794,9 +896,17 @@ workflow V1_REFERENCE_STACK {
         V1_SPACEPHARER_CRISPR_HOST(V1_EXTRACT_CRISPR_SPACERS.out.spacers.join(V1_GENOMAD_CLASSIFY.out.virus_fasta))
     }
 
-    // 8. Metabolism, GEMs/MICOM, Pangenome, Strains, Eukaryotes & Frontier HGT/Invertons
+    // 8. Metabolism, Pathway FP-Calibration, GEMs/MICOM, Pangenome, Strains, Eukaryotes & Frontier HGT/Invertons
+    ch_calibrated_pathways = Channel.empty()
     if (do_dram) {
         V1_DRAM_METABOLISM(ch_final_bins)
+        def pw_in = V1_DRAM_METABOLISM.out.annotations
+            .join(do_checkm2 ? ch_quality_reports : V1_DRAM_METABOLISM.out.annotations.map { meta, ann -> tuple(meta, no_feat) },
+                remainder: true, failOnDuplicate: true)
+            .map { meta, ann, cm2 -> tuple(meta, [ann], cm2 && cm2.name != 'NO_FEATURES' ? [cm2] : []) }
+        METAUQ_SUMMARIZE_PATHWAYS(pw_in)
+        METAUQ_CALIBRATE_PATHWAYS(METAUQ_SUMMARIZE_PATHWAYS.out.pathways)
+        ch_calibrated_pathways = METAUQ_CALIBRATE_PATHWAYS.out.pathways.map { it[1] }
     }
     if (do_bgc) {
         V1_GUTSMASH_ANTISMASH_DBCAN(ch_final_bins)
@@ -840,6 +950,7 @@ workflow V1_REFERENCE_STACK {
             .mix(METAUQ_FORECAST_RECOVERY.out.forecast.map { it[1] })
             .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
             .mix(METAUQ_CALIBRATE_REPLICON.out.summary.map { it[1] })
+            .mix(ch_calibrated_pathways)
             .mix(METAUQ_VERIFY_STAGE.out.receipt.map { it[1] })
             .mix(METAUQ_VERIFY_REFERENCE_MAP.out.receipt.map { it[1] })
             .mix(ch_reference_comparisons)
@@ -847,6 +958,19 @@ workflow V1_REFERENCE_STACK {
             .collect()
         METAUQ_AUDIT(ch_all, manifest_file, samplesheet_file)
         ch_ledger = METAUQ_AUDIT.out.ledger_json
+    }
+    if (asBool(params.enable_export) && do_nrmag) {
+        def tax_in = do_gtdbtk ? V1_GTDBTK_CLASSIFY.out.summary.map { it[1] }.collect() : Channel.value([no_feat])
+        def ab_in = V1_QUANTIFY_NRMAG_MATRIX.out.abundance.map { it[1] }.collect()
+        METAUQ_EXPORT(ab_in, tax_in, manifest_file, params.manifest != null, file("${projectDir}/src"))
+    }
+    if (asBool(params.enable_report) && (asBool(params.cohort_summary) || asBool(params.export_parslet))) {
+        def rep_in = Channel.empty()
+            .mix(METAUQ_AUDIT.out.ledger_json)
+            .mix(METAUQ_AUDIT.out.summary_tsv)
+            .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
+            .collect()
+        METAUQ_REPORT(rep_in)
     }
 
     emit:

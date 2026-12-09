@@ -25,12 +25,22 @@ def _open_maybe_gz(path: Path):
 
 
 def is_nfcore_mag_dir(root: Path) -> bool:
-    """Return True if `root` matches the standard nf-core/mag directory structure."""
-    return (root / "Assembly").is_dir() or (root / "GenomeBinning").is_dir()
+    """Return True if `root` matches nf-core/mag or TOFU-MAaPO directory structures."""
+    return (
+        (root / "Assembly").is_dir()
+        or (root / "GenomeBinning").is_dir()
+        or (root / "Megahit").is_dir()
+        or (root / "megahit").is_dir()
+        or (root / "magscot").is_dir()
+    )
 
 
 def _infer_sample_id_from_assembly(fa: Path) -> str:
     name = fa.name
+    if fa.parent.name in {"Megahit", "megahit"}:
+        for tofu_suffix in ("_final.contigs.fa.gz", "_final.contigs.fa"):
+            if name.endswith(tofu_suffix):
+                return name.removesuffix(tofu_suffix)
     for suffix in (
         ".contigs.fa.gz",
         ".contigs.fa",
@@ -54,22 +64,20 @@ def _infer_sample_id_from_assembly(fa: Path) -> str:
 
 
 def _collect_contig_to_bin(nfcore_dir: Path, sample_id: str) -> dict[str, str]:
-    """Scan GenomeBinning/*/bins for bin FASTAs belonging to `sample_id`."""
+    """Scan GenomeBinning/*/bins or TOFU-MAaPO magscot/binning folders for `sample_id`."""
     c2b: dict[str, str] = {}
     gb = nfcore_dir / "GenomeBinning"
-    if not gb.is_dir():
-        return c2b
-
-    # Prefer refined bins (DASTool) if present, else SemiBin2/MetaBAT2/MaxBin2
-    binner_priority = ["DASTool", "SemiBin2", "MetaBAT2", "MaxBin2"]
     binner_dirs: list[Path] = []
-    for name in binner_priority:
-        d = gb / name / "bins"
-        if d.is_dir():
-            binner_dirs.append(d)
-    for d in sorted(gb.glob("*/bins")):
-        if d.is_dir() and d not in binner_dirs:
-            binner_dirs.append(d)
+    if gb.is_dir():
+        # Prefer refined bins (DASTool) if present, else SemiBin2/MetaBAT2/MaxBin2
+        binner_priority = ["DASTool", "SemiBin2", "MetaBAT2", "MaxBin2"]
+        for name in binner_priority:
+            d = gb / name / "bins"
+            if d.is_dir():
+                binner_dirs.append(d)
+        for d in sorted(gb.glob("*/bins")):
+            if d.is_dir() and d not in binner_dirs:
+                binner_dirs.append(d)
 
     for bdir in binner_dirs:
         matched_bins = [
@@ -87,6 +95,31 @@ def _collect_contig_to_bin(nfcore_dir: Path, sample_id: str) -> dict[str, str]:
                         c2b.setdefault(cid, bf.name)
         if c2b:
             break
+    if not c2b:
+        # Support TOFU-MAaPO / MAGScoT contig-to-bin TSVs or bin FASTA folders
+        for folder in ("magscot", "MAGScoT", "binning"):
+            root = nfcore_dir / folder
+            if not root.is_dir():
+                continue
+            for tsv in sorted(root.rglob("*.tsv")) + sorted(root.rglob("*.contig_to_bin*")):
+                if sample_id not in tsv.name and sample_id not in str(tsv.parent):
+                    continue
+                with tsv.open() as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        parts = line.rstrip("\n").split("\t")
+                        if len(parts) >= 2 and parts[0] not in {"contig_id", "contig", "bin_id"}:
+                            c2b.setdefault(parts[1] if "bin" in parts[0].lower() and "." in parts[0] else parts[0], parts[0] if "bin" in parts[0].lower() and "." in parts[0] else parts[1])
+            if not c2b:
+                for bf in sorted(root.rglob("*.fa*")):
+                    if bf.is_file() and sample_id in bf.name:
+                        with _open_maybe_gz(bf) as fh:
+                            for line in fh:
+                                if line.startswith(">"):
+                                    c2b.setdefault(line[1:].split()[0], bf.name)
+            if c2b:
+                break
     return c2b
 
 
@@ -114,6 +147,11 @@ def ingest_nfcore_mag_outputs(nfcore_dir: Path, output_dir: Path) -> list[str]:
     if asm_root.is_dir():
         for pattern in ("*/*contigs.fa*", "*/*scaffolds.fasta*", "*/*.fa*", "*.fa*"):
             for f in sorted(asm_root.glob(pattern)):
+                if f.is_file() and f not in asm_files:
+                    asm_files.append(f)
+    for tofu_asm in (nfcore_dir / "Megahit", nfcore_dir / "megahit", nfcore_dir / "assembly"):
+        if tofu_asm.is_dir():
+            for f in sorted(tofu_asm.rglob("*.fa*")):
                 if f.is_file() and f not in asm_files:
                     asm_files.append(f)
 

@@ -33,6 +33,116 @@ an account, partition or other submit options. The
 [environment guide](tutorial.md#1-identify-your-computer-or-cluster) covers
 runtime selection. Append `-resume` to retry in the same run directory.
 
+## Freeze the inputs and execute the core plan
+
+A saved plan records the exact input rows and core stages before submission. This route
+is tested with Nextflow 26.10.7.
+Set the prepared database directory first. This example declares `bacteria`
+as the expected domain.
+
+```bash
+./scripts/metauq plan reads/ --preset core --output core-plan.json \
+  --outdir results --auto_domain bacteria
+./scripts/metauq run --plan core-plan.json
+```
+
+The first command resolves sample and library IDs, input file paths and the core workflow
+settings into JSON. Review the selected stages, their conditions and the
+required database paths there. The preview submits no tasks. Execution verifies
+the plan and file fingerprints before invoking Nextflow. Generate a new plan
+after changing inputs, workflow options or the site configuration. For a study
+archive, add `--hash-inputs` when creating the plan to verify SHA-256 content
+digests for the sequence and alignment files on each execution. Without this
+option the launcher checks file sizes and modification times. To reuse
+completed tasks after an interruption, repeat the execution command with
+`-resume` and keep the `results/.metauq/` directory. After Nextflow exits,
+the core runner checks each published representative FASTA against the cluster
+membership table and records its sequence count, size and SHA-256. The combined
+catalogue must contain the same sequences as the admitted source representatives.
+A verified empty catalogue has an empty representative directory and a
+header-only membership table. A fully cached resume also checks the catalogue
+and abundance digests against the preceding successful run. These checks apply
+to read, assembly and supplied-genome entry points. In both Binette refinement
+routes, a successful tool run may select zero bins. MetaUQ requires the native
+selection counts, per-binner quality records and empty final products to agree
+before recording `no_bins / binette_selected_zero`. Other candidate sources
+can continue to fungal assessment. The final core receipt checks the published
+refinement outcome, its quality table, FASTAs and supporting zero-selection record.
+
+Use `--executor slurm --runtime apptainer` when creating the plan for a Slurm
+site, and set `METAUQ_SITE_CONFIG` before planning if the site requires it.
+The frozen core route accepts a directory, quoted glob or CSV sample sheet.
+Use the following columns to link libraries and derived assemblies from the same
+biological sample. A repeated sample requires distinct library IDs for every row.
+An optional `parent_library_id` identifies one parent from the same sample.
+For a jointly derived assembly, use `parent_library_ids` with semicolon-separated IDs.
+The [five-input CSV template](../examples/auto/linked-inputs.csv) includes a jointly derived assembly and a fungal genome from that assembly.
+
+```csv
+sample_id,library_id,parent_library_id,domain,read_type,fastq_1,fastq_2,long_reads,contigs,bam,genome
+soil1,paired,,auto,,soil_R1.fq.gz,soil_R2.fq.gz,,,,
+soil1,hifi,,auto,hifi,,,soil_hifi.fq.gz,,,
+soil1,assembly,hifi,auto,,,,,contigs.fa,coverage.bam,
+soil1,yeast_mag,assembly,fungi,,,,,,,yeast.fa
+```
+
+```bash
+./scripts/metauq plan inputs.csv --preset core --output plan.json --outdir results \
+  --executor slurm --runtime apptainer --fungal_catalog
+./scripts/metauq run --plan plan.json
+```
+
+Each read library gets its own assembly and abundance table. The table name
+uses the sample and library IDs. The parent fields record provenance for
+supplied files. Linked rows remain separate input routes. Use one biological
+sample as the unit for between-sample inference. The frozen long-read route
+offers QuickBin or SemiBin2.
+
+With `--fungal_catalog`, REMAG and the ordinary binning route can both
+contribute candidates. Ordinary bins enter EukCC when Tiara supports a
+eukaryotic domain. Tiara receives a temporary FASTA with the original contig
+IDs as headers, so depth annotations embedded in MetaBAT2 headers cannot shift
+its output columns. An empty contig or a missing assignment for a contig of
+at least 1,000 bp fails classification. Shorter contigs contribute to the
+total-base denominator. For short-read refinement runs, eligible candidates from
+the upstream binners also receive the domain check. For input contigs plus BAM,
+`--enable_metabat2 --fungal_catalog` adds a MetaBAT2 candidate set alongside
+QuickBin and REMAG. Source-specific IDs
+and quality events preserve the origin of each candidate. A supplied MAG enters directly at quality assessment. Fungal
+catalogue eligibility requires a numeric EukCC estimate, fungal lineage in
+the EukCC report, and the configured `--fungal_min_completeness` and
+`--fungal_max_contamination` thresholds (defaults 50 and 10 percent).
+`auto/status.tsv` records absent estimates, unconfirmed lineage, threshold
+failures and representative IDs with the originating sample and library.
+A declared fungal label directs the quality route. The catalogue admission
+uses the EukCC lineage. EukCC's placement estimates and the catalogue
+thresholds require independent validation on the study's fungal controls.
+
+The workflow dereplicates the eligible fungal and prokaryotic genomes
+separately, then maps each read library competitively against their combined
+representatives. After ANI clustering, any pair of representatives that
+still assigns the same original contig from the same assembly to both bins
+is withheld from joint quantification. The quality results remain available.
+`auto/quant_catalog/assembly_overlap.tsv` lists shared contig counts and
+bases and `withheld_representatives.tsv` records the affected IDs. Identically
+named contigs in independent assemblies do not constitute shared origin.
+Disjoint fragments of a source genome can survive dereplication. Report unique
+source genomes against independent truth when assessing recovery.
+`auto/quant_catalog/catalogue_members.tsv` lists each
+representative's source catalogue. CoverM normalizes each genome's mean
+coverage to the sum of catalogue genome coverages and scales the result by
+the fraction of mapped reads. When both source genomes have full references
+and read lengths are equal, divide each known source read count by its
+genome length before comparing percentages. Record the raw read fractions
+separately. [CoverM method](https://pmc.ncbi.nlm.nih.gov/articles/PMC11993303/). A MAG or contigs+BAM input alone has no associated
+raw-read abundance measurement. Read-backed measurements for its representative
+appear under the corresponding read libraries. The `auto/input_libraries.tsv`
+table connects output identifiers to biological samples and their library
+lineage. Downstream export writes `measurement_metadata.tsv` and carries the
+same sample IDs into BIOM, phyloseq and AnnData. When the input ledger or catalogue identifies an entire missing read library or genome, the TSV retains its column or row as NA and the export receipt lists missing tables. Only a fully observed matrix is eligible for BIOM.
+
+For additional analyses use the direct commands below.
+
 ## Choose the input you have
 
 | Input | Supply | Route |
@@ -230,3 +340,8 @@ records its evidential state in TSV. Model predictions depend on the supplied
 medium and the fraction of sample relative abundance represented by a GEM.
 
 [REMAG source and requirements](https://github.com/danielzmbp/remag/tree/v0.6.2) · [LorBin source and requirements](https://github.com/LorMeBioAI/LorBin)
+
+After a successful saved-plan run, `results/.metauq/execution_receipt.json`
+records the plan ID, trace and status-table digests, observed stages, and the
+number of validated library inputs. Verification checks the task trace against
+the required and conditional stages. A failed verification exits nonzero.

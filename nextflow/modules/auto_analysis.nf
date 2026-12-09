@@ -45,67 +45,20 @@ process AUTO_CLASSIFY_MAG {
 
     input:
     tuple val(meta), path(genome, stageAs: 'genome/*')
+    path implementation, stageAs: 'tiara_domain.py'
 
     output:
     tuple val(meta), path("${meta.id}.domain.tsv"), emit: domain
 
     script:
     """
-    python3 - <<'PY'
-import csv
-import gzip
-from pathlib import Path
-import subprocess
-
-fasta = next(Path('genome').iterdir())
-reader = gzip.open if fasta.suffix.lower() == '.gz' else open
-lengths = {}
-with reader(fasta, 'rt') as source:
-    name = None
-    for line in source:
-        if line.startswith('>'):
-            name = line[1:].split()[0]
-            if name in lengths:
-                raise ValueError(f'Duplicate contig ID {name}')
-            lengths[name] = 0
-        elif name is not None:
-            lengths[name] += len(line.strip())
-total = sum(lengths.values())
-if not total:
-    raise ValueError('The genome has no FASTA sequence.')
-
-bases = {'bacteria': 0, 'archaea': 0, 'eukaryote': 0}
-if max(lengths.values()) >= 1000:
-    if fasta.suffix.lower() == '.gz':
-        with gzip.open(fasta, 'rb') as source, open('input.fa', 'wb') as target:
-            import shutil
-            shutil.copyfileobj(source, target)
-        fasta = Path('input.fa')
-    subprocess.run(['tiara', '-i', str(fasta), '-o', 'tiara.tsv', '-t', '${task.cpus}', '-m', '1000'], check=True)
-    identified = set()
-    with open('tiara.tsv') as table:
-        for row in csv.DictReader(table, delimiter='\t'):
-            name = row['sequence_id']
-            if name not in lengths or name in identified:
-                raise ValueError(f'Unexpected Tiara contig ID {name}')
-            identified.add(name)
-            kind = {'eukarya': 'eukaryote'}.get(row['class_fst_stage'], row['class_fst_stage'])
-            if kind in bases:
-                bases[kind] += lengths[name]
-
-best = max(bases, key=bases.get)
-fraction = bases[best] / total
-domain = best if fraction >= float('${params.auto_domain_fraction}') else 'undetermined'
-with open('${meta.id}.domain.tsv', 'w') as out:
-    writer = csv.writer(out, delimiter='\t')
-    writer.writerow(['domain', 'supported_fraction', 'total_bp'])
-    writer.writerow([domain, f'{fraction:.6f}', total])
-PY
+    python3 tiara_domain.py genome/* '${meta.id}.domain.tsv' ${params.auto_domain_fraction} ${task.cpus}
     """
 
     stub:
+    def domain = meta.domain == 'eukaryote' ? 'eukaryote' : 'bacteria'
     """
-    printf 'domain\tsupported_fraction\ttotal_bp\nbacteria\t1.000000\t1000\n' > '${meta.id}.domain.tsv'
+    printf 'domain\tsupported_fraction\ttotal_bp\n${domain}\t1.000000\t1000\n' > '${meta.id}.domain.tsv'
     """
 }
 
@@ -137,6 +90,88 @@ process AUTO_CHECKM2_MAG {
     stub:
     """
     printf 'Name\tCompleteness\tContamination\ninput\t95.0\t1.0\n' > '${meta.id}.checkm2.tsv'
+    """
+}
+
+process AUTO_CHECKM2_BATCH {
+    tag { sample_id }
+    label 'process_medium'
+    container 'quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1'
+    publishDir "${params.outdir}/auto/quality", mode: 'copy'
+
+    input:
+    tuple val(sample_id), val(mag_pairs), path(genomes, stageAs: 'genomes/*')
+    path database, stageAs: 'database.dmnd'
+
+    output:
+    tuple val(sample_id), path("${sample_id}.batch_checkm2.tsv"), emit: quality
+
+    script:
+    def pairJson = groovy.json.JsonOutput.toJson(mag_pairs)
+    """
+    mkdir -p prepared
+    python3 - <<'PY'
+import gzip, json, shutil
+from pathlib import Path
+
+pairs = json.loads('''${pairJson}''')
+for mid, fname in pairs:
+    src = Path('genomes') / fname
+    dst = Path('prepared') / f"{mid}.fna"
+    if src.suffix.lower() == '.gz':
+        with gzip.open(src, 'rb') as fin, dst.open('wb') as fout:
+            shutil.copyfileobj(fin, fout)
+    else:
+        shutil.copy2(src, dst)
+PY
+    checkm2 predict --threads ${task.cpus} --input prepared/*.fna --output-directory checkm2 --database_path database.dmnd --force
+    test -s checkm2/quality_report.tsv
+    cp checkm2/quality_report.tsv '${sample_id}.batch_checkm2.tsv'
+    """
+
+    stub:
+    """
+    printf 'Name\tCompleteness\tContamination\n' > '${sample_id}.batch_checkm2.tsv'
+    for mid in ${mag_pairs.collect { "'${it[0]}'" }.join(' ')}; do
+        printf '%s\t95.0\t1.0\n' "\$mid" >> '${sample_id}.batch_checkm2.tsv'
+    done
+    """
+}
+
+process AUTO_CONTIG2BIN {
+    tag { meta.id }
+    label 'process_single'
+    container "${params.metauq_container}"
+
+    input:
+    tuple val(meta), path(bin_dir, stageAs: 'bins')
+
+    output:
+    tuple val(meta), path("${meta.id}_contig2bin.tsv"), emit: contig2bin
+
+    script:
+    """
+    python3 - <<'PY'
+import csv, gzip
+from pathlib import Path
+
+with open("${meta.id}_contig2bin.tsv", "w", newline="") as out:
+    w = csv.writer(out, delimiter="\\t")
+    w.writerow(["contig_id", "bin_id"])
+    for fa in sorted(Path("bins").iterdir()):
+        if not fa.is_file() or fa.stat().st_size == 0:
+            continue
+        opener = gzip.open if fa.suffix.lower() == ".gz" else open
+        with opener(fa, "rt") as fh:
+            for line in fh:
+                if line.startswith(">"):
+                    w.writerow([line[1:].split()[0], fa.name])
+PY
+    """
+
+    stub:
+    """
+    printf 'contig_id\\tbin_id\\ncontig_1\\tbin.0.fa\\n' > '${meta.id}_contig2bin.tsv'
     """
 }
 
@@ -264,7 +299,7 @@ process AUTO_STAGE_MAG {
     tuple val(meta), path(genome, stageAs: 'genome/*'), val(scores)
 
     output:
-    tuple path("${meta.id}.fa"), path("${meta.id}_checkm2_quality.tsv"), emit: staged
+    tuple path("${meta.id}.fa"), path("${meta.id}_${meta.domain == 'eukaryote' ? 'eukcc' : 'checkm2'}_quality.tsv"), emit: staged
 
     script:
     """
@@ -275,7 +310,7 @@ process AUTO_STAGE_MAG {
     esac
     test -s "${meta.id}.fa"
     printf 'mag_id\\tCompleteness\\tContamination\\n%s\\t%s\\t%s\\n' \
-        '${meta.id}' '${scores[0]}' '${scores[1]}' > "${meta.id}_checkm2_quality.tsv"
+        '${meta.id}' '${scores[0]}' '${scores[1]}' > "${meta.id}_${meta.domain == 'eukaryote' ? 'eukcc' : 'checkm2'}_quality.tsv"
     """
 }
 
@@ -336,5 +371,30 @@ process AUTO_QUANTIFY_LONG {
     for genome in "${catalog}"/*.fa; do
         printf '%s\\t1.0\\t18.5\\t0.94\\n' "\$(basename "\$genome" .fa)" >> "${meta.id}_nrmag_abundance.tsv"
     done
+    """
+}
+
+process AUTO_COMBINE_CATALOGS {
+    tag 'competitive_mapping'
+    label 'process_single'
+    container "${params.metauq_container}"
+    publishDir "${params.outdir}/auto/quant_catalog", mode: 'copy'
+
+    input:
+    path prok, stageAs: 'prok_catalog'
+    path fungi, stageAs: 'fungal_catalog'
+
+    path origins, stageAs: 'catalogue_lineage.tsv'
+    path implementation, stageAs: 'fungal_catalog.py'
+
+    output:
+    path 'quant_catalog', emit: catalog
+    path 'catalogue_members.tsv', emit: members
+    path 'assembly_overlap.tsv', emit: overlaps
+    path 'withheld_representatives.tsv', emit: withheld
+
+    script:
+    """
+    python3 fungal_catalog.py
     """
 }

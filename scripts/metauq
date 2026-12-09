@@ -6,14 +6,20 @@ usage() {
 Usage
   ./scripts/metauq test
   ./scripts/metauq plan INPUT
+  ./scripts/metauq plan INPUT --preset core --output plan.json
   ./scripts/metauq core INPUT
   ./scripts/metauq run INPUT
+  ./scripts/metauq run --plan plan.json [-resume]
+  ./scripts/metauq tune FASTQ_DIR
+  ./scripts/metauq export OUTDIR
+  ./scripts/metauq report OUTDIR
 
 INPUT can be a FASTQ folder, a long-read FASTQ, a paired SRA accession,
 a contigs-and-BAM folder, a MAG folder, or a sample CSV.
 
-Set METAUQ_DB_ROOT once for real analysis. The plan and fixture need no
-databases. Add Nextflow arguments after INPUT, for example -resume.
+Set METAUQ_DB_ROOT once for real analysis. A saved plan checks its databases.
+The routing preview and test fixture are database-free. Use -resume with
+run --plan to reuse completed work.
 
 Optional environment settings
   METAUQ_RUNTIME       apptainer, singularity or docker
@@ -30,12 +36,53 @@ fail() {
 action=${1:-}
 case "$action" in
     ''|-h|--help) usage; exit 0 ;;
-    plan|core|run|test) shift ;;
-    *) fail "Use test, plan, core or run. See --help." ;;
+    plan|core|run|test|tune|export|report) shift ;;
+    *) fail "Use test, plan, core, run, tune, export or report. See --help." ;;
 esac
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
     usage
     exit 0
+fi
+
+planned=false
+if [[ $action == plan ]]; then
+    for arg in "$@"; do
+        case "$arg" in
+            --preset|--preset=*|--output|--output=*) planned=true; break ;;
+        esac
+    done
+elif [[ $action == run && (${1:-} == --plan || ${1:-} == --plan=*) ]]; then
+    planned=true
+fi
+if [[ $planned == true ]]; then
+    command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+    repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+    PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_core_plan "$action" "$@"
+fi
+
+if [[ $action == tune || $action == export || $action == report ]]; then
+    command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+    repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+    export PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}"
+    target=${1:-}
+    [[ -n $target ]] || fail "Supply a directory path after $action."
+    shift
+    case "$action" in
+        tune)
+            fqs=()
+            while IFS= read -r fq; do
+                [[ -n $fq ]] && fqs+=("$fq")
+            done < <(find "$target" -maxdepth 3 -type f \( -name '*.fq' -o -name '*.fq.gz' -o -name '*.fastq' -o -name '*.fastq.gz' \) | sort)
+            [[ ${#fqs[@]} -gt 0 ]] || fail "No FASTQ files found under $target."
+            exec python3 -m src.metauq_cli auto-tune --fastqs "${fqs[@]}" --output "${target%/}/metauq_autotune.json" "$@"
+            ;;
+        export)
+            exec python3 -m src.metauq_cli export --results-dir "$target" --output-dir "${target%/}/06_downstream_export" "$@"
+            ;;
+        report)
+            exec python3 -m src.metauq_cli report --results-dir "$target" --output "${target%/}/07_interactive_report/metauq_dashboard.html" "$@"
+            ;;
+    esac
 fi
 
 input=

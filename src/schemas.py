@@ -1,7 +1,7 @@
 """Unified TSV/JSON schema contracts shared across all MetaUQ v1.1.1 Distortion Cascade modules.
 
 4-Layer Metagenomic Distortion Cascade (True End-to-End Uncertainty Quantification):
-  - Layer 1 (Observability): forecast-recovery  -> expected_ko_recall + 95% CI + observability_uncertainty
+  - Layer 1 (Observability): forecast-recovery  -> expected_ko_recall + heuristic sensitivity band + observability_uncertainty
   - Layer 2 (Attribution):   prune-decoys       -> status + read_theft_risk + attribution_uncertainty
   - Layer 3 (Retention):     calibrate-replicon -> bp_retention + Wilson 95% loss bounds + rescue_confidence
   - Layer 4 (Inference):     calibrate-pathways -> metauq_calibrated + fp_risk_bound + imputation_gate
@@ -30,6 +30,7 @@ FORECAST_RECOVERY_COLS = [
     "observability_uncertainty",
     "risk_tier",
     "assembly_grade",
+    "forecast_band_kind",
 ]
 
 REPLICON_CONTIG_COLS = [

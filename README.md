@@ -30,13 +30,11 @@ taxonomy, annotation and community modelling. See [stage inputs and outputs](doc
 ## Run from a FASTQ or MAG directory
 
 Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory).
-Clone MetaUQ and pass the directory directly.
+Clone the repository and run these commands from its root.
 
 ```bash
-git clone https://github.com/ETao0202/MetaUQ.git
-cd MetaUQ
-./scripts/metauq plan reads/
-./scripts/metauq run reads/
+./scripts/metauq plan reads/ --preset core --output plan.json --outdir results --hash-inputs
+./scripts/metauq run --plan plan.json
 ```
 
 Use one pair per sample with names such as `S01_R1.fastq.gz` and
@@ -44,7 +42,12 @@ Use one pair per sample with names such as `S01_R1.fastq.gz` and
 The launcher selects an available container runtime and uses Slurm when
 `sbatch` is available. See the [input examples](docs/commands.md#choose-your-input)
 for public accessions, long reads and assemblies with BAMs.
-Use `./scripts/metauq core reads/` when you only need the recovery stages.
+Use `./scripts/metauq run reads/` for the full automatic preset. The two commands above freeze and execute the core recovery stages.
+[Save and execute one core plan](docs/auto.md#freeze-the-inputs-and-execute-the-core-plan)
+for paired FASTQs, long reads, assemblies with BAMs and supplied MAGs. One
+biological sample can link several libraries. Add `--fungal_catalog` to assess
+fungal genomes and quantify admitted representatives alongside prokaryotes.
+The [linked input manifest](examples/auto/linked-inputs.csv) shows one biological sample with paired reads, HiFi, ONT, a jointly derived assembly and a fungal genome. Replace the paths and parent identifiers with the actual relationships in your study.
 Adjust MAG dereplication with
 [`--derep_ani` and `--derep_af`](docs/commands.md#set-ani-and-aligned-fraction).
 
@@ -73,16 +76,13 @@ Adjust MAG dereplication with
 | --- | --- | --- |
 | [Import and clean reads](docs/modules.md#import-and-clean-reads) | SRA Toolkit, FastQC, fastp, MultiQC, Chopper, minimap2, Hostile | Paired FASTQs, quality metrics and host filtering |
 | [Assemble and align](docs/modules.md#assemble-contigs-and-align-reads) | MEGAHIT, myloasm, Flye, metaMDBG, hifiasm-meta, Racon, strobealign, SAMtools | Short- or long-read contigs, polished contigs, graphs and BAMs |
-| [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, LorBin, REMAG, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
+| [Build and refine bins](docs/modules.md#build-and-refine-mag-bins) | SemiBin2, QuickBin, LorBin, REMAG, MetaBAT2, COMEBin, Binette | MAG FASTAs, contig membership and refined bins |
 | [Assess and classify genomes](docs/modules.md#assess-and-classify-genomes) | CheckM2, GUNC, GTDB-Tk, skani, Tiara, EukCC | Quality scores, taxonomic labels, catalogue representatives and eukaryotic MAG estimates |
 | [Profile abundance and strain variation](docs/modules.md#measure-abundance-and-strain-variation) | Sylph, CoverM, MetaPhlAn 4, inStrain | Taxonomic profiles, mapping counts, coverage and variation |
 | [Annotate genes and model metabolism](docs/modules.md#annotate-genes-and-model-metabolism) | DRAM, dbCAN, Bakta, MetaEuk, eggNOG-mapper, KofamScan, Panaroo, CarveMe, MICOM, MetaCHIP | Gene functions, pangenomes, metabolic simulations and comparative genomics |
 | [Annotate contig and replicon evidence](docs/modules.md#annotate-contig-and-replicon-evidence) | geNomad, CheckV, iPHoP, MinCED, SpacePHARER, MOB-suite, AMRFinderPlus, Macrel | Specialized sequence annotation and evidence summaries |
 
-MetaUQ wraps **49 third-party tools** in 82 Nextflow processes. The workflow references
-49 pinned registry images plus a separately built LorBin image.
-See the [tool catalogue](docs/modules.md) for inputs, outputs, selection and
-database requirements for each group.
+The [tool catalogue](docs/modules.md) lists inputs, outputs, selection and database requirements.
 
 ## Quick start
 
