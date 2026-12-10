@@ -202,6 +202,7 @@ class TestUnifiedAutomation(unittest.TestCase):
             self.assertTrue((outdir / "cohort_summary.tsv").is_file())
             self.assertEqual(list(outdir.glob("*.html")), [])
 
+    @unittest.skipUnless(shutil.which("nextflow") is not None, "Nextflow binary required for stub launch")
     def test_end_to_end_stub_across_multiple_input_routes_and_resume(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
