@@ -1355,8 +1355,8 @@ workflow AUTO_ANALYSIS {
     viromeInput = shortContigs.mix(longContigs,
         inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta, contigs) },
         inputs.contigs_only.map { meta, contigs -> tuple(meta, contigs) })
-    def genomadDbCh = resolved.flatMap { info -> (workflow.stubRun || info.genomad.name != 'NO_FEATURES') ? [info.genomad] : [] }
-    def checkvDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkv.name != 'NO_FEATURES') ? [info.checkv] : [] }
+    genomadDbCh = resolved.flatMap { info -> (workflow.stubRun || info.genomad.name != 'NO_FEATURES') ? [info.genomad] : [] }
+    checkvDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkv.name != 'NO_FEATURES') ? [info.checkv] : [] }
     genomadPaired = viromeInput.filter { analyses.contains('virome') }.combine(genomadDbCh)
     V1_GENOMAD_CLASSIFY(genomadPaired.map { m, c, db -> tuple(m, c) }, genomadPaired.map { m, c, db -> db })
     checkvPaired = V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 }
@@ -1411,7 +1411,7 @@ workflow AUTO_ANALYSIS {
         sylphSeReads.map { meta, se, sylphDb -> sylphDb }
     )
     METAUQ_FORECAST_RECOVERY(V1_SYLPH_PROFILE.out.profile.mix(V1_SYLPH_PROFILE_SE.out.profile))
-    def compareReady = resolved.flatMap { info ->
+    compareReady = resolved.flatMap { info ->
         (workflow.stubRun || (info.sylph.name != 'NO_FEATURES' && info.candidateList.name != 'NO_FEATURES' && info.references.name != 'NO_FEATURES')) ? [true] : []
     }
     METAUQ_PRUNE_DECOYS(
@@ -1437,7 +1437,7 @@ workflow AUTO_ANALYSIS {
         .join(branches.pruned.map { meta, arm, profile, sources -> tuple(meta, profile) },
             failOnMismatch: true, failOnDuplicate: true)
         .join(METAUQ_PRUNE_DECOYS.out.pruned_table, failOnMismatch: true, failOnDuplicate: true)
-    def truth = params.reference_truth ? file(params.reference_truth, checkIfExists: true) : noFeatFile
+    truth = params.reference_truth ? file(params.reference_truth, checkIfExists: true) : noFeatFile
     METAUQ_COMPARE_REFERENCES(pairedProfiles, truth, params.db_version)
 
     AUTO_METAEUK_MAG(eukScored.filter { id, meta, genome, quality, doGenes, doFunc -> doGenes }
@@ -1473,11 +1473,11 @@ workflow AUTO_ANALYSIS {
         }
     }
 
-    def cohortMeta = [id: 'catalog', sample: 'cohort', source: 'catalog', domain: 'prokaryote']
-    def vrhymeEvents = (params.enable_vrhyme.toString() == 'true' && analyses.contains('virome'))
+    cohortMeta = [id: 'catalog', sample: 'cohort', source: 'catalog', domain: 'prokaryote']
+    vrhymeEvents = (params.enable_vrhyme.toString() == 'true' && analyses.contains('virome'))
         ? V1_VRHYME_VIRAL_BIN.out.status.map { meta, st -> autoStatus(meta, 'virome_vrhyme', st.readLines()[1].split('\t', -1)[-1], st.name) }
         : Channel.empty()
-    def phambEvents = (params.enable_phamb.toString() == 'true' && useVamb && analyses.contains('virome'))
+    phambEvents = (params.enable_phamb.toString() == 'true' && useVamb && analyses.contains('virome'))
         ? V1_PHAMB_VIRAL_BIN.out.status.map { meta, st -> autoStatus(meta, 'virome_phamb', st.readLines()[1].split('\t', -1)[-1], st.name) }
         : Channel.empty()
     events = inputs.short_reads.mix(inputs.short_se, inputs.sra, inputs.hybrid, inputs.long_reads, inputs.contigs_bam, inputs.contigs_only, inputs.bins_dir, inputs.viral_contigs, inputs.genomes)
