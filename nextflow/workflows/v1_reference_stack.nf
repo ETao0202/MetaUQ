@@ -96,6 +96,21 @@ process V1_FASTP_TRIM {
         -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
         -q ${params.fastp_q} -l ${params.fastp_min_len} -w ${task.cpus} \\
         --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    if [ ! -s ${meta.id}_trimmed_R1.fastq.gz ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
+        echo "[WARN] 0 reads survived fastp -q ${params.fastp_q} -l ${params.fastp_min_len}; retrying with -Q (binned-Phred rescue)" >&2
+        fastp -i "${r1}" -I "${r2}" \\
+            -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
+            -Q -l ${params.fastp_min_len} -w ${task.cpus} \\
+            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    fi
+    if [ ! -s ${meta.id}_trimmed_R1.fastq.gz ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
+        echo "[WARN] 0 reads survived -l ${params.fastp_min_len}; retrying with -Q -l 30" >&2
+        fastp -i "${r1}" -I "${r2}" \\
+            -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
+            -Q -l 30 -w ${task.cpus} \\
+            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    fi
+    test -s ${meta.id}_trimmed_R1.fastq.gz && test -s ${meta.id}_trimmed_R2.fastq.gz
     """
 
     stub:

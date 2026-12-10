@@ -642,6 +642,19 @@ process V1_FASTP_SE {
     fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
         -q ${params.fastp_q} -l ${params.fastp_min_len} --thread ${task.cpus} \\
         --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    if [ ! -s "${meta.id}_trimmed_SE.fastq.gz" ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
+        echo "[WARN] 0 SE reads survived fastp -q ${params.fastp_q} -l ${params.fastp_min_len}; retrying with -Q" >&2
+        fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
+            -Q -l ${params.fastp_min_len} --thread ${task.cpus} \\
+            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    fi
+    if [ ! -s "${meta.id}_trimmed_SE.fastq.gz" ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
+        echo "[WARN] 0 SE reads survived -l ${params.fastp_min_len}; retrying with -Q -l 30" >&2
+        fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
+            -Q -l 30 --thread ${task.cpus} \\
+            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    fi
+    test -s "${meta.id}_trimmed_SE.fastq.gz"
     """
 
     stub:
