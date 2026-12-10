@@ -946,17 +946,17 @@ workflow AUTO_ANALYSIS {
 
     // Read-based community representation & orthogonal profilers (PE + SE)
     if (analyses.contains('singlem') || params.enable_singlem.toString() == 'true') {
-        def smPe = cleanShort.combine(singlemDbCh)
+        smPe = cleanShort.combine(singlemDbCh)
         V1_SINGLEM_PROFILE(smPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, smPe.map { meta, r1, r2, db -> db })
-        def smSe = cleanSe.combine(singlemDbCh)
+        smSe = cleanSe.combine(singlemDbCh)
         V1_SINGLEM_PROFILE_SE(smSe.map { meta, r1, db -> tuple(meta, r1) }, smSe.map { meta, r1, db -> db })
     }
     if (analyses.contains('humann')) {
-        def hmPe = cleanShort.combine(humannDbCh)
+        hmPe = cleanShort.combine(humannDbCh)
         V1_HUMANN_PROFILE(hmPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, hmPe.map { meta, r1, r2, db -> db })
     }
     if (analyses.contains('kraken2')) {
-        def krPe = cleanShort.combine(kraken2DbCh)
+        krPe = cleanShort.combine(kraken2DbCh)
         V1_KRAKEN2_PROFILE(krPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, krPe.map { meta, r1, r2, db -> db })
     }
 
@@ -1013,13 +1013,13 @@ workflow AUTO_ANALYSIS {
             V1_DASTOOL_REFINE(shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true))
             shortBins = V1_DASTOOL_REFINE.out.bin_dir
         } else if (shortRoute.refiner == 'V1_BINETTE_ENSEMBLE_REFINE') {
-            def binEns = shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true)
+            binEns = shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true)
                 .combine(checkmRefineDbCh)
             V1_BINETTE_ENSEMBLE_REFINE(binEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, binEns.map { m, c, dirs, db -> db })
             shortBins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
                 .mix(V1_SEMIBIN2_BIN.out.bin_dir.combine(noCheckmRefineCh).map { m, d, _ok -> tuple(m, d) })
         } else {
-            def refPaired = shortContigs
+            refPaired = shortContigs
                 .join(V1_SEMIBIN2_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
                 .join(V1_COMEBIN_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
                 .combine(checkmRefineDbCh)
@@ -1032,9 +1032,9 @@ workflow AUTO_ANALYSIS {
             V1_DASTOOL_REFINE(shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true))
             shortBins = V1_DASTOOL_REFINE.out.bin_dir
         } else {
-            def binEns = shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true)
+            binEnsShort = shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true)
                 .combine(checkmRefineDbCh)
-            V1_BINETTE_ENSEMBLE_REFINE(binEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, binEns.map { m, c, dirs, db -> db })
+            V1_BINETTE_ENSEMBLE_REFINE(binEnsShort.map { m, c, dirs, db -> tuple(m, c, dirs) }, binEnsShort.map { m, c, dirs, db -> db })
             shortBins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
                 .mix(V1_SEMIBIN2_BIN.out.bin_dir.combine(noCheckmRefineCh).map { m, d, _ok -> tuple(m, d) })
         }
@@ -1100,7 +1100,7 @@ workflow AUTO_ANALYSIS {
             V1_DASTOOL_REFINE(lrRefineIn)
             lrRefined = V1_DASTOOL_REFINE.out.bin_dir
         } else {
-            def lrBinEns = lrRefineIn.combine(checkmRefineDbCh)
+            lrBinEns = lrRefineIn.combine(checkmRefineDbCh)
             V1_BINETTE_ENSEMBLE_REFINE(lrBinEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, lrBinEns.map { m, c, dirs, db -> db })
             lrRefined = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
         }

@@ -689,8 +689,7 @@ workflow V1_REFERENCE_STACK {
         V1_METAPHLAN4_ORTHOGONAL(ch_clean_reads)
     }
     if (do_singlem) {
-        def sm_db = params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat
-        V1_SINGLEM_PROFILE(ch_clean_reads, sm_db)
+        V1_SINGLEM_PROFILE(ch_clean_reads, params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat)
     }
     if (do_humann) {
         V1_HUMANN_PROFILE(ch_clean_reads, file(params.humann_db, checkIfExists: !workflow.stubRun))
@@ -850,8 +849,11 @@ workflow V1_REFERENCE_STACK {
         )
         V1_QUANTIFY_NRMAG_MATRIX(ch_clean_reads, V1_DEREP_NRMAG_SKANI.out.nrmag_dir)
         if (do_singlem) {
-            def sm_db2 = params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat
-            V1_SINGLEM_APPRAISE(V1_SINGLEM_PROFILE.out.profile.map { it[1] }.collect(), V1_DEREP_NRMAG_SKANI.out.nrmag_dir, sm_db2)
+            V1_SINGLEM_APPRAISE(
+                V1_SINGLEM_PROFILE.out.profile.map { it[1] }.collect(),
+                V1_DEREP_NRMAG_SKANI.out.nrmag_dir,
+                params.singlem_db ? file(params.singlem_db, checkIfExists: !workflow.stubRun) : no_feat
+            )
         }
     }
 
@@ -908,7 +910,7 @@ workflow V1_REFERENCE_STACK {
     ch_calibrated_pathways = Channel.empty()
     if (do_dram) {
         V1_DRAM_METABOLISM(ch_final_bins)
-        def pw_in = V1_DRAM_METABOLISM.out.annotations
+        pw_in = V1_DRAM_METABOLISM.out.annotations
             .join(do_checkm2 ? ch_quality_reports : V1_DRAM_METABOLISM.out.annotations.map { meta, ann -> tuple(meta, no_feat) },
                 remainder: true, failOnDuplicate: true)
             .map { meta, ann, cm2 -> tuple(meta, [ann], cm2 && cm2.name != 'NO_FEATURES' ? [cm2] : []) }
@@ -968,8 +970,8 @@ workflow V1_REFERENCE_STACK {
         ch_ledger = METAUQ_AUDIT.out.ledger_json
     }
     if (asBool(params.enable_export) && do_nrmag) {
-        def tax_in = do_gtdbtk ? V1_GTDBTK_CLASSIFY.out.summary.map { it[1] }.collect() : Channel.value([no_feat])
-        def ab_in = V1_QUANTIFY_NRMAG_MATRIX.out.abundance.map { it[1] }.collect()
+        tax_in = do_gtdbtk ? V1_GTDBTK_CLASSIFY.out.summary.map { it[1] }.collect() : Channel.value([no_feat])
+        ab_in = V1_QUANTIFY_NRMAG_MATRIX.out.abundance.map { it[1] }.collect()
         METAUQ_EXPORT(ab_in, tax_in, manifest_file, params.manifest != null, file("${projectDir}/src"))
     }
 
