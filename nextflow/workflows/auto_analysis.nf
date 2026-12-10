@@ -940,9 +940,15 @@ workflow AUTO_ANALYSIS {
     }
     cleanSe = trimmedSe
 
-    def singlemDbCh = resolved.flatMap { info -> (workflow.stubRun || info.singlemDb.name != 'NO_FEATURES') ? [info.singlemDb] : [] }
-    def humannDbCh  = resolved.flatMap { info -> (workflow.stubRun || info.humannDb.name != 'NO_FEATURES') ? [info.humannDb] : [] }
-    def kraken2DbCh = resolved.flatMap { info -> (workflow.stubRun || info.kraken2Db.name != 'NO_FEATURES') ? [info.kraken2Db] : [] }
+    singlemDbCh = resolved.flatMap { info -> (workflow.stubRun || info.singlemDb.name != 'NO_FEATURES') ? [info.singlemDb] : [] }
+    humannDbCh  = resolved.flatMap { info -> (workflow.stubRun || info.humannDb.name != 'NO_FEATURES') ? [info.humannDb] : [] }
+    kraken2DbCh = resolved.flatMap { info -> (workflow.stubRun || info.kraken2Db.name != 'NO_FEATURES') ? [info.kraken2Db] : [] }
+    chimeraDbCh = resolved.flatMap { info -> (workflow.stubRun || info.chimeraDb.name != 'NO_FEATURES') ? [info.chimeraDb] : [] }
+    taxonomyDbCh = resolved.flatMap { info -> (workflow.stubRun || info.taxonomyDb.name != 'NO_FEATURES') ? [info.taxonomyDb] : [] }
+    baktaDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bakta.name != 'NO_FEATURES') ? [info.bakta] : [] }
+    eggnogBacDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bacterialEggnog.name != 'NO_FEATURES') ? [info.bacterialEggnog] : [] }
+    dbcanDbCh = resolved.flatMap { info -> (workflow.stubRun || info.dbcan.name != 'NO_FEATURES') ? [info.dbcan] : [] }
+    kofamDbCh = resolved.flatMap { info -> (workflow.stubRun || info.kofam.name != 'NO_FEATURES') ? [info.kofam] : [] }
 
     // Read-based community representation & orthogonal profilers (PE + SE)
     if (analyses.contains('singlem') || params.enable_singlem.toString() == 'true') {
@@ -1227,13 +1233,6 @@ workflow AUTO_ANALYSIS {
         AUTO_STAGE_MAG.out.staged.map { genome, quality -> quality }.toList())
     catalog = V1_DEREP_NRMAG_SKANI.out.nrmag_dir
     nonemptyCatalog = catalog.filter { directory -> directory.listFiles().any { it.name.endsWith('.fa') } }
-
-    def chimeraDbCh = resolved.flatMap { info -> (workflow.stubRun || info.chimeraDb.name != 'NO_FEATURES') ? [info.chimeraDb] : [] }
-    def taxonomyDbCh = resolved.flatMap { info -> (workflow.stubRun || info.taxonomyDb.name != 'NO_FEATURES') ? [info.taxonomyDb] : [] }
-    def baktaDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bakta.name != 'NO_FEATURES') ? [info.bakta] : [] }
-    def eggnogBacDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bacterialEggnog.name != 'NO_FEATURES') ? [info.bacterialEggnog] : [] }
-    def dbcanDbCh = resolved.flatMap { info -> (workflow.stubRun || info.dbcan.name != 'NO_FEATURES') ? [info.dbcan] : [] }
-    def kofamDbCh = resolved.flatMap { info -> (workflow.stubRun || info.kofam.name != 'NO_FEATURES') ? [info.kofam] : [] }
 
     guncPaired = nonemptyCatalog.filter { analyses.contains('chimera') }.combine(chimeraDbCh)
     AUTO_GUNC(guncPaired.map { cat, db -> cat }, guncPaired.map { cat, db -> db })
