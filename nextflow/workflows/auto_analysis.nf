@@ -1001,8 +1001,8 @@ workflow AUTO_ANALYSIS {
 
     shortContigs = peContigs.mix(seContigs)
     shortAlignments = peAlignments.mix(seAlignments)
-    def checkmRefineDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkm.name != 'NO_FEATURES') ? [info.checkm] : [] }
-    def noCheckmRefineCh = resolved.flatMap { info -> (!workflow.stubRun && info.checkm.name == 'NO_FEATURES') ? [true] : [] }
+    checkmRefineDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkm.name != 'NO_FEATURES') ? [info.checkm] : [] }
+    noCheckmRefineCh = resolved.flatMap { info -> (!workflow.stubRun && info.checkm.name == 'NO_FEATURES') ? [true] : [] }
     V1_SEMIBIN2_BIN(shortAlignments)
     def useVamb = shortRoute.vamb
     def useMetabat2 = shortRoute.metabat2
@@ -1334,7 +1334,7 @@ workflow AUTO_ANALYSIS {
     abundances = V1_QUANTIFY_NRMAG_MATRIX.out.abundance
         .mix(AUTO_QUANTIFY_SE.out.abundance, AUTO_QUANTIFY_LONG.out.abundance)
     communityEvents = Channel.empty()
-    def mediumDbCh = resolved.flatMap { info -> (workflow.stubRun || info.medium.name != 'NO_FEATURES') ? [info.medium] : [] }
+    mediumDbCh = resolved.flatMap { info -> (workflow.stubRun || info.medium.name != 'NO_FEATURES') ? [info.medium] : [] }
     if (analyses.contains('community')) {
         micomIn = abundances.map { meta, tsv -> tsv }.toList().filter { !it.isEmpty() }.map { [it] }
             .combine(AUTO_CARVEME_MAG.out.model.map { meta, xml -> xml }.toList().filter { !it.isEmpty() }.map { [it] })
