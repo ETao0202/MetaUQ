@@ -11,7 +11,7 @@ include {
 } from './v1_reference_stack'
 
 include { V1_SRA_FETCH; V1_FASTQC; V1_MULTIQC } from '../modules/qc_sra'
-include { V1_SAMTOOLS_SORT_INDEX as AUTO_EXTERNAL_SORT } from './v1_reference_stack'
+include { V1_SAMTOOLS_SORT_INDEX as AUTO_EXTERNAL_SORT; V1_SAMTOOLS_SORT_INDEX as AUTO_SE_SORT } from './v1_reference_stack'
 include { V1_METABAT2_BIN as AUTO_EXTERNAL_METABAT2 } from '../modules/sota_modules'
 include { V1_SKANI_TRIANGLE as AUTO_FUNGAL_SKANI; V1_DEREP_NRMAG_SKANI as AUTO_FUNGAL_DEREP } from '../modules/cohort_nrmag'
 include { AUTO_STAGE_MAG as AUTO_STAGE_FUNGAL_MAG; AUTO_CATALOG_INPUT as AUTO_FUNGAL_INPUT; AUTO_COMBINE_CATALOGS } from '../modules/auto_analysis'
@@ -37,7 +37,6 @@ include {
     METAUQ_VERIFY_REFERENCE_MAP
     METAUQ_AUDIT
     METAUQ_EXPORT
-    METAUQ_REPORT
 } from '../modules/metauq/metauq_modules'
 include {
     V1_METASPADES_ASSEMBLE
@@ -53,6 +52,15 @@ include {
     V1_SINGLEM_APPRAISE
     V1_HUMANN_PROFILE
     V1_KRAKEN2_PROFILE
+    V1_FASTP_SE
+    V1_MEGAHIT_SE_ASSEMBLE
+    V1_CONTIG_MAP_STROBEALIGN_SE
+    V1_SYLPH_PROFILE_SE
+    V1_SINGLEM_PROFILE_SE
+    AUTO_QUANTIFY_SE
+    AUTO_HYBRID_PYPOLCA
+    V1_VRHYME_VIRAL_BIN
+    V1_PHAMB_VIRAL_BIN
 } from '../modules/sota_modules'
 include { METAUQ_LONGREAD_MAP as AUTO_HIFI_MAP; METAUQ_LONGREAD_MAP as AUTO_ONT_MAP } from '../modules/longread'
 include { METAUQ_SEMIBIN_LONGREAD } from '../modules/longread'
@@ -161,15 +169,15 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
         if (!seen.add(id.toLowerCase(Locale.ROOT))) {
             error "[INPUT ERROR] Invalid or duplicate sample ID '${id}'."
         }
-        def selected = ['fastq_1', 'fastq_2', 'long_reads', 'accession', 'genome', 'contigs', 'bam'].findAll { row[it]?.toString()?.trim() }
+        def selected = ['fastq_1', 'fastq_2', 'single_reads', 'fastq_se', 'long_reads', 'accession', 'genome', 'bins_dir', 'contigs', 'bam', 'viral_contigs'].findAll { row[it]?.toString()?.trim() }
         def selectedSet = selected as Set
         def domain = (row.domain?.toString()?.trim() ?: defaultDomain).toLowerCase(Locale.ROOT)
         def declaredFungus = domain in ['fungi', 'fungus']
         if (domain in ['fungi', 'fungus', 'eukarya']) {
             domain = 'eukaryote'
         }
-        if (!(domain in ['auto', 'bacteria', 'archaea', 'eukaryote'])) {
-            error "[INPUT ERROR] Invalid domain '${domain}' for '${id}'. Use auto, bacteria, archaea or eukaryote."
+        if (!(domain in ['auto', 'bacteria', 'archaea', 'eukaryote', 'virus'])) {
+            error "[INPUT ERROR] Invalid domain '${domain}' for '${id}'. Use auto, bacteria, archaea, eukaryote or virus."
         }
         def meta = [id: id, sample: input.sample, domain: domain, input_id: id]
         if (input.library) meta.library_id = input.library
@@ -183,6 +191,18 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
             }
             meta = meta + [group: group]
         }
+        def fqSeRaw = row.single_reads?.toString()?.trim() ?: row.fastq_se?.toString()?.trim()
+        if (selectedSet.containsAll(['fastq_1', 'fastq_2', 'long_reads'] as Set)) {
+            def r1 = autoInputFile(base, row.fastq_1.trim(), "R1 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
+            def r2 = autoInputFile(base, row.fastq_2.trim(), "R2 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
+            def reads = autoInputFile(base, row.long_reads.trim(), "Long reads for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
+            def declared = row.read_type?.toString()?.trim()?.toLowerCase(Locale.ROOT)
+            def platform = (declared in ['hifi', 'ont']) ? declared : autoFastqPlatform(reads)
+            if (!(platform in ['hifi', 'ont'])) {
+                error "[INPUT ERROR] Cannot assign a long-read platform to '${reads}'. Use --read_type hifi or ont, or set read_type in the sample sheet."
+            }
+            return tuple(meta + [source: 'hybrid', long_read_platform: platform], r1, r2, reads)
+        }
         if (selectedSet == (['fastq_1', 'fastq_2'] as Set)) {
             def r1 = autoInputFile(base, row.fastq_1.trim(), "R1 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
             def r2 = autoInputFile(base, row.fastq_2.trim(), "R2 for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
@@ -190,6 +210,10 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
                 error "[INPUT ERROR] '${id}' uses the same file for R1 and R2."
             }
             return tuple(meta + [source: 'short'], r1, r2)
+        }
+        if (fqSeRaw && (selectedSet == (['single_reads'] as Set) || selectedSet == (['fastq_se'] as Set))) {
+            def se = autoInputFile(base, fqSeRaw, "Single-end reads for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
+            return tuple(meta + [source: 'short_se'], se)
         }
         if (selected == ['accession']) {
             def accession = row.accession.trim().toUpperCase(Locale.ROOT)
@@ -201,7 +225,7 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
         if (selected == ['long_reads']) {
             def reads = autoInputFile(base, row.long_reads.trim(), "Long reads for ${id}", /(?i).+\.(fq|fastq)(\.gz)?$/)
             def declared = row.read_type?.toString()?.trim()?.toLowerCase(Locale.ROOT)
-            def platform = declared ?: (defaultPlatform == 'short' ? autoFastqPlatform(reads) : defaultPlatform)
+            def platform = declared ?: (defaultPlatform in ['hifi', 'ont'] ? defaultPlatform : autoFastqPlatform(reads))
             if (!(platform in ['hifi', 'ont'])) {
                 error "[INPUT ERROR] Cannot assign a long-read platform to '${reads}'. Use --read_type hifi or ont, or set read_type in the sample sheet."
             }
@@ -210,12 +234,26 @@ def autoSamples(rows, base, defaultDomain, defaultPlatform) {
         if (selected == ['genome']) {
             return tuple(meta + [source: 'genome', id: (id + '__input'), binning_source: 'supplied_genome'], autoInputFile(base, row.genome.trim(), "Genome for ${id}", /(?i).+\.(fa|fna|fasta)(\.gz)?$/))
         }
+        if (selected == ['bins_dir']) {
+            def dir = base.resolve(row.bins_dir.trim()).normalize()
+            if (!dir.isDirectory()) {
+                error "[INPUT ERROR] bins_dir for ${id} is not a directory: '${dir}'."
+            }
+            return tuple(meta + [source: 'bins_dir', binning_source: 'supplied_bins'], dir)
+        }
+        if (selected == ['viral_contigs']) {
+            return tuple(meta + [source: 'viral_contigs'], autoInputFile(base, row.viral_contigs.trim(), "Viral contigs for ${id}", /(?i).+\.(fa|fna|fasta)(\.gz)?$/))
+        }
+        if (selected == ['contigs']) {
+            return tuple(meta + [source: 'contigs_only', assembly_key: base.resolve(row.contigs.trim()).toRealPath().toUri().toASCIIString()],
+                autoInputFile(base, row.contigs.trim(), "Contigs for ${id}", /(?i).+\.(fa|fna|fasta)(\.gz)?$/))
+        }
         if (selectedSet == (['contigs', 'bam'] as Set)) {
             return tuple(meta + [source: 'contigs_bam', assembly_key: base.resolve(row.contigs.trim()).toRealPath().toUri().toASCIIString()],
                 autoInputFile(base, row.contigs.trim(), "Contigs for ${id}", /(?i).+\.(fa|fna|fasta)(\.gz)?$/),
                 autoInputFile(base, row.bam.trim(), "Alignment for ${id}", /(?i).+\.bam$/))
         }
-        error "[INPUT ERROR] '${id}' requires one of: paired FASTQ, one accession, long_reads, genome, or contigs plus bam."
+        error "[INPUT ERROR] '${id}' requires one of: paired FASTQ, single_reads, one accession, long_reads, hybrid, genome, bins_dir, contigs(+bam), or viral_contigs."
     }
 }
 
@@ -339,11 +377,14 @@ def autoDatabase(root, configured, relative, marker, label) {
     return path
 }
 
-def autoCheckM2(root) {
+def autoCheckM2(root, skipMissing = false, noDb = null) {
     def path = params.checkm2_db ? file(params.checkm2_db) : root?.resolve('checkm2_db')
     if (path?.isDirectory()) {
         def direct = path.resolve('uniref100.KO.1.dmnd')
         path = direct.isFile() ? direct : path.resolve('CheckM2_database/uniref100.KO.1.dmnd')
+    }
+    if (skipMissing && !workflow.stubRun) {
+        return autoDatabaseOptional(root, path, 'checkm2_db/uniref100.KO.1.dmnd', null) ?: noDb
     }
     return autoDatabase(root, path, 'checkm2_db/uniref100.KO.1.dmnd', null, 'CheckM2 DIAMOND v3')
 }
@@ -547,27 +588,32 @@ def autoInputPlan(records, request) {
     def shortSteps = [route.trim ? 'fastp' : null, shortAssembly, 'strobealign', shortBinning].findAll().join('>')
     def routes = [
         short: shortSteps,
+        short_se: "fastp-SE>MEGAHIT-SE>strobealign-SE>${shortBinning}",
         sra: "SRA Toolkit>${shortSteps}",
         hifi: "Chopper>${request.assembler ?: 'metaMDBG'}${polishStage}>minimap2>${binner}",
         ont: "Chopper>${request.assembler ?: 'Flye'}${polishStage}>minimap2>${binner}",
+        hybrid: "fastp+Chopper>${request.assembler ?: 'Flye'}>PyPOLCA>minimap2>${binner}",
         contigs_bam: 'QuickBin',
+        contigs_only: 'contigs_qc/virome',
+        bins_dir: 'supplied_bins>quality>catalog',
+        viral_contigs: 'CheckV/host',
         genome: 'genome quality'
     ]
     def header = 'sample_id\tinput_type\tdomain\troute\tapplicable_analyses\tmag_plugins\tinput_id\tlibrary_id\tparent_library_ids'
     def lines = records.collect { entry ->
         def meta = entry[0]
-        def hasShort = meta.source in ['short', 'sra']
-        def hasReads = meta.source in ['short', 'sra', 'hifi', 'ont']
+        def hasShort = meta.source in ['short', 'short_se', 'sra', 'hybrid']
+        def hasReads = meta.source in ['short', 'short_se', 'sra', 'hifi', 'ont', 'hybrid']
         def canHaveBacteria = meta.domain in ['auto', 'bacteria']
         def conditions = [
-            compare: hasShort,
+            compare: meta.source in ['short', 'sra'],
             forecast: hasShort,
             community: hasReads,
-            virome: meta.source != 'genome',
-            euk_binning: meta.source != 'genome' && meta.domain in ['auto', 'eukaryote'],
-            gem: canHaveBacteria,
-            taxonomy: meta.domain != 'eukaryote',
-            chimera: meta.domain != 'eukaryote'
+            virome: !(meta.source in ['genome', 'bins_dir']),
+            euk_binning: !(meta.source in ['genome', 'bins_dir', 'contigs_only', 'viral_contigs']) && meta.domain in ['auto', 'eukaryote'],
+            gem: canHaveBacteria && meta.source != 'viral_contigs',
+            taxonomy: meta.domain != 'eukaryote' && meta.source != 'viral_contigs',
+            chimera: meta.domain != 'eukaryote' && meta.source != 'viral_contigs'
         ]
         def applicable = analyses.findAll { step -> !conditions.containsKey(step) || conditions[step] }
         [meta.sample, meta.source, meta.domain, routes[meta.source],
@@ -628,8 +674,12 @@ def autoRequest() {
     def inputPath = inputSpec && !(inputSpec =~ /[*?{\[]/) ? file(inputSpec) : null
     def defaultDomain = params.auto_domain.toString()
     def platform = params.read_type.toString().toLowerCase(Locale.ROOT)
-    if (!(platform in ['short', 'hifi', 'ont'])) {
-        error "[CONFIG ERROR] Auto mode accepts paired short reads or one long-read library per sample. Use v1_stack for hybrid input."
+    if (!(platform in ['short', 'single', 'hifi', 'ont', 'hybrid'])) {
+        error "[CONFIG ERROR] --read_type accepts short, single, hifi, ont, or hybrid."
+    }
+    def roleOpt = params.input_role?.toString()?.toLowerCase(Locale.ROOT)
+    if (roleOpt && !(roleOpt in ['genome', 'contigs', 'bins'])) {
+        error "[CONFIG ERROR] --input_role accepts genome, contigs, or bins."
     }
 
     def saved = params.core_plan_input ?
@@ -667,16 +717,20 @@ def autoRequest() {
             }
             rows = Channel.value(autoSamples([[sample_id: autoGenomeName(assemblies.first().name),
                 contigs: assemblies.first().toString(), bam: alignments.first().toString()]], base, defaultDomain, platform))
+        } else if (roleOpt == 'bins' && inputPath?.isDirectory()) {
+            rows = Channel.value(autoSamples([[sample_id: inputPath.name, bins_dir: inputPath.toString()]], base, defaultDomain, platform))
         } else {
+            def field = roleOpt == 'contigs' ? 'contigs' : 'genome'
             rows = Channel.value(autoSamples(assemblies.collect {
-                [sample_id: autoGenomeName(it.name), genome: it.toString()]
+                [sample_id: autoGenomeName(it.name), (field): it.toString()]
             }, base, defaultDomain, platform))
         }
     } else if (inputPath.isFile() && inputPath.name ==~ /(?i).+\.csv$/) {
         rows = Channel.of(inputPath).splitCsv(header: true, strip: true, quote: '"').toList()
             .map { records -> autoSamples(records, inputPath.parent, defaultDomain, platform) }
     } else {
-        def field = inputPath.name ==~ /(?i).+\.(fq|fastq)(\.gz)?$/ ? 'long_reads' : 'genome'
+        def isFq = inputPath.name ==~ /(?i).+\.(fq|fastq)(\.gz)?$/
+        def field = isFq ? (platform == 'single' ? 'single_reads' : 'long_reads') : (roleOpt == 'contigs' ? 'contigs' : 'genome')
         def stem = inputPath.name.replaceFirst(/(?i)\.(fa|fna|fasta|fq|fastq)(\.gz)?$/, '')
         rows = Channel.value(autoSamples([[sample_id: stem, (field): inputPath.name]], inputPath.parent, defaultDomain, platform))
     }
@@ -753,8 +807,8 @@ workflow AUTO_ANALYSIS {
         def eukFunctions = eukGenes &&
             ((eggnogPath?.resolve('eggnog.db')?.isFile() && eggnogPath?.resolve('eggnog_proteins.dmnd')?.isFile()) ||
             (workflow.stubRun && params.eggnog_db))
-        def refine = shortRoute.comebin && records.any { it[0].source in ['short', 'sra'] }
-        def checkm = (prok || refine) ? autoCheckM2(dbRoot) : noDb
+        def refine = shortRoute.comebin && records.any { it[0].source in ['short', 'short_se', 'sra', 'hybrid'] }
+        def checkm = (prok || refine) ? autoCheckM2(dbRoot, skipMissing, noDb) : noDb
         def taxonomyDb = resolveAutoDir(dbRoot, params.gtdbtk_db, 'gtdbtk_db', 'metadata/metadata.txt', 'GTDB-Tk R220 database', prok && analyses.contains('taxonomy'), skipMissing, noDb)
         if (taxonomyDb != noDb && !workflow.stubRun &&
             !taxonomyDb.resolve('metadata/metadata.txt').readLines().any { it.trim() ==~ /(?i)VERSION_DATA\s*=\s*r220/ }) {
@@ -776,10 +830,10 @@ workflow AUTO_ANALYSIS {
             if (skipMissing) { kofam = noDb } else { error '[CONFIG ERROR] KofamScan needs profiles/ alongside ko_list.' }
         }
         def eukcc = resolveAutoDb(dbRoot, params.eukcc_db, 'eukcc_db', 'db_base/db_info.json', 'EukCC 2 database', euk, skipMissing, noDb)
-        def hasShort = records.any { it[0].source in ['short', 'sra'] }
-        def hasReads = records.any { it[0].source in ['short', 'sra', 'hifi', 'ont'] }
-        def virome = analyses.contains('virome') && records.any { it[0].source != 'genome' }
-        def compare = analyses.contains('compare') && hasShort
+        def hasShort = records.any { it[0].source in ['short', 'short_se', 'sra', 'hybrid'] }
+        def hasReads = records.any { it[0].source in ['short', 'short_se', 'sra', 'hifi', 'ont', 'hybrid'] }
+        def virome = analyses.contains('virome') && records.any { !(it[0].source in ['genome', 'bins_dir']) }
+        def compare = analyses.contains('compare') && records.any { it[0].source in ['short', 'sra'] }
         def genomad = resolveAutoDir(dbRoot, params.genomad_db, 'genomad_db', 'version.txt', 'geNomad database', virome, skipMissing, noDb)
         def checkv = resolveAutoDir(dbRoot, params.checkv_db, 'checkv_db', 'genome_db', 'CheckV database', virome, skipMissing, noDb)
         def sylph = compare ? resolveAutoDb(dbRoot, params.sylph_db, 'gtdb-r220-c200-dbv1.syldb', null, 'Sylph database', true, skipMissing, noDb) :
@@ -790,11 +844,19 @@ workflow AUTO_ANALYSIS {
             error '[CONFIG ERROR] Reference comparison needs --ref_genome_dir or ref_genomes/ under METAUQ_DB_ROOT.'
         }
         def singlemDb = params.singlem_db ? file(params.singlem_db) : (autoDirectoryOptional(dbRoot, null, 'singlem_db', 'CONTENTS.json') ?: noDb)
-        def humannDb = params.humann_db ? file(params.humann_db) : noDb
-        def kraken2Db = params.kraken2_db ? file(params.kraken2_db) : noDb
+        def humannDb = params.humann_db ? file(params.humann_db) : (autoDirectoryOptional(dbRoot, null, 'humann_db', 'chocophlan') ?: noDb)
+        def kraken2Db = params.kraken2_db ? file(params.kraken2_db) : (autoDatabaseOptional(dbRoot, null, 'kraken2_db', 'hash.k2d') ?: noDb)
         def medium = noDb
         if (analyses.contains('community') && hasReads) {
-            medium = resolveAutoDb(dbRoot, params.micom_medium, 'micom_medium.tsv', null, 'MICOM medium TSV', true, skipMissing, noDb)
+            def defaultMedium = file("${projectDir}/assets/default_micom_medium.tsv")
+            medium = autoDatabaseOptional(dbRoot, params.micom_medium, 'micom_medium.tsv', null) ?: noDb
+            if (medium == noDb) {
+                if (!workflow.stubRun && defaultMedium.isFile()) {
+                    medium = defaultMedium
+                } else {
+                    medium = resolveAutoDb(dbRoot, params.micom_medium, 'micom_medium.tsv', null, 'MICOM medium TSV', true, skipMissing, noDb)
+                }
+            }
             if (medium != noDb && !workflow.stubRun && !medium.withReader { reader ->
                 reader.readLine()?.replaceFirst(/^\uFEFF/, '')?.split('\t')?.toList()?.containsAll(['reaction', 'flux'])
             }) {
@@ -829,16 +891,22 @@ workflow AUTO_ANALYSIS {
         seed: 'input_id\tsample_id\tlibrary_id\tparent_library_ids\tinput_type', sort: true, newLine: true)
     inputs = gatedRecords.branch { entry ->
         short_reads: entry[0].source == 'short'
+        short_se: entry[0].source == 'short_se'
         sra: entry[0].source == 'sra'
+        hybrid: entry[0].source == 'hybrid'
         long_reads: entry[0].source in ['hifi', 'ont']
         contigs_bam: entry[0].source == 'contigs_bam'
+        contigs_only: entry[0].source == 'contigs_only'
+        bins_dir: entry[0].source == 'bins_dir'
+        viral_contigs: entry[0].source == 'viral_contigs'
         genomes: true
     }
     V1_SRA_FETCH(inputs.sra.map { meta, accession -> accession })
     fromSra = inputs.sra.map { meta, accession -> tuple(accession, meta) }
         .join(V1_SRA_FETCH.out.reads.map { meta, r1, r2 -> tuple(meta.id, r1, r2) }, failOnMismatch: true, failOnDuplicate: true)
         .map { accession, meta, r1, r2 -> tuple(meta, r1, r2) }
-    rawShort = inputs.short_reads.mix(fromSra)
+    hybridShortIn = inputs.hybrid.map { meta, r1, r2, lr -> tuple(meta + [hybrid_short: true], r1, r2) }
+    rawShort = inputs.short_reads.mix(fromSra, hybridShortIn)
     def fastQc = shortRoute.fastqc
     def trim = shortRoute.trim
     qcFiles = Channel.empty()
@@ -852,6 +920,12 @@ workflow AUTO_ANALYSIS {
         trimmedShort = V1_FASTP_TRIM.out.trimmed_reads
         qcFiles = qcFiles.mix(V1_FASTP_TRIM.out.qc_reports.map { meta, report, html -> report })
     }
+    trimmedSe = inputs.short_se
+    if (trim) {
+        V1_FASTP_SE(inputs.short_se)
+        trimmedSe = V1_FASTP_SE.out.trimmed_reads
+        qcFiles = qcFiles.mix(V1_FASTP_SE.out.qc_reports.map { meta, report, html -> report })
+    }
     if (fastQc || trim) {
         V1_MULTIQC(qcFiles.collect())
     }
@@ -864,41 +938,65 @@ workflow AUTO_ANALYSIS {
     } else {
         cleanShort = trimmedShort
     }
+    cleanSe = trimmedSe
 
-    // Read-based community representation & orthogonal profilers
+    def singlemDbCh = resolved.flatMap { info -> (workflow.stubRun || info.singlemDb.name != 'NO_FEATURES') ? [info.singlemDb] : [] }
+    def humannDbCh  = resolved.flatMap { info -> (workflow.stubRun || info.humannDb.name != 'NO_FEATURES') ? [info.humannDb] : [] }
+    def kraken2DbCh = resolved.flatMap { info -> (workflow.stubRun || info.kraken2Db.name != 'NO_FEATURES') ? [info.kraken2Db] : [] }
+
+    // Read-based community representation & orthogonal profilers (PE + SE)
     if (analyses.contains('singlem') || params.enable_singlem.toString() == 'true') {
-        V1_SINGLEM_PROFILE(cleanShort, resolved.map { it.singlemDb })
+        def smPe = cleanShort.combine(singlemDbCh)
+        V1_SINGLEM_PROFILE(smPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, smPe.map { meta, r1, r2, db -> db })
+        def smSe = cleanSe.combine(singlemDbCh)
+        V1_SINGLEM_PROFILE_SE(smSe.map { meta, r1, db -> tuple(meta, r1) }, smSe.map { meta, r1, db -> db })
     }
-    if (analyses.contains('humann') && params.humann_db) {
-        V1_HUMANN_PROFILE(cleanShort, resolved.map { it.humannDb })
+    if (analyses.contains('humann')) {
+        def hmPe = cleanShort.combine(humannDbCh)
+        V1_HUMANN_PROFILE(hmPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, hmPe.map { meta, r1, r2, db -> db })
     }
-    if (analyses.contains('kraken2') && params.kraken2_db) {
-        V1_KRAKEN2_PROFILE(cleanShort, resolved.map { it.kraken2Db })
+    if (analyses.contains('kraken2')) {
+        def krPe = cleanShort.combine(kraken2DbCh)
+        V1_KRAKEN2_PROFILE(krPe.map { meta, r1, r2, db -> tuple(meta, r1, r2) }, krPe.map { meta, r1, r2, db -> db })
     }
+
+    nonHybridShort = cleanShort.filter { meta, r1, r2 -> meta.source in ['short', 'sra'] }
+    hybridCleanShort = cleanShort.filter { meta, r1, r2 -> meta.source == 'hybrid' }
 
     if (shortRoute.assembly_mode == 'single') {
         if (shortRoute.assembler == 'V1_METASPADES_ASSEMBLE') {
-            V1_METASPADES_ASSEMBLE(cleanShort)
-            shortContigs = V1_METASPADES_ASSEMBLE.out.contigs
+            V1_METASPADES_ASSEMBLE(nonHybridShort)
+            peContigs = V1_METASPADES_ASSEMBLE.out.contigs
         } else {
-            V1_MEGAHIT_ASSEMBLE(cleanShort)
-            shortContigs = V1_MEGAHIT_ASSEMBLE.out.contigs
+            V1_MEGAHIT_ASSEMBLE(nonHybridShort)
+            peContigs = V1_MEGAHIT_ASSEMBLE.out.contigs
         }
-        shortMapping = shortContigs.join(cleanShort, failOnMismatch: true, failOnDuplicate: true)
+        peMapping = peContigs.join(nonHybridShort, failOnMismatch: true, failOnDuplicate: true)
     } else {
-        readsByGroup = cleanShort.map { meta, r1, r2 ->
+        readsByGroup = nonHybridShort.map { meta, r1, r2 ->
             tuple(shortRoute.assembly_mode == 'coassembly' ? 'cohort_coasm' : meta.group, meta, r1, r2)
         }
         V1_MEGAHIT_COASSEMBLE(readsByGroup.map { group, meta, r1, r2 -> tuple(group, r1, r2) }.groupTuple())
-        shortMapping = V1_MEGAHIT_COASSEMBLE.out.contigs.map { meta, contigs -> tuple(meta.id, contigs) }
+        peMapping = V1_MEGAHIT_COASSEMBLE.out.contigs.map { meta, contigs -> tuple(meta.id, contigs) }
             .combine(readsByGroup, by: 0)
             .map { group, contigs, meta, r1, r2 -> tuple(meta, contigs, r1, r2) }
-        shortContigs = shortMapping.map { meta, contigs, r1, r2 -> tuple(meta, contigs) }
+        peContigs = peMapping.map { meta, contigs, r1, r2 -> tuple(meta, contigs) }
     }
-    V1_CONTIG_MAP_STROBEALIGN(shortMapping)
+    V1_CONTIG_MAP_STROBEALIGN(peMapping)
     V1_SAMTOOLS_SORT_INDEX(V1_CONTIG_MAP_STROBEALIGN.out.sam)
-    shortAlignments = shortContigs.join(
+    peAlignments = peContigs.join(
         V1_SAMTOOLS_SORT_INDEX.out.bam, failOnMismatch: true, failOnDuplicate: true)
+
+    V1_MEGAHIT_SE_ASSEMBLE(cleanSe)
+    seContigs = V1_MEGAHIT_SE_ASSEMBLE.out.contigs
+    V1_CONTIG_MAP_STROBEALIGN_SE(seContigs.join(cleanSe, failOnMismatch: true, failOnDuplicate: true))
+    AUTO_SE_SORT(V1_CONTIG_MAP_STROBEALIGN_SE.out.sam)
+    seAlignments = seContigs.join(AUTO_SE_SORT.out.bam, failOnMismatch: true, failOnDuplicate: true)
+
+    shortContigs = peContigs.mix(seContigs)
+    shortAlignments = peAlignments.mix(seAlignments)
+    def checkmRefineDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkm.name != 'NO_FEATURES') ? [info.checkm] : [] }
+    def noCheckmRefineCh = resolved.flatMap { info -> (!workflow.stubRun && info.checkm.name == 'NO_FEATURES') ? [true] : [] }
     V1_SEMIBIN2_BIN(shortAlignments)
     def useVamb = shortRoute.vamb
     def useMetabat2 = shortRoute.metabat2
@@ -915,28 +1013,38 @@ workflow AUTO_ANALYSIS {
             V1_DASTOOL_REFINE(shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true))
             shortBins = V1_DASTOOL_REFINE.out.bin_dir
         } else if (shortRoute.refiner == 'V1_BINETTE_ENSEMBLE_REFINE') {
-            V1_BINETTE_ENSEMBLE_REFINE(shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true), resolved.map { it.checkm })
+            def binEns = shortContigs.join(shortBinStream.mix(V1_COMEBIN_BIN.out.bin_dir).groupTuple(), failOnMismatch: true, failOnDuplicate: true)
+                .combine(checkmRefineDbCh)
+            V1_BINETTE_ENSEMBLE_REFINE(binEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, binEns.map { m, c, dirs, db -> db })
             shortBins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
+                .mix(V1_SEMIBIN2_BIN.out.bin_dir.combine(noCheckmRefineCh).map { m, d, _ok -> tuple(m, d) })
         } else {
-            refinementInputs = shortContigs
+            def refPaired = shortContigs
                 .join(V1_SEMIBIN2_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
                 .join(V1_COMEBIN_BIN.out.bin_dir, failOnMismatch: true, failOnDuplicate: true)
-            V1_BINETTE_REFINE(refinementInputs, resolved.map { it.checkm })
+                .combine(checkmRefineDbCh)
+            V1_BINETTE_REFINE(refPaired.map { m, c, b1, b2, db -> tuple(m, c, b1, b2) }, refPaired.map { m, c, b1, b2, db -> db })
             shortBins = V1_BINETTE_REFINE.out.bin_dir
+                .mix(V1_SEMIBIN2_BIN.out.bin_dir.combine(noCheckmRefineCh).map { m, d, _ok -> tuple(m, d) })
         }
     } else if (useVamb || useMetabat2) {
         if (shortRoute.refiner == 'V1_DASTOOL_REFINE') {
             V1_DASTOOL_REFINE(shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true))
             shortBins = V1_DASTOOL_REFINE.out.bin_dir
         } else {
-            V1_BINETTE_ENSEMBLE_REFINE(shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true), resolved.map { it.checkm })
+            def binEns = shortContigs.join(shortBinStream.groupTuple(), failOnMismatch: true, failOnDuplicate: true)
+                .combine(checkmRefineDbCh)
+            V1_BINETTE_ENSEMBLE_REFINE(binEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, binEns.map { m, c, dirs, db -> db })
             shortBins = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
+                .mix(V1_SEMIBIN2_BIN.out.bin_dir.combine(noCheckmRefineCh).map { m, d, _ok -> tuple(m, d) })
         }
     } else {
         shortBins = V1_SEMIBIN2_BIN.out.bin_dir
     }
 
-    AUTO_LONG_QC(inputs.long_reads)
+    hybridLongIn = inputs.hybrid.map { meta, r1, r2, lr -> tuple(meta + [is_hybrid: true, source: meta.long_read_platform], lr) }
+    allLongIn = inputs.long_reads.mix(hybridLongIn)
+    AUTO_LONG_QC(allLongIn)
     longReads = AUTO_LONG_QC.out.reads.branch { meta, reads ->
         hifi: meta.source == 'hifi'
         ont: true
@@ -945,10 +1053,29 @@ workflow AUTO_ANALYSIS {
     ont = longReads.ont.map { meta, reads -> tuple(meta.id, reads) }
     AUTO_HIFI_ASSEMBLY(hifi, 'hifi', request.assembler ?: 'metamdbg', params.lr_hifiasm_bloom_bits)
     AUTO_ONT_ASSEMBLY(ont, 'ont', request.assembler ?: 'flye', params.lr_hifiasm_bloom_bits)
-    AUTO_HIFI_MAP(AUTO_HIFI_ASSEMBLY.out.contigs.join(hifi, failOnMismatch: true, failOnDuplicate: true), 'hifi')
-    AUTO_ONT_MAP(AUTO_ONT_ASSEMBLY.out.contigs.join(ont, failOnMismatch: true, failOnDuplicate: true), 'ont')
+    rawLongAsm = AUTO_HIFI_ASSEMBLY.out.contigs.mix(AUTO_ONT_ASSEMBLY.out.contigs)
+    rawLongAsmByMeta = rawLongAsm
+        .join(allLongIn.map { meta, reads -> tuple(meta.id, meta) }, failOnMismatch: true, failOnDuplicate: true)
+        .branch { id, contigs, meta ->
+            hybrid: meta.is_hybrid == true
+            pure_long: true
+        }
+    AUTO_HYBRID_PYPOLCA(
+        rawLongAsmByMeta.hybrid.map { id, contigs, meta -> tuple(id, meta, contigs) }
+            .join(hybridCleanShort.map { meta, r1, r2 -> tuple(meta.id, r1, r2) }, failOnMismatch: true, failOnDuplicate: true)
+            .map { id, meta, contigs, r1, r2 -> tuple(meta, contigs, r1, r2) }
+    )
+    longAssemblies = rawLongAsmByMeta.pure_long.map { id, contigs, meta -> tuple(id, contigs) }
+        .mix(AUTO_HYBRID_PYPOLCA.out.contigs.map { meta, contigs -> tuple(meta.id, contigs) })
+    longAsmSplit = longAssemblies
+        .join(allLongIn.map { meta, reads -> tuple(meta.id, meta.source) }, failOnMismatch: true, failOnDuplicate: true)
+        .branch { id, contigs, plat ->
+            hifi: plat == 'hifi'
+            ont: true
+        }
+    AUTO_HIFI_MAP(longAsmSplit.hifi.map { id, contigs, plat -> tuple(id, contigs) }.join(hifi, failOnMismatch: true, failOnDuplicate: true), 'hifi')
+    AUTO_ONT_MAP(longAsmSplit.ont.map { id, contigs, plat -> tuple(id, contigs) }.join(ont, failOnMismatch: true, failOnDuplicate: true), 'ont')
 
-    longAssemblies = AUTO_HIFI_ASSEMBLY.out.contigs.mix(AUTO_ONT_ASSEMBLY.out.contigs)
     longAlignments = longAssemblies
         .join(AUTO_HIFI_MAP.out.alignments.mix(AUTO_ONT_MAP.out.alignments), failOnMismatch: true, failOnDuplicate: true)
     existingAlignments = inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta.id, contigs, bam) }
@@ -959,7 +1086,7 @@ workflow AUTO_ANALYSIS {
     METAUQ_QUICKBIN(quickAlignments)
     METAUQ_SEMIBIN_LONGREAD(longAlignments.filter { lrBinner == 'semibin2' || lrEnsemble })
     AUTO_LORBIN(longAlignments.filter { lrBinner == 'lorbin' || (lrEnsemble && params.lorbin_container) })
-    binMeta = inputs.contigs_bam.mix(inputs.long_reads).map { entry -> tuple(entry[0].id, entry[0]) }
+    binMeta = inputs.contigs_bam.mix(allLongIn).map { entry -> tuple(entry[0].id, entry[0]) }
 
     if (lrEnsemble) {
         lrAllDirs = METAUQ_QUICKBIN.out.by_sample.join(longAssemblies.map { id, c -> tuple(id, true) }, failOnDuplicate: true)
@@ -973,7 +1100,8 @@ workflow AUTO_ANALYSIS {
             V1_DASTOOL_REFINE(lrRefineIn)
             lrRefined = V1_DASTOOL_REFINE.out.bin_dir
         } else {
-            V1_BINETTE_ENSEMBLE_REFINE(lrRefineIn, resolved.map { it.checkm })
+            def lrBinEns = lrRefineIn.combine(checkmRefineDbCh)
+            V1_BINETTE_ENSEMBLE_REFINE(lrBinEns.map { m, c, dirs, db -> tuple(m, c, dirs) }, lrBinEns.map { m, c, dirs, db -> db })
             lrRefined = V1_BINETTE_ENSEMBLE_REFINE.out.bin_dir
         }
         binned = METAUQ_QUICKBIN.out.by_sample
@@ -988,7 +1116,7 @@ workflow AUTO_ANALYSIS {
     }
 
     eukAlignments = shortAlignments.map { meta, contigs, bam, bai -> tuple(meta, contigs, bam) }
-        .mix(inputs.contigs_bam, longAlignments.join(inputs.long_reads.map { meta, reads -> tuple(meta.id, meta) },
+        .mix(inputs.contigs_bam, longAlignments.join(allLongIn.map { meta, reads -> tuple(meta.id, meta) },
             failOnMismatch: true, failOnDuplicate: true)
             .map { id, contigs, bam, bai, meta -> tuple(meta, contigs, bam) })
         .filter { meta, contigs, bam -> analyses.contains('euk_binning') && meta.domain in ['auto', 'eukaryote'] }
@@ -1031,7 +1159,16 @@ workflow AUTO_ANALYSIS {
         }.filter { meta, step, state, genome -> step == 'candidate' }
          .map { meta, step, state, genome -> tuple(meta, genome) })
     }
-    genomes = inputs.genomes.mix(candidates.bin.map { meta, step, state, genome -> tuple(meta, genome) }, extraEuk)
+    suppliedBins = inputs.bins_dir.flatMap { meta, directory -> autoBinned(meta, directory) }
+        .branch { meta, step, state, genome ->
+            bin: step == 'candidate'
+            empty: true
+        }
+    genomes = inputs.genomes.mix(
+        candidates.bin.map { meta, step, state, genome -> tuple(meta, genome) },
+        suppliedBins.bin.map { meta, step, state, genome -> tuple(meta, genome) },
+        extraEuk
+    )
         .branch { meta, genome ->
             infer: meta.domain == 'auto' || (fungalMode && meta.source != 'genome' && meta.domain == 'eukaryote')
             declared: true
@@ -1056,9 +1193,10 @@ workflow AUTO_ANALYSIS {
     prokBatched = typed.prok
         .map { meta, genome -> tuple(meta.input_id ?: meta.sample, tuple(meta.id, genome.name), genome) }
         .groupTuple()
+    checkmInputs = prokBatched.combine(checkmRefineDbCh)
     AUTO_CHECKM2_BATCH(
-        prokBatched.map { sample_id, pairs, gs -> tuple(sample_id, pairs, gs) },
-        resolved.map { it.checkm }
+        checkmInputs.map { sample_id, pairs, gs, db -> tuple(sample_id, pairs, gs) },
+        checkmInputs.map { sample_id, pairs, gs, db -> db }
     )
     batchScores = AUTO_CHECKM2_BATCH.out.quality.flatMap { sample_id, report ->
         def lines = report.readLines().findAll { it.trim() }
@@ -1089,10 +1227,29 @@ workflow AUTO_ANALYSIS {
         AUTO_STAGE_MAG.out.staged.map { genome, quality -> quality }.toList())
     catalog = V1_DEREP_NRMAG_SKANI.out.nrmag_dir
     nonemptyCatalog = catalog.filter { directory -> directory.listFiles().any { it.name.endsWith('.fa') } }
-    AUTO_GUNC(nonemptyCatalog.filter { analyses.contains('chimera') }, resolved.map { it.chimeraDb })
-    AUTO_GTDB_TK(nonemptyCatalog.filter { analyses.contains('taxonomy') }, resolved.map { it.taxonomyDb })
+
+    def chimeraDbCh = resolved.flatMap { info -> (workflow.stubRun || info.chimeraDb.name != 'NO_FEATURES') ? [info.chimeraDb] : [] }
+    def taxonomyDbCh = resolved.flatMap { info -> (workflow.stubRun || info.taxonomyDb.name != 'NO_FEATURES') ? [info.taxonomyDb] : [] }
+    def baktaDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bakta.name != 'NO_FEATURES') ? [info.bakta] : [] }
+    def eggnogBacDbCh = resolved.flatMap { info -> (workflow.stubRun || info.bacterialEggnog.name != 'NO_FEATURES') ? [info.bacterialEggnog] : [] }
+    def dbcanDbCh = resolved.flatMap { info -> (workflow.stubRun || info.dbcan.name != 'NO_FEATURES') ? [info.dbcan] : [] }
+    def kofamDbCh = resolved.flatMap { info -> (workflow.stubRun || info.kofam.name != 'NO_FEATURES') ? [info.kofam] : [] }
+
+    guncPaired = nonemptyCatalog.filter { analyses.contains('chimera') }.combine(chimeraDbCh)
+    AUTO_GUNC(guncPaired.map { cat, db -> cat }, guncPaired.map { cat, db -> db })
+
+    gtdbPaired = nonemptyCatalog.filter { analyses.contains('taxonomy') }.combine(taxonomyDbCh)
+    AUTO_GTDB_TK(gtdbPaired.map { cat, db -> cat }, gtdbPaired.map { cat, db -> db })
+
     if (analyses.contains('singlem') || params.enable_singlem.toString() == 'true') {
-        V1_SINGLEM_APPRAISE(V1_SINGLEM_PROFILE.out.profile.map { it[1] }.collect(), nonemptyCatalog, resolved.map { it.singlemDb })
+        appraiseIn = V1_SINGLEM_PROFILE.out.profile.mix(V1_SINGLEM_PROFILE_SE.out.profile)
+            .map { it[1] }.toList().filter { !it.isEmpty() }.map { [it] }
+            .combine(nonemptyCatalog).combine(singlemDbCh)
+        V1_SINGLEM_APPRAISE(
+            appraiseIn.map { profs, cat, db -> profs },
+            appraiseIn.map { profs, cat, db -> cat },
+            appraiseIn.map { profs, cat, db -> db }
+        )
     }
     representatives = catalog.flatMap { directory ->
         directory.listFiles().findAll { it.isFile() && it.name.endsWith('.fa') }
@@ -1101,20 +1258,24 @@ workflow AUTO_ANALYSIS {
         .map { id, genome, meta -> tuple(meta, genome) }
 
     bacterialReps = representatives.filter { meta, genome -> meta.domain == 'bacteria' }
-    AUTO_BAKTA_MAG(bacterialReps.filter { analyses.contains('annotation') || plugins }, resolved.map { it.bakta })
+    baktaPaired = bacterialReps.filter { analyses.contains('annotation') || plugins }.combine(baktaDbCh)
+    AUTO_BAKTA_MAG(baktaPaired.map { meta, genome, db -> tuple(meta, genome) }, baktaPaired.map { meta, genome, db -> db })
     if (analyses.contains('pangenome')) {
-        V1_PANAROO_PANGENOME(AUTO_BAKTA_MAG.out.annotation.map { meta, gff, tsv -> gff }.collect())
+        V1_PANAROO_PANGENOME(AUTO_BAKTA_MAG.out.annotation.map { meta, gff, tsv -> gff }.toList().filter { !it.isEmpty() })
     }
     proteinSequences = AUTO_BAKTA_MAG.out.proteins.filter { meta, sequences -> sequences.size() > 0 }
-    AUTO_BACTERIAL_EGGNOG(proteinSequences.filter { plugins.contains('eggnog') }, resolved.map { it.bacterialEggnog })
-    AUTO_DBCAN(proteinSequences.filter { plugins.contains('cazy') }, resolved.map { it.dbcan })
-    AUTO_KOFAM(proteinSequences.filter { plugins.contains('kofam') }, resolved.map { it.kofam })
+    eggnogPaired = proteinSequences.filter { plugins.contains('eggnog') }.combine(eggnogBacDbCh)
+    AUTO_BACTERIAL_EGGNOG(eggnogPaired.map { m, s, db -> tuple(m, s) }, eggnogPaired.map { m, s, db -> db })
+    dbcanPaired = proteinSequences.filter { plugins.contains('cazy') }.combine(dbcanDbCh)
+    AUTO_DBCAN(dbcanPaired.map { m, s, db -> tuple(m, s) }, dbcanPaired.map { m, s, db -> db })
+    kofamPaired = proteinSequences.filter { plugins.contains('kofam') }.combine(kofamDbCh)
+    AUTO_KOFAM(kofamPaired.map { m, s, db -> tuple(m, s) }, kofamPaired.map { m, s, db -> db })
     AUTO_CARVEME_MAG(bacterialReps.filter { analyses.contains('gem') })
 
     calibratedPathways = Channel.empty()
     if (analyses.contains('pathways') && plugins.contains('kofam')) {
         pwGrouped = AUTO_KOFAM.out.annotation.map { meta, rep -> tuple([id: 'cohort_pathways'], rep) }.groupTuple()
-        METAUQ_SUMMARIZE_PATHWAYS(pwGrouped.map { meta, reps -> tuple(meta, reps, []) })
+        METAUQ_SUMMARIZE_PATHWAYS(pwGrouped.map { meta, reps -> tuple(meta, reps, []) }, file("${projectDir}/src"))
         METAUQ_CALIBRATE_PATHWAYS(METAUQ_SUMMARIZE_PATHWAYS.out.pathways)
         calibratedPathways = METAUQ_CALIBRATE_PATHWAYS.out.pathways.map { it[1] }
     }
@@ -1168,40 +1329,74 @@ workflow AUTO_ANALYSIS {
             autoStatus(meta, 'fungal_catalog', 'representative', genome.name)
         })
     }
-    V1_QUANTIFY_NRMAG_MATRIX(cleanShort, quantCatalog)
+    V1_QUANTIFY_NRMAG_MATRIX(nonHybridShort, quantCatalog)
+    AUTO_QUANTIFY_SE(cleanSe, quantCatalog)
     AUTO_QUANTIFY_LONG(AUTO_LONG_QC.out.reads, quantCatalog)
-    abundances = V1_QUANTIFY_NRMAG_MATRIX.out.abundance.mix(AUTO_QUANTIFY_LONG.out.abundance)
+    abundances = V1_QUANTIFY_NRMAG_MATRIX.out.abundance
+        .mix(AUTO_QUANTIFY_SE.out.abundance, AUTO_QUANTIFY_LONG.out.abundance)
     communityEvents = Channel.empty()
+    def mediumDbCh = resolved.flatMap { info -> (workflow.stubRun || info.medium.name != 'NO_FEATURES') ? [info.medium] : [] }
     if (analyses.contains('community')) {
-        V1_MICOM_COMMUNITY_FBA(abundances.map { meta, tsv -> tsv }.toList(),
-            AUTO_CARVEME_MAG.out.model.map { meta, xml -> xml }.toList(), resolved.map { it.medium })
+        micomIn = abundances.map { meta, tsv -> tsv }.toList().filter { !it.isEmpty() }.map { [it] }
+            .combine(AUTO_CARVEME_MAG.out.model.map { meta, xml -> xml }.toList().filter { !it.isEmpty() }.map { [it] })
+            .combine(mediumDbCh)
+        V1_MICOM_COMMUNITY_FBA(
+            micomIn.map { ab, gems, med -> ab },
+            micomIn.map { ab, gems, med -> gems },
+            micomIn.map { ab, gems, med -> med }
+        )
         communityEvents = V1_MICOM_COMMUNITY_FBA.out.status.splitCsv(header: true, sep: '\t')
             .map { row -> autoStatus([id: row.sample_id, sample: row.sample_id, source: 'reads', domain: 'bacteria'],
                 'community', row.status, "matched_relative_abundance_pct=${row.modeled_abundance_pct}") }
     }
 
     longContigs = longAssemblies
-        .join(inputs.long_reads.map { meta, reads -> tuple(meta.id, meta) }, failOnMismatch: true, failOnDuplicate: true)
+        .join(allLongIn.map { meta, reads -> tuple(meta.id, meta) }, failOnMismatch: true, failOnDuplicate: true)
         .map { id, contigs, meta -> tuple(meta, contigs) }
     viromeInput = shortContigs.mix(longContigs,
-        inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta, contigs) })
-    V1_GENOMAD_CLASSIFY(viromeInput.filter { analyses.contains('virome') }, resolved.map { it.genomad })
-    V1_CHECKV_QUALITY(V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 },
-        resolved.map { it.checkv })
+        inputs.contigs_bam.map { meta, contigs, bam -> tuple(meta, contigs) },
+        inputs.contigs_only.map { meta, contigs -> tuple(meta, contigs) })
+    def genomadDbCh = resolved.flatMap { info -> (workflow.stubRun || info.genomad.name != 'NO_FEATURES') ? [info.genomad] : [] }
+    def checkvDbCh = resolved.flatMap { info -> (workflow.stubRun || info.checkv.name != 'NO_FEATURES') ? [info.checkv] : [] }
+    genomadPaired = viromeInput.filter { analyses.contains('virome') }.combine(genomadDbCh)
+    V1_GENOMAD_CLASSIFY(genomadPaired.map { m, c, db -> tuple(m, c) }, genomadPaired.map { m, c, db -> db })
+    checkvPaired = V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 }
+        .mix(inputs.viral_contigs)
+        .combine(checkvDbCh)
+    V1_CHECKV_QUALITY(checkvPaired.map { m, fa, db -> tuple(m, fa) }, checkvPaired.map { m, fa, db -> db })
+
+    if (params.enable_vrhyme.toString() == 'true' && analyses.contains('virome')) {
+        vrhymeIn = V1_GENOMAD_CLASSIFY.out.virus_fasta.filter { meta, fasta -> fasta.size() > 0 }
+            .map { meta, fasta -> tuple(meta.id, meta, fasta) }
+            .join(
+                shortAlignments.map { meta, contigs, bam, bai -> tuple(meta.id, bam, bai) }
+                    .mix(longAlignments.map { id, contigs, bam, bai -> tuple(id, bam, bai) }),
+                failOnDuplicate: true
+            )
+            .map { id, meta, fasta, bam, bai -> tuple(meta, fasta, bam, bai) }
+        V1_VRHYME_VIRAL_BIN(vrhymeIn)
+    }
+    if (params.enable_phamb.toString() == 'true' && useVamb && analyses.contains('virome')) {
+        phambIn = V1_VAMB_BIN.out.bin_dir.map { meta, d -> tuple(meta.id, meta, d) }
+            .join(V1_GENOMAD_CLASSIFY.out.virus_summary.map { meta, s -> tuple(meta.id, s) }, failOnDuplicate: true)
+            .join(shortContigs.map { meta, c -> tuple(meta.id, c) }, failOnDuplicate: true)
+            .map { id, meta, d, s, c -> tuple(meta, d, s, c) }
+        V1_PHAMB_VIRAL_BIN(phambIn)
+    }
     if (analyses.contains('strains')) {
         AUTO_CONTIG2BIN(shortBins.mix(binned))
     }
-    if (analyses.contains('strains')) {
+        if (analyses.contains('strains')) {
         V1_INSTRAIN_COPTR_STRAINS(
             V1_SAMTOOLS_SORT_INDEX.out.bam
-                .join(shortContigs, failOnMismatch: true, failOnDuplicate: true)
+                .join(shortContigs.filter { meta, c -> meta.source in ['short', 'sra'] }, failOnMismatch: true, failOnDuplicate: true)
                 .join(AUTO_CONTIG2BIN.out.contig2bin.filter { meta, tsv -> meta.source in ['short', 'sra'] },
-                    failOnMismatch: true, failOnDuplicate: true)
+                    failOnDuplicate: true)
         )
     }
 
     // Pre-assembly Sylph KO recovery forecast + optional paired reference pruning comparison
-    sylphReads = cleanShort.filter { analyses.contains('compare') || analyses.contains('forecast') }
+    sylphReads = nonHybridShort.filter { analyses.contains('compare') || analyses.contains('forecast') }
         .combine(resolved.map { it.sylph })
         .filter { meta, r1, r2, sylphDb -> sylphDb.name != 'NO_FEATURES' || workflow.stubRun }
     V1_SYLPH_PROFILE(
@@ -1209,15 +1404,29 @@ workflow AUTO_ANALYSIS {
         resolved.map { it.sylph },
         params.db_version
     )
-    METAUQ_FORECAST_RECOVERY(V1_SYLPH_PROFILE.out.profile)
+    sylphSeReads = cleanSe.filter { analyses.contains('compare') || analyses.contains('forecast') }
+        .combine(resolved.map { it.sylph })
+        .filter { meta, se, sylphDb -> sylphDb.name != 'NO_FEATURES' || workflow.stubRun }
+    V1_SYLPH_PROFILE_SE(
+        sylphSeReads.map { meta, se, sylphDb -> tuple(meta, se) },
+        sylphSeReads.map { meta, se, sylphDb -> sylphDb }
+    )
+    METAUQ_FORECAST_RECOVERY(V1_SYLPH_PROFILE.out.profile.mix(V1_SYLPH_PROFILE_SE.out.profile))
+    def compareReady = resolved.flatMap { info ->
+        (workflow.stubRun || (info.sylph.name != 'NO_FEATURES' && info.candidateList.name != 'NO_FEATURES' && info.references.name != 'NO_FEATURES')) ? [true] : []
+    }
     METAUQ_PRUNE_DECOYS(
         V1_SYLPH_PROFILE.out.profile.filter { analyses.contains('compare') }
+            .combine(compareReady)
             .combine(resolved.map { it.candidateList })
-            .map { meta, profile, candidateFile -> tuple(meta, profile, candidateFile) }
+            .map { meta, profile, _ok, candidateFile -> tuple(meta, profile, candidateFile) }
     )
-    mapInputs = cleanShort.filter { analyses.contains('compare') }
+    mapInputs = nonHybridShort.filter { analyses.contains('compare') }
+        .combine(compareReady)
+        .map { meta, r1, r2, _ok -> tuple(meta, r1, r2) }
         .join(METAUQ_PRUNE_DECOYS.out.pruned_table, failOnMismatch: true, failOnDuplicate: true)
-    V1_PRUNED_COMPETITIVE_MAP(mapInputs.flatMap { meta, r1, r2, pruned ->
+        .combine(resolved.map { it.references })
+    V1_PRUNED_COMPETITIVE_MAP(mapInputs.flatMap { meta, r1, r2, pruned, refs ->
         ['full', 'pruned'].collect { arm -> tuple(meta, r1, r2, pruned, arm) }
     }, resolved.map { it.references }, params.db_version)
     METAUQ_VERIFY_REFERENCE_MAP(V1_PRUNED_COMPETITIVE_MAP.out.abundance, params.db_version)
@@ -1247,37 +1456,51 @@ workflow AUTO_ANALYSIS {
             .mix(V1_DEREP_NRMAG_SKANI.out.receipt)
             .collect()
         METAUQ_AUDIT(auditInputs, manifestFile, ssFile)
-        if (params.enable_report.toString() == 'true') {
-            METAUQ_REPORT(
-                Channel.empty()
-                    .mix(METAUQ_AUDIT.out.ledger_json)
-                    .mix(METAUQ_AUDIT.out.summary_tsv)
-                    .collect()
-            )
-        }
     }
     if (analyses.contains('export') || params.enable_export.toString() == 'true') {
         exportProvenance = libraryLineage
         if (params.fungal_catalog.toString() == 'true') {
             exportProvenance = exportProvenance.mix(AUTO_COMBINE_CATALOGS.out.members)
         }
-        METAUQ_EXPORT(
-            abundances.map { meta, tsv -> tsv }.collect(),
-            AUTO_GTDB_TK.out.reports.mix(exportProvenance).collect(),
-            manifestFile,
-            params.manifest != null,
-            file("${projectDir}/src")
-        )
+        abReady = abundances.map { meta, tsv -> tsv }.toList().filter { !it.isEmpty() }
+        if (abReady) {
+            METAUQ_EXPORT(
+                abReady,
+                AUTO_GTDB_TK.out.reports.mix(exportProvenance).collect(),
+                manifestFile,
+                params.manifest != null,
+                file("${projectDir}/src")
+            )
+        }
     }
 
     def cohortMeta = [id: 'catalog', sample: 'cohort', source: 'catalog', domain: 'prokaryote']
-    events = inputs.short_reads.mix(inputs.sra, inputs.long_reads, inputs.contigs_bam, inputs.genomes)
+    def vrhymeEvents = (params.enable_vrhyme.toString() == 'true' && analyses.contains('virome'))
+        ? V1_VRHYME_VIRAL_BIN.out.status.map { meta, st -> autoStatus(meta, 'virome_vrhyme', st.readLines()[1].split('\t', -1)[-1], st.name) }
+        : Channel.empty()
+    def phambEvents = (params.enable_phamb.toString() == 'true' && useVamb && analyses.contains('virome'))
+        ? V1_PHAMB_VIRAL_BIN.out.status.map { meta, st -> autoStatus(meta, 'virome_phamb', st.readLines()[1].split('\t', -1)[-1], st.name) }
+        : Channel.empty()
+    events = inputs.short_reads.mix(inputs.short_se, inputs.sra, inputs.hybrid, inputs.long_reads, inputs.contigs_bam, inputs.contigs_only, inputs.bins_dir, inputs.viral_contigs, inputs.genomes)
         .map { entry -> autoStatus(entry[0], 'input', 'validated') }
         .mix(
             fungalEvents,
             eukInputs.filter { meta, genome, db -> !workflow.stubRun && db.name == 'NO_FEATURES' }
                 .map { meta, genome, db -> autoStatus(meta, 'eukcc', 'missing_database') },
+            resolved.flatMap { info ->
+                def misses = []
+                if (!workflow.stubRun) {
+                    if (info.checkm.name == 'NO_FEATURES') misses << autoStatus(cohortMeta, 'checkm2', 'missing_database')
+                    if (info.taxonomyDb.name == 'NO_FEATURES' && analyses.contains('taxonomy')) misses << autoStatus(cohortMeta, 'taxonomy', 'missing_database')
+                    if (info.chimeraDb.name == 'NO_FEATURES' && analyses.contains('chimera')) misses << autoStatus(cohortMeta, 'chimera', 'missing_database')
+                    if (info.bakta.name == 'NO_FEATURES' && (analyses.contains('annotation') || plugins)) misses << autoStatus(cohortMeta, 'bakta', 'missing_database')
+                    if (info.genomad.name == 'NO_FEATURES' && analyses.contains('virome')) misses << autoStatus(cohortMeta, 'virome', 'missing_database')
+                    if (info.checkv.name == 'NO_FEATURES' && analyses.contains('virome')) misses << autoStatus(cohortMeta, 'checkv', 'missing_database')
+                }
+                misses
+            },
             candidates.empty.map { meta, step, state, genome -> autoStatus(meta, step, state) },
+            suppliedBins.empty.map { meta, step, state, genome -> autoStatus(meta, 'bins_dir', state) },
             binned.map { meta, directory -> autoStatus(meta, 'binner', 'finished',
                 meta.source == 'contigs_bam' ? 'quickbin' : lrBinner) },
             eukBins.empty.map { meta, step, state, genome -> autoStatus(meta, 'euk_binning', state, 'remag') },
@@ -1296,16 +1519,19 @@ workflow AUTO_ANALYSIS {
                 }
                 autoStatus(meta, 'abundance', state, table.name)
             },
-            inputs.contigs_bam.mix(inputs.genomes)
+            inputs.contigs_bam.mix(inputs.contigs_only, inputs.bins_dir, inputs.genomes, inputs.viral_contigs)
                 .map { entry -> autoStatus(entry[0], 'abundance', 'missing_reads') },
+            inputs.contigs_only.map { entry -> autoStatus(entry[0], 'binning', 'missing_input', 'requires_bam_or_reads') },
             V1_GENOMAD_CLASSIFY.out.status.map { meta, status -> autoStatus(meta, 'virome', status.readLines()[1], status.name) },
             V1_CHECKV_QUALITY.out.checkv_quality.map { meta, report -> autoStatus(meta, 'checkv', 'produced', report.name) },
-            inputs.genomes.filter { analyses.contains('virome') }
+            vrhymeEvents,
+            phambEvents,
+            inputs.genomes.mix(inputs.bins_dir).filter { analyses.contains('virome') }
                 .map { entry -> autoStatus(entry[0], 'virome', 'requires_sample_contigs') },
             METAUQ_COMPARE_REFERENCES.out.summary.map { meta, table -> autoStatus(meta, 'comparison', 'produced', table.name) },
-            inputs.long_reads.mix(inputs.contigs_bam, inputs.genomes).filter { analyses.contains('compare') }
+            inputs.long_reads.mix(inputs.contigs_bam, inputs.contigs_only, inputs.bins_dir, inputs.genomes, inputs.viral_contigs).filter { analyses.contains('compare') }
                 .map { entry -> autoStatus(entry[0], 'comparison', 'requires_paired_short_reads') },
-            inputs.contigs_bam.mix(inputs.genomes).filter { analyses.contains('community') }
+            inputs.contigs_bam.mix(inputs.contigs_only, inputs.bins_dir, inputs.genomes, inputs.viral_contigs).filter { analyses.contains('community') }
                 .map { entry -> autoStatus(entry[0], 'community', 'missing_reads') },
             communityEvents,
             AUTO_BAKTA_MAG.out.annotation.map { meta, gff, tsv -> autoStatus(meta, 'bakta', 'produced', "${meta.id}.gff3") },

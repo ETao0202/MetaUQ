@@ -1,0 +1,2 @@
+pipeline	version	sample_id	input_id	budget_id	task	cache_mode	state	detail	total_mags	hq_mags	mq_mags	quality_status	truth_genomes	recovered_genomes	wall_seconds	cpu_seconds	peak_task_rss_bytes	resource_source	quality_assessor	truth_blast_version
+MetaUQ-ensemble	899d126cb13b100d30f94e9dd4c493256a3691407e4179ced3d74ae4dc163f21	mix	6c6fcdd9f9b95fcf451c77130945808cb49a512c7901dfd619478e3394cd369a	16CPU-128GiB	paired-shotgun-final-competitive-catalogue	cold	complete		2	NA	NA	unassessed	2	0	1212.0	10661.0	19339165696.0	slurm-TotalCPU-MaxRSS	NA	blastn: 2.17.0+

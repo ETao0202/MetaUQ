@@ -27,10 +27,19 @@ For long-read assembly with paired short-read profiling and binning, see the
 Once a catalogue is ready, MetaUQ reuses its genome IDs for abundance,
 taxonomy, annotation and community modelling. See [stage inputs and outputs](docs/commands.md#stages-in-the-full-preset).
 
-## Run from a FASTQ or MAG directory
+## One-command automatic run (recommended)
 
-Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory).
-Clone the repository and run these commands from its root.
+Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database-directory) (or prepare databases with `bash scripts/metauq_download_dbs.sh --db-dir /path/to/dbs --tier full`). Clone the repository and run one command:
+
+```bash
+./scripts/metauq auto <INPUT> <OUTDIR>
+```
+
+`<INPUT>` can be a FASTQ folder (paired, single-end, HiFi, ONT, or short+long hybrid), an SRA accession, `contigs + BAM`, a MAG `bins` directory, an `nf-core/mag` / `metaWRAP` / `TOFU-MAaPO` folder, or a multi-sample / multi-library CSV. MetaUQ automatically detects `apptainer`, `singularity`, or `docker`, chooses `slurm` vs `local`, generates `<OUTDIR>/plan.json`, runs/resumes conditionally, uses bundled `assets/default_micom_medium.tsv` if no custom medium is supplied, and writes `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
+
+On custom Slurm clusters, pass `--site-config cluster.config` (or set `METAUQ_SITE_CONFIG`) with your `--account` and queue. On OSC Ascend (`PCON0721`), use `./scripts/metauq_osc.sh auto <INPUT> <OUTDIR>`.
+
+To freeze only the core steps without running downstream modeling/annotation:
 
 ```bash
 ./scripts/metauq plan reads/ --preset core --output plan.json --outdir results --hash-inputs

@@ -4,6 +4,8 @@ set -euo pipefail
 usage() {
     cat <<'HELP'
 Usage
+  ./scripts/metauq auto INPUT OUTDIR [options]
+  ./scripts/metauq index OUTDIR
   ./scripts/metauq test
   ./scripts/metauq plan INPUT
   ./scripts/metauq plan INPUT --preset core --output plan.json
@@ -12,7 +14,6 @@ Usage
   ./scripts/metauq run --plan plan.json [-resume]
   ./scripts/metauq tune FASTQ_DIR
   ./scripts/metauq export OUTDIR
-  ./scripts/metauq report OUTDIR
 
 INPUT can be a FASTQ folder, a long-read FASTQ, a paired SRA accession,
 a contigs-and-BAM folder, a MAG folder, or a sample CSV.
@@ -36,8 +37,8 @@ fail() {
 action=${1:-}
 case "$action" in
     ''|-h|--help) usage; exit 0 ;;
-    plan|core|run|test|tune|export|report) shift ;;
-    *) fail "Use test, plan, core, run, tune, export or report. See --help." ;;
+    auto|index|plan|core|run|test|tune|export) shift ;;
+    *) fail "Use auto, index, test, plan, core, run, tune or export. See --help." ;;
 esac
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
     usage
@@ -60,10 +61,19 @@ if [[ $planned == true ]]; then
     PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_core_plan "$action" "$@"
 fi
 
-if [[ $action == tune || $action == export || $action == report ]]; then
+if [[ $action == auto || $action == index || $action == tune || $action == export ]]; then
     command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
     repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
     export PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}"
+    if [[ $action == auto ]]; then
+        [[ $# -ge 1 && -n ${1:-} ]] || fail "Supply INPUT [OUTDIR] after auto."
+        exec python3 -B -m src.metauq_cli auto "$@"
+    elif [[ $action == index ]]; then
+        target=${1:-}
+        [[ -n $target ]] || fail "Supply OUTDIR after index."
+        shift
+        exec python3 -B -m src.metauq_cli index --outdir "$target" "$@"
+    fi
     target=${1:-}
     [[ -n $target ]] || fail "Supply a directory path after $action."
     shift
@@ -78,9 +88,6 @@ if [[ $action == tune || $action == export || $action == report ]]; then
             ;;
         export)
             exec python3 -m src.metauq_cli export --results-dir "$target" --output-dir "${target%/}/06_downstream_export" "$@"
-            ;;
-        report)
-            exec python3 -m src.metauq_cli report --results-dir "$target" --output "${target%/}/07_interactive_report/metauq_dashboard.html" "$@"
             ;;
     esac
 fi

@@ -14,8 +14,7 @@ include {
     METAUQ_VERIFY_STAGE;
     METAUQ_VERIFY_REFERENCE_MAP;
     METAUQ_AUDIT;
-    METAUQ_EXPORT;
-    METAUQ_REPORT
+    METAUQ_EXPORT
 } from '../modules/metauq/metauq_modules'
 
 include {
@@ -331,11 +330,20 @@ process V1_SEMIBIN2_BIN {
         fi
     fi
     ${sb_env}
-    SemiBin2 single_easy_bin \\
+    if ! SemiBin2 single_easy_bin \\
         -i ${contigs} -b ${bam} -o semibin2_out \\
-        --threads ${task.cpus} --environment ${params.semibin_environment}
+        --threads ${task.cpus} --environment ${params.semibin_environment} > semibin2.log 2>&1; then
+        cat semibin2.log >&2
+        if grep -qiE "Number of bins prior to reclustering: 0|orfs\\.faa is empty" semibin2.log; then
+            echo "SemiBin2 yielded 0 bins prior to reclustering; emitting empty bin directory." >&2
+        else
+            exit 1
+        fi
+    else
+        cat semibin2.log >&2
+    fi
     mkdir -p ${meta.id}_bins
-    cp -L semibin2_out/output_bins/*.fa* ${meta.id}_bins/ || true
+    cp -L semibin2_out/output_bins/*.fa* ${meta.id}_bins/ 2>/dev/null || true
 
     python3 - <<'PY'
 import csv, gzip
@@ -904,7 +912,7 @@ workflow V1_REFERENCE_STACK {
             .join(do_checkm2 ? ch_quality_reports : V1_DRAM_METABOLISM.out.annotations.map { meta, ann -> tuple(meta, no_feat) },
                 remainder: true, failOnDuplicate: true)
             .map { meta, ann, cm2 -> tuple(meta, [ann], cm2 && cm2.name != 'NO_FEATURES' ? [cm2] : []) }
-        METAUQ_SUMMARIZE_PATHWAYS(pw_in)
+        METAUQ_SUMMARIZE_PATHWAYS(pw_in, file("${projectDir}/src"))
         METAUQ_CALIBRATE_PATHWAYS(METAUQ_SUMMARIZE_PATHWAYS.out.pathways)
         ch_calibrated_pathways = METAUQ_CALIBRATE_PATHWAYS.out.pathways.map { it[1] }
     }
@@ -963,14 +971,6 @@ workflow V1_REFERENCE_STACK {
         def tax_in = do_gtdbtk ? V1_GTDBTK_CLASSIFY.out.summary.map { it[1] }.collect() : Channel.value([no_feat])
         def ab_in = V1_QUANTIFY_NRMAG_MATRIX.out.abundance.map { it[1] }.collect()
         METAUQ_EXPORT(ab_in, tax_in, manifest_file, params.manifest != null, file("${projectDir}/src"))
-    }
-    if (asBool(params.enable_report) && (asBool(params.cohort_summary) || asBool(params.export_parslet))) {
-        def rep_in = Channel.empty()
-            .mix(METAUQ_AUDIT.out.ledger_json)
-            .mix(METAUQ_AUDIT.out.summary_tsv)
-            .mix(METAUQ_CALIBRATE_REPLICON.out.contigs.map { it[1] })
-            .collect()
-        METAUQ_REPORT(rep_in)
     }
 
     emit:

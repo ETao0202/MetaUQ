@@ -46,6 +46,8 @@ def merge_coverm_tables(
                 field for field in fields
                 if field == ABUNDANCE_COLUMN or field.endswith(f" {ABUNDANCE_COLUMN}")
             ]
+            mean_columns = [field for field in fields if field == "Mean" or field.endswith(" Mean")]
+            cov_columns = [field for field in fields if field == "Covered Fraction" or field.endswith(" Covered Fraction")]
             if "Genome" not in fields or len(abundance_columns) != 1 or len(fields) != len(set(fields)):
                 raise ValueError(f"{path}: expected a unique Genome column and one {ABUNDANCE_COLUMN} column")
             if fields != EMPTY_CATALOG_HEADER:
@@ -66,12 +68,23 @@ def merge_coverm_tables(
                 raw = row[abundance_columns[0]].strip()
                 abundance = None
                 if raw and raw.upper() != "NA":
-                    try:
-                        abundance = float(raw)
-                    except ValueError as exc:
-                        raise ValueError(f"{location}: invalid relative abundance {raw!r}") from exc
-                    if not math.isfinite(abundance) or not 0 <= abundance <= 100:
-                        raise ValueError(f"{location}: relative abundance must be a finite percentage from 0 to 100")
+                    if raw.lower() == "nan" and mean_columns and cov_columns:
+                        mean_raw = row[mean_columns[0]].strip()
+                        cov_raw = row[cov_columns[0]].strip()
+                        try:
+                            mean_v = 0.0 if mean_raw.upper() in ("NA", "NAN", "") else float(mean_raw)
+                            cov_v = 0.0 if cov_raw.upper() in ("NA", "NAN", "") else float(cov_raw)
+                        except ValueError:
+                            mean_v, cov_v = float("nan"), float("nan")
+                        if mean_v == 0.0 and cov_v == 0.0:
+                            abundance = 0.0
+                    if abundance is None:
+                        try:
+                            abundance = float(raw)
+                        except ValueError as exc:
+                            raise ValueError(f"{location}: invalid relative abundance {raw!r}") from exc
+                        if not math.isfinite(abundance) or not 0 <= abundance <= 100:
+                            raise ValueError(f"{location}: relative abundance must be a finite percentage from 0 to 100")
                 if genome != "unmapped":
                     genomes.add(genome)
                     if abundance is not None:

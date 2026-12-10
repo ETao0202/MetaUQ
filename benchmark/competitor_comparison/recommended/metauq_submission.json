@@ -1,0 +1,15 @@
+{
+  "scope": "additional same-budget food-community pilot",
+  "submitted_workflow": 8952568,
+  "after_success_independent_score": 8952569,
+  "runtime_release": "core-22beb658b7b3",
+  "scheduler_limits": {
+    "cpus_requested": 16,
+    "memory_gib_requested": 128,
+    "time_limit_seconds": 6000
+  },
+  "sha256": {
+    "metauq.sh": "e8d8b8776d2ac08adc220ec4974fe5f0cd311dc09cd6bb942c2bd0578e32989b",
+    "score_metauq.sh": "71386b8815f3fc0cb3c0e0f5725fb7998c69b1840fd40a9123e444e589355ef4"
+  }
+}

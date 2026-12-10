@@ -1,0 +1,1134 @@
+"""Unified Input Recognizer, Ambiguity Guard, and Automatic `plan.json` Engine."""
+from __future__ import annotations
+
+import csv
+import gzip
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from src.metauq_registry import REGISTRY_BY_ID, STEP_REGISTRY, StepSpec
+
+FASTQ_RE = re.compile(r"^(.+?)[._-]R?([12])(?:[._-]([0-9]+))?\.(?:fq|fastq)(?:\.gz)?$", re.IGNORECASE)
+ANY_FASTQ_RE = re.compile(r".+\.(?:fq|fastq)(?:\.gz)?$", re.IGNORECASE)
+FASTA_RE = re.compile(r".+\.(?:fa|fna|fasta)(?:\.gz)?$", re.IGNORECASE)
+SRA_RE = re.compile(r"^(?:SRR|ERR|DRR)[0-9]+$", re.IGNORECASE)
+SAMPLE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+HIFI_HDR_RE = re.compile(r"^@m[^/\s]+/[0-9]+/ccs(?:/(?:fwd|rev))?(?:/[0-9]+_[0-9]+)?", re.IGNORECASE)
+ONT_HDR_RE = re.compile(r"^@[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+DEFAULT_MICOM_MEDIUM = Path(__file__).resolve().parents[1] / "assets" / "default_micom_medium.tsv"
+
+
+def resolve_container_runtime(runtime: str | None = None, *, stub_run: bool = False, allow_fallback: bool = False) -> str:
+    """Resolve the active container runtime from explicit arg, env, or PATH."""
+    if stub_run:
+        return "none"
+    explicit = runtime or os.environ.get("METAUQ_RUNTIME")
+    if explicit:
+        return explicit
+    for candidate in ("apptainer", "singularity", "docker"):
+        if shutil.which(candidate):
+            return candidate
+    if allow_fallback:
+        return "apptainer"
+    raise RuntimeError(
+        "No container runtime found in PATH. Install or load Apptainer, Singularity, or Docker, or pass --runtime / METAUQ_RUNTIME."
+    )
+
+
+class AmbiguousInputError(ValueError):
+    """Raised when input type cannot be determined reliably without explicit user guidance."""
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(2**20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _stat_fingerprint(path: Path, compute_hash: bool = False) -> dict[str, Any]:
+    st = path.stat()
+    fp: dict[str, Any] = {"path": str(path), "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    if compute_hash and path.is_file():
+        fp["sha256"] = _sha256_file(path)
+    elif path.is_dir():
+        members = sorted(p for p in path.iterdir() if p.is_file())
+        fp["dir_files"] = [{"name": p.name, "size": p.stat().st_size, "mtime_ns": p.stat().st_mtime_ns} for p in members[:200]]
+    return fp
+
+
+def _count_fasta_records(path: Path, limit: int = 25) -> int:
+    opener = gzip.open if path.suffix.lower() == ".gz" else open
+    count = 0
+    with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if line.startswith(">"):
+                count += 1
+                if count >= limit:
+                    break
+    return count
+
+
+def detect_fastq_platform(path: Path) -> str:
+    """Return 'hifi', 'ont', or 'short' by inspecting up to 16 FASTQ records."""
+    if not path.is_file() or path.stat().st_size == 0:
+        raise ValueError(f"FASTQ file is missing or empty: {path}")
+    opener = gzip.open if path.suffix.lower() == ".gz" else open
+    lines: list[str] = []
+    with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
+        for _ in range(64):
+            ln = fh.readline()
+            if not ln:
+                break
+            lines.append(ln.rstrip("\r\n"))
+    if len(lines) < 4:
+        raise ValueError(f"FASTQ file has no complete 4-line records: {path}")
+    platforms: set[str] = set()
+    for idx in range(0, len(lines) - 3, 4):
+        hdr, seq, plus, qual = lines[idx], lines[idx + 1], lines[idx + 2], lines[idx + 3]
+        if not hdr.startswith("@") or not seq or not plus.startswith("+") or len(seq) != len(qual):
+            raise ValueError(f"Malformed FASTQ record in {path} at line {idx + 1}")
+        toks = hdr.split()
+        if HIFI_HDR_RE.match(toks[0]):
+            platforms.add("hifi")
+        elif ONT_HDR_RE.match(toks[0]) and any(re.match(r"^ch(?:=|:i:)[0-9]+$", t) for t in toks[1:]):
+            platforms.add("ont")
+        else:
+            platforms.add("short")
+    if len(platforms) > 1:
+        raise AmbiguousInputError(
+            f"FASTQ '{path}' mixes multiple platform header formats ({sorted(platforms)}). "
+            "Split each platform into separate files or declare `read_type` explicitly in a CSV samplesheet."
+        )
+    return next(iter(platforms))
+
+
+def _resolve_optional_file(base: Path, raw: str | None) -> str | None:
+    if not raw or not raw.strip():
+        return None
+    p = Path(raw.strip())
+    if not p.is_absolute():
+        p = (base / p).resolve()
+    else:
+        p = p.resolve()
+    if not p.exists():
+        raise ValueError(f"Referenced input path does not exist: {p}")
+    return str(p)
+
+
+def _normalize_domain(raw: str | None, default: str = "auto") -> str:
+    dom = (raw or default or "auto").strip().lower()
+    if dom in ("fungi", "fungus", "eukarya"):
+        return "eukaryote"
+    if dom in ("bacteria", "archaea", "eukaryote", "virus", "auto"):
+        return dom
+    raise ValueError(f"Invalid domain '{raw}'. Choose auto, bacteria, archaea, eukaryote/fungi, or virus.")
+
+
+def _find_third_party_layout(directory: Path) -> str | None:
+    if (directory / "Assembly").is_dir() or (directory / "GenomeBinning").is_dir():
+        return "nfcore_mag"
+    if (directory / "megahit").is_dir() or (directory / "Megahit").is_dir() or (directory / "magscot").is_dir():
+        return "tofu_maapo"
+    if (directory / "BIN_REFINEMENT").is_dir() or (directory / "INITIAL_BINNING").is_dir() or (directory / "metawrap_bins").is_dir():
+        return "metawrap"
+    return None
+
+
+def _discover_csv_inputs(csv_path: Path, default_domain: str, default_read_type: str | None) -> list[dict[str, Any]]:
+    base = csv_path.parent
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        raise ValueError(f"Samplesheet CSV is empty: {csv_path}")
+
+    samples: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for row_idx, row in enumerate(rows, start=2):
+        sample_id = (row.get("sample_id") or "").strip()
+        library_id = (row.get("library_id") or "").strip()
+        if not sample_id or not SAMPLE_ID_RE.match(sample_id):
+            raise ValueError(f"{csv_path}:{row_idx}: invalid or missing sample_id '{sample_id}'")
+        if library_id and not SAMPLE_ID_RE.match(library_id):
+            raise ValueError(f"{csv_path}:{row_idx}: invalid library_id '{library_id}'")
+        input_id = f"{sample_id}__{library_id}" if library_id else sample_id
+        if input_id.lower() in seen_ids:
+            raise ValueError(f"{csv_path}:{row_idx}: duplicate input identifier '{input_id}' (add distinct library_id)")
+        seen_ids.add(input_id.lower())
+
+        p_single = (row.get("parent_library_id") or "").strip()
+        p_multi = (row.get("parent_library_ids") or "").strip()
+        if p_single and p_multi:
+            raise ValueError(f"{csv_path}:{row_idx}: specify either parent_library_id or parent_library_ids, not both")
+        parents = [p_single] if p_single else ([x.strip() for x in p_multi.split(";") if x.strip()] if p_multi else [])
+
+        fq1 = _resolve_optional_file(base, row.get("fastq_1"))
+        fq2 = _resolve_optional_file(base, row.get("fastq_2"))
+        fq_se = _resolve_optional_file(base, row.get("single_reads") or row.get("fastq_se"))
+        lr = _resolve_optional_file(base, row.get("long_reads"))
+        acc = (row.get("accession") or "").strip().upper() or None
+        contigs = _resolve_optional_file(base, row.get("contigs"))
+        bam = _resolve_optional_file(base, row.get("bam"))
+        genome = _resolve_optional_file(base, row.get("genome"))
+        bins_dir = _resolve_optional_file(base, row.get("bins_dir"))
+        viral_contigs = _resolve_optional_file(base, row.get("viral_contigs"))
+        viral_bins_dir = _resolve_optional_file(base, row.get("viral_bins_dir"))
+        genomad_dir = _resolve_optional_file(base, row.get("genomad_dir"))
+        checkv_tsv = _resolve_optional_file(base, row.get("checkv_tsv"))
+        gtdbtk_tsv = _resolve_optional_file(base, row.get("gtdbtk_tsv"))
+        checkm2_tsv = _resolve_optional_file(base, row.get("checkm2_tsv"))
+
+        if bool(fq1) != bool(fq2):
+            raise ValueError(
+                f"{csv_path}:{row_idx}: sample '{input_id}' supplied only one mate in fastq_1/fastq_2. "
+                "For single-end reads use column `single_reads` (or `fastq_se`)."
+            )
+        if fq1 and fq_se:
+            raise ValueError(f"{csv_path}:{row_idx}: choose either fastq_1/fastq_2 or single_reads per row.")
+
+        rt_decl = (row.get("read_type") or default_read_type or "").strip().lower() or None
+        if rt_decl and rt_decl not in ("short", "single", "hifi", "ont", "hybrid"):
+            raise ValueError(f"{csv_path}:{row_idx}: unsupported read_type '{rt_decl}'.")
+        if fq1 and rt_decl == "single":
+            raise ValueError(f"{csv_path}:{row_idx}: fastq_1/fastq_2 pair cannot declare read_type=single.")
+
+        lr_plat = None
+        if lr:
+            if rt_decl in ("hifi", "ont"):
+                lr_plat = rt_decl
+            else:
+                detected = detect_fastq_platform(Path(lr))
+                if detected == "short":
+                    raise AmbiguousInputError(
+                        f"{csv_path}:{row_idx}: long_reads '{lr}' does not look like PacBio HiFi or ONT; "
+                        "set `read_type` to hifi or ont, or move it to `single_reads`."
+                    )
+                lr_plat = detected
+
+        has_short = bool(fq1 or fq_se)
+        if has_short and lr:
+            source = "hybrid"
+        elif fq1 and fq2:
+            source = "short"
+        elif fq_se:
+            source = "short_se"
+        elif lr:
+            source = lr_plat or "ont"
+        elif acc:
+            if not SRA_RE.match(acc):
+                raise ValueError(f"{csv_path}:{row_idx}: invalid SRA/ENA accession '{acc}'")
+            source = "sra"
+        elif contigs and bam:
+            source = "contigs_bam"
+        elif contigs:
+            source = "contigs_only"
+        elif bins_dir:
+            if not Path(bins_dir).is_dir():
+                raise ValueError(f"{csv_path}:{row_idx}: bins_dir is not a directory: {bins_dir}")
+            bins = [p for p in Path(bins_dir).iterdir() if p.is_file() and FASTA_RE.match(p.name) and p.stat().st_size > 0]
+            if not bins:
+                raise ValueError(f"{csv_path}:{row_idx}: bins_dir contains no nonempty FASTA files: {bins_dir}")
+            source = "bins_dir"
+        elif genome:
+            source = "genome"
+        elif any((viral_contigs, viral_bins_dir, genomad_dir, checkv_tsv, gtdbtk_tsv, checkm2_tsv)):
+            source = "external_artifacts"
+        else:
+            raise ValueError(
+                f"{csv_path}:{row_idx}: sample '{input_id}' has no recognized inputs. "
+                "Provide fastq_1+fastq_2, single_reads, accession, long_reads, contigs(+bam), bins_dir, genome, or artifact columns."
+            )
+
+        domain = _normalize_domain(row.get("domain"), default_domain)
+        if (row.get("domain") or "").strip().lower() in ("fungi", "fungus"):
+            declared_fungus = True
+        else:
+            declared_fungus = False
+
+        reused = {
+            k: v
+            for k, v in {
+                "contigs": contigs if source not in ("contigs_only", "contigs_bam") else contigs,
+                "bam": bam,
+                "bins_dir": bins_dir,
+                "viral_contigs": viral_contigs,
+                "viral_bins_dir": viral_bins_dir,
+                "genomad_dir": genomad_dir,
+                "checkv_tsv": checkv_tsv,
+                "gtdbtk_tsv": gtdbtk_tsv,
+                "checkm2_tsv": checkm2_tsv,
+            }.items()
+            if v is not None
+        }
+        files = {
+            k: v
+            for k, v in {
+                "fastq_1": fq1,
+                "fastq_2": fq2,
+                "single_reads": fq_se,
+                "long_reads": lr,
+                "contigs": contigs,
+                "bam": bam,
+                "genome": genome,
+                "bins_dir": bins_dir,
+                "viral_contigs": viral_contigs,
+                "viral_bins_dir": viral_bins_dir,
+                "genomad_dir": genomad_dir,
+                "checkv_tsv": checkv_tsv,
+                "gtdbtk_tsv": gtdbtk_tsv,
+                "checkm2_tsv": checkm2_tsv,
+            }.items()
+            if v is not None
+        }
+        samples.append(
+            {
+                "sample_id": sample_id,
+                "library_id": library_id,
+                "input_id": input_id,
+                "parent_library_ids": parents,
+                "group_id": (row.get("group_id") or "").strip() or None,
+                "source": source,
+                "long_read_platform": lr_plat,
+                "domain": domain,
+                "declared_fungus": declared_fungus,
+                "accession": acc,
+                "files": files,
+                "reused_artifacts": reused,
+            }
+        )
+    return samples
+
+
+def _discover_fastq_collection(
+    fastqs: list[Path],
+    default_domain: str,
+    default_read_type: str | None,
+) -> list[dict[str, Any]]:
+    paired_buckets: dict[str, dict[str, Any]] = {}
+    se_or_long: list[tuple[Path, str]] = []
+
+    for fq in sorted(fastqs):
+        m = FASTQ_RE.match(fq.name)
+        if m:
+            stem, mate, suffix = m.group(1), m.group(2), m.group(3) or ""
+            key = f"{stem}::{suffix}"
+            paired_buckets.setdefault(key, {"stem": stem, "mates": {}})[ "mates" ][mate] = fq.resolve()
+        else:
+            plat = default_read_type if default_read_type in ("hifi", "ont") else detect_fastq_platform(fq)
+            if default_read_type == "single":
+                plat = "short"
+            se_or_long.append((fq.resolve(), plat))
+
+    samples_by_name: dict[str, dict[str, Any]] = {}
+    for bucket in paired_buckets.values():
+        mates = bucket["mates"]
+        stem = bucket["stem"]
+        if set(mates) == {"1", "2"}:
+            samples_by_name[stem] = {
+                "sample_id": stem,
+                "library_id": "",
+                "input_id": stem,
+                "parent_library_ids": [],
+                "group_id": None,
+                "source": "short",
+                "long_read_platform": None,
+                "domain": default_domain,
+                "declared_fungus": False,
+                "accession": None,
+                "files": {"fastq_1": str(mates["1"]), "fastq_2": str(mates["2"])},
+                "reused_artifacts": {},
+            }
+        else:
+            # Unpaired mate without partner -> treat as single-end short read unless declared long
+            for fq in mates.values():
+                plat = default_read_type if default_read_type in ("hifi", "ont") else detect_fastq_platform(fq)
+                se_or_long.append((fq, plat))
+
+    for fq, plat in se_or_long:
+        stem = re.sub(r"\.(?:fq|fastq)(?:\.gz)?$", "", fq.name, flags=re.IGNORECASE)
+        base_sample = re.sub(r"[._-](?:hifi|ont|nanopore|pacbio|se|single)$", "", stem, flags=re.IGNORECASE)
+        if plat in ("hifi", "ont") and base_sample in samples_by_name and samples_by_name[base_sample]["source"] in ("short", "short_se"):
+            # Automatic hybrid linkage when same sample prefix shares short + long reads!
+            entry = samples_by_name[base_sample]
+            entry["source"] = "hybrid"
+            entry["long_read_platform"] = plat
+            entry["files"]["long_reads"] = str(fq)
+        else:
+            src = "short_se" if plat == "short" else plat
+            sid = stem if stem not in samples_by_name else f"{stem}_{src}"
+            file_key = "single_reads" if src == "short_se" else "long_reads"
+            samples_by_name[sid] = {
+                "sample_id": sid,
+                "library_id": "",
+                "input_id": sid,
+                "parent_library_ids": [],
+                "group_id": None,
+                "source": src,
+                "long_read_platform": plat if src in ("hifi", "ont") else None,
+                "domain": default_domain,
+                "declared_fungus": False,
+                "accession": None,
+                "files": {file_key: str(fq)},
+                "reused_artifacts": {},
+            }
+    return [samples_by_name[k] for k in sorted(samples_by_name)]
+
+
+def discover_inputs(
+    input_spec: str,
+    *,
+    bam: str | None = None,
+    domain: str = "auto",
+    read_type: str | None = None,
+    input_role: str | None = None,
+) -> list[dict[str, Any]]:
+    """Recognize any user input (file, directory, CSV, SRA accession) and reject ambiguous bare FASTAs."""
+    norm_domain = _normalize_domain(domain)
+    spec_str = input_spec.strip()
+    if SRA_RE.match(spec_str):
+        acc = spec_str.upper()
+        return [
+            {
+                "sample_id": acc,
+                "library_id": "",
+                "input_id": acc,
+                "parent_library_ids": [],
+                "group_id": None,
+                "source": "sra",
+                "long_read_platform": None,
+                "domain": norm_domain,
+                "declared_fungus": False,
+                "accession": acc,
+                "files": {},
+                "reused_artifacts": {},
+            }
+        ]
+
+    path = Path(spec_str)
+    if not path.exists():
+        raise ValueError(f"Input path or accession does not exist: {spec_str}")
+    path = path.resolve()
+
+    if path.is_file():
+        if path.name.lower().endswith(".csv"):
+            return _discover_csv_inputs(path, norm_domain, read_type)
+        if ANY_FASTQ_RE.match(path.name):
+            return _discover_fastq_collection([path], norm_domain, read_type)
+        if FASTA_RE.match(path.name):
+            if bam:
+                bam_path = Path(bam).resolve()
+                if not bam_path.is_file() or bam_path.stat().st_size == 0:
+                    raise ValueError(f"BAM file is missing or empty: {bam_path}")
+                sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", path.name, flags=re.IGNORECASE)
+                return [
+                    {
+                        "sample_id": sid,
+                        "library_id": "",
+                        "input_id": sid,
+                        "parent_library_ids": [],
+                        "group_id": None,
+                        "source": "contigs_bam",
+                        "long_read_platform": None,
+                        "domain": norm_domain,
+                        "declared_fungus": False,
+                        "accession": None,
+                        "files": {"contigs": str(path), "bam": str(bam_path)},
+                        "reused_artifacts": {"contigs": str(path), "bam": str(bam_path)},
+                    }
+                ]
+            if not input_role:
+                n_rec = _count_fasta_records(path)
+                hint = (
+                    "It contains multiple sequences (>= %d), so it may be unbinned assembled `contigs` OR a fragmented `genome`."
+                    if n_rec > 1
+                    else "Clarify whether it is an unbinned assembly `contigs` or an external `genome`."
+                )
+                msg = hint % n_rec if "%d" in hint else hint
+                raise AmbiguousInputError(
+                    f"Ambiguous FASTA input '{path}'. {msg} "
+                    "Pass `--input-role genome` (external MAG/isolate), `--input-role contigs` (assembly without BAM), "
+                    "`--bam <file.bam>` (assembly + alignment), or supply a CSV with column `genome` or `contigs`."
+                )
+            sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", path.name, flags=re.IGNORECASE)
+            if input_role == "contigs":
+                return [
+                    {
+                        "sample_id": sid,
+                        "library_id": "",
+                        "input_id": sid,
+                        "parent_library_ids": [],
+                        "group_id": None,
+                        "source": "contigs_only",
+                        "long_read_platform": None,
+                        "domain": norm_domain,
+                        "declared_fungus": False,
+                        "accession": None,
+                        "files": {"contigs": str(path)},
+                        "reused_artifacts": {"contigs": str(path)},
+                    }
+                ]
+            if input_role == "genome":
+                return [
+                    {
+                        "sample_id": sid,
+                        "library_id": "",
+                        "input_id": sid,
+                        "parent_library_ids": [],
+                        "group_id": None,
+                        "source": "genome",
+                        "long_read_platform": None,
+                        "domain": norm_domain,
+                        "declared_fungus": False,
+                        "accession": None,
+                        "files": {"genome": str(path)},
+                        "reused_artifacts": {},
+                    }
+                ]
+            raise ValueError(f"Unsupported --input-role '{input_role}' for single FASTA file.")
+        raise ValueError(f"Unsupported input file format: {path}")
+
+    # Directory discovery
+    layout = _find_third_party_layout(path)
+    if layout:
+        return [
+            {
+                "sample_id": path.name,
+                "library_id": "",
+                "input_id": path.name,
+                "parent_library_ids": [],
+                "group_id": None,
+                "source": "external_artifacts",
+                "external_layout": layout,
+                "long_read_platform": None,
+                "domain": norm_domain,
+                "declared_fungus": False,
+                "accession": None,
+                "files": {"external_dir": str(path)},
+                "reused_artifacts": {"external_dir": str(path)},
+            }
+        ]
+
+    entries = sorted(p for p in path.iterdir() if p.is_file())
+    fastqs = [p for p in entries if ANY_FASTQ_RE.match(p.name)]
+    fastas = [p for p in entries if FASTA_RE.match(p.name)]
+    bams = [p for p in entries if p.name.lower().endswith(".bam")]
+
+    if fastqs and not fastas and not bams:
+        return _discover_fastq_collection(fastqs, norm_domain, read_type)
+
+    if len(fastas) == 1 and len(bams) == 1 and not fastqs:
+        sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", fastas[0].name, flags=re.IGNORECASE)
+        return [
+            {
+                "sample_id": sid,
+                "library_id": "",
+                "input_id": sid,
+                "parent_library_ids": [],
+                "group_id": None,
+                "source": "contigs_bam",
+                "long_read_platform": None,
+                "domain": norm_domain,
+                "declared_fungus": False,
+                "accession": None,
+                "files": {"contigs": str(fastas[0]), "bam": str(bams[0])},
+                "reused_artifacts": {"contigs": str(fastas[0]), "bam": str(bams[0])},
+            }
+        ]
+
+    if fastas and not fastqs and not bams:
+        if not input_role:
+            raise AmbiguousInputError(
+                f"Directory '{path}' contains {len(fastas)} FASTA files and no BAM/FASTQ files. "
+                "MetaUQ will not guess whether these FASTAs are a single sample's `bins_dir`, separate `genome`s, or assembled `contigs`. "
+                "Pass `--input-role bins` (one sample's MAG bins directory), `--input-role genome` (each FASTA is a genome), "
+                "`--input-role contigs` (assemblies without BAM), or supply a CSV samplesheet."
+            )
+        if input_role == "bins":
+            return [
+                {
+                    "sample_id": path.name,
+                    "library_id": "",
+                    "input_id": path.name,
+                    "parent_library_ids": [],
+                    "group_id": None,
+                    "source": "bins_dir",
+                    "long_read_platform": None,
+                    "domain": norm_domain,
+                    "declared_fungus": False,
+                    "accession": None,
+                    "files": {"bins_dir": str(path)},
+                    "reused_artifacts": {"bins_dir": str(path)},
+                }
+            ]
+        key = "contigs" if input_role == "contigs" else "genome"
+        src = "contigs_only" if input_role == "contigs" else "genome"
+        out: list[dict[str, Any]] = []
+        for fa in fastas:
+            sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", fa.name, flags=re.IGNORECASE)
+            out.append(
+                {
+                    "sample_id": sid,
+                    "library_id": "",
+                    "input_id": sid,
+                    "parent_library_ids": [],
+                    "group_id": None,
+                    "source": src,
+                    "long_read_platform": None,
+                    "domain": norm_domain,
+                    "declared_fungus": False,
+                    "accession": None,
+                    "files": {key: str(fa)},
+                    "reused_artifacts": {key: str(fa)} if key == "contigs" else {},
+                }
+            )
+        return out
+
+    raise AmbiguousInputError(
+        f"Directory '{path}' contains mixed or unsupported inputs "
+        f"(fastqs={len(fastqs)}, fastas={len(fastas)}, bams={len(bams)}). "
+        "Supply a CSV samplesheet to explicitly link multiple files/libraries per sample."
+    )
+
+
+def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] | None = None) -> dict[str, dict[str, Any]]:
+    """Inspect METAUQ_DB_ROOT and explicit overrides to determine available vs missing DBs."""
+    root = Path(db_root).resolve() if db_root else None
+    ovr = overrides or {}
+    specs: dict[str, tuple[str, str | None]] = {
+        "checkm2_db": ("checkm2_db/uniref100.KO.1.dmnd", None),
+        "gtdbtk_db": ("gtdbtk_db", "metadata/metadata.txt"),
+        "gunc_db": ("gunc_db/gunc_db_progenomes2.1.dmnd", None),
+        "bakta_db": ("bakta_db", "version.json"),
+        "eggnog_db": ("eggnog_db", "eggnog.db"),
+        "dbcan_db": ("dbcan_db", "CAZy.dmnd"),
+        "kofam_db": ("kofam_db", "ko_list"),
+        "genomad_db": ("genomad_db", "version.txt"),
+        "checkv_db": ("checkv_db", "genome_db"),
+        "eukcc_db": ("eukcc_db", "db_base/db_info.json"),
+        "sylph_db": ("gtdb-r220-c200-dbv1.syldb", None),
+        "singlem_db": ("singlem_db", "CONTENTS.json"),
+        "humann_db": ("humann_db", None),
+        "kraken2_db": ("kraken2_db", "hash.k2d"),
+        "iphop_db": ("iphop_db", None),
+        "micom_medium": ("micom_medium.tsv", None),
+        "host_index": ("host_index.mmi", None),
+    }
+    res: dict[str, dict[str, Any]] = {}
+    for key, (rel, marker) in specs.items():
+        cfg = ovr.get(key)
+        cand = Path(cfg).resolve() if cfg else (root / rel if root else None)
+        avail = False
+        used_bundled = False
+        if cand is not None:
+            if key == "checkm2_db" and cand.is_dir():
+                for sub in (cand / "uniref100.KO.1.dmnd", cand / "CheckM2_database" / "uniref100.KO.1.dmnd"):
+                    if sub.is_file():
+                        cand = sub
+                        avail = True
+                        break
+            elif marker:
+                if cand.is_dir() and (cand / marker).exists():
+                    avail = True
+                elif cand.is_dir():
+                    nested = [d for d in cand.iterdir() if d.is_dir() and (d / marker).exists()]
+                    if len(nested) == 1:
+                        cand = nested[0]
+                        avail = True
+            else:
+                avail = cand.is_file() or (cand.is_dir() and any(cand.iterdir()))
+        if not avail and key == "micom_medium" and cfg is None and DEFAULT_MICOM_MEDIUM.is_file():
+            cand = DEFAULT_MICOM_MEDIUM
+            avail = True
+            used_bundled = True
+        res[key] = {
+            "available": avail,
+            "path": str(cand) if avail and cand is not None else None,
+            "reason": "bundled_default" if used_bundled else ("ready" if avail else f"missing_database ({key})"),
+        }
+    return res
+
+
+def _sample_available_slots(sample: dict[str, Any], cohort_samples: list[dict[str, Any]]) -> set[str]:
+    src = sample["source"]
+    reused = sample.get("reused_artifacts", {})
+    dom = sample["domain"]
+    bio_id = sample["sample_id"]
+    same_bio_has_reads = any(
+        s["sample_id"] == bio_id and s["source"] in ("short", "short_se", "sra", "hifi", "ont", "hybrid")
+        for s in cohort_samples
+    )
+    slots: set[str] = set()
+    if src == "sra":
+        slots |= {"accession", "short_reads", "clean_short", "any_reads", "sylph_profile", "singlem_profile"}
+    if src in ("short", "short_se", "hybrid"):
+        slots |= {"short_reads", "clean_short", "any_reads", "sylph_profile", "singlem_profile"}
+    if src in ("hifi", "ont", "hybrid"):
+        slots |= {"long_reads", "clean_long", "any_reads"}
+    if src in ("short", "short_se", "sra", "hifi", "ont", "hybrid", "contigs_bam"):
+        slots |= {
+            "contigs",
+            "bam",
+            "candidate_bins",
+            "candidate_genomes",
+            "viral_contigs",
+            "vamb_bins_or_contigs",
+            "genomad_summary",
+            "abundance",
+        }
+    if src == "contigs_only":
+        slots |= {"contigs", "viral_contigs", "genomad_summary"}
+        if same_bio_has_reads:
+            slots |= {"any_reads", "bam", "candidate_bins", "candidate_genomes", "abundance"}
+    if src in ("bins_dir", "genome"):
+        slots |= {"candidate_genomes"}
+        if same_bio_has_reads:
+            slots |= {"any_reads", "abundance"}
+    if src == "external_artifacts":
+        ext_path = sample.get("files", {}).get("external_dir")
+        expanded = _expand_third_party_dir(Path(ext_path), dom) if ext_path else []
+        if any("bins_dir" in row for row in expanded) or not expanded:
+            slots |= {"candidate_genomes"}
+        if any("contigs" in row for row in expanded):
+            slots |= {"contigs", "viral_contigs", "genomad_summary"}
+        if same_bio_has_reads:
+            slots |= {"any_reads", "abundance"}
+    if "contigs" in reused:
+        slots.add("contigs")
+    if "bam" in reused:
+        slots.add("bam")
+    if "bins_dir" in reused:
+        slots.add("candidate_genomes")
+    if "viral_contigs" in reused or "genomad_dir" in reused:
+        slots.add("viral_contigs")
+        slots.add("viral_contigs_or_external")
+
+    # Domain filtering determines downstream prok/bacterial/euk slots
+    if dom in ("auto", "bacteria", "archaea"):
+        slots |= {"prok_genomes", "accepted_mags", "nrmag_catalog"}
+    if dom in ("auto", "bacteria"):
+        slots |= {"bacterial_reps", "bacterial_proteins", "bakta_gffs", "kofam_out", "gem_xml"}
+    if dom in ("auto", "eukaryote"):
+        slots |= {"euk_genomes"}
+    return slots
+
+
+def evaluate_sample_step(
+    spec: StepSpec,
+    sample: dict[str, Any],
+    cohort_samples: list[dict[str, Any]],
+    dbs: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Classify a planned `(sample, step)` state deterministically."""
+    if spec.reuse_artifact_key and spec.reuse_artifact_key in sample.get("reused_artifacts", {}):
+        return {
+            "status": "reused_existing",
+            "reason": f"Reusing user-supplied artifact ({spec.reuse_artifact_key})",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [sample["reused_artifacts"][spec.reuse_artifact_key]],
+        }
+    if spec.implemented_status == "planned_gap":
+        return {
+            "status": "planned_gap",
+            "reason": spec.gap_note or "Dedicated backend is not bundled unless external artifact is provided.",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+
+    src = sample["source"]
+    dom = sample["domain"]
+    if spec.supported_sources and src not in spec.supported_sources:
+        needs_upstream = any(s in spec.required_slots for s in ("any_reads", "contigs", "abundance", "bam"))
+        return {
+            "status": "missing_input" if needs_upstream else "not_applicable",
+            "reason": f"Input source '{src}' does not provide required slots {list(spec.required_slots)}",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+    if dom != "auto" and spec.supported_domains and dom not in spec.supported_domains:
+        return {
+            "status": "not_applicable",
+            "reason": f"Domain '{dom}' is outside step domains {list(spec.supported_domains)}",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+
+    slots = _sample_available_slots(sample, cohort_samples)
+    missing_slots = [s for s in spec.required_slots if s not in slots]
+    if missing_slots:
+        return {
+            "status": "missing_input",
+            "reason": f"Missing upstream inputs: {', '.join(missing_slots)}",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+
+    missing_dbs = [db for db in spec.required_dbs if not dbs.get(db, {}).get("available")]
+    if missing_dbs:
+        return {
+            "status": "missing_database",
+            "reason": f"Database(s) unavailable: {', '.join(missing_dbs)}",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+
+    iid = sample["input_id"]
+    outputs = [pat.replace("{input_id}", iid) for pat in spec.output_globs]
+    return {
+        "status": "scheduled",
+        "reason": "All input conditions and database requirements satisfied",
+        "tool": spec.tool_name,
+        "tool_version": spec.tool_version,
+        "depends_on": list(spec.depends_on),
+        "expected_outputs": outputs,
+    }
+
+
+def _compute_plan_id(body: dict[str, Any]) -> str:
+    clean = {k: v for k, v in body.items() if k not in ("plan_id", "created_at", "incremental_diff")}
+    return hashlib.sha256(json.dumps(clean, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def build_auto_plan(
+    input_spec: str,
+    outdir: Path,
+    *,
+    db_root: str | Path | None = None,
+    db_overrides: dict[str, str | None] | None = None,
+    bam: str | None = None,
+    domain: str = "auto",
+    read_type: str | None = None,
+    input_role: str | None = None,
+    hash_inputs: bool = False,
+    executor: str = "local",
+    runtime: str | None = None,
+    stub_run: bool = False,
+) -> dict[str, Any]:
+    """Build complete `OUTDIR/plan.json` and diff against any previous plan for incremental resume."""
+    eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run, allow_fallback=True)
+    samples = discover_inputs(
+        input_spec,
+        bam=bam,
+        domain=domain,
+        read_type=read_type,
+        input_role=input_role,
+    )
+    eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
+    dbs = scan_databases(eff_db_root, db_overrides)
+
+    outdir = outdir.resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+    plan_path = outdir / "plan.json"
+    prev_plan: dict[str, Any] | None = None
+    if plan_path.is_file():
+        try:
+            prev_plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            prev_plan = None
+
+    sample_fps: dict[str, dict[str, Any]] = {}
+    for sample in samples:
+        fps: dict[str, Any] = {}
+        for k, fpath in sorted(sample["files"].items()):
+            fps[k] = _stat_fingerprint(Path(fpath), compute_hash=hash_inputs)
+        sample_fps[sample["input_id"]] = fps
+
+    per_sample_plan: dict[str, dict[str, Any]] = {}
+    selected_steps: dict[str, dict[str, Any]] = {}
+    for sample in samples:
+        iid = sample["input_id"]
+        step_map: dict[str, Any] = {}
+        for spec in STEP_REGISTRY:
+            dec = evaluate_sample_step(spec, sample, samples, dbs)
+            step_map[spec.step_id] = dec
+            if dec["status"] in ("scheduled", "reused_existing") and spec.step_id not in selected_steps:
+                selected_steps[spec.step_id] = {
+                    "step_id": spec.step_id,
+                    "tool": spec.tool_name,
+                    "tool_version": spec.tool_version,
+                    "depends_on": list(spec.depends_on),
+                    "required_dbs": list(spec.required_dbs),
+                    "process_names": list(spec.process_names),
+                }
+        per_sample_plan[iid] = step_map
+
+    # Detect incremental invalidation vs prior plan.json
+    changed_inputs: list[str] = []
+    if prev_plan:
+        prev_fps = prev_plan.get("input_fingerprints", {})
+        for iid, fps in sample_fps.items():
+            if prev_fps.get(iid) != fps:
+                changed_inputs.append(iid)
+        for iid in set(prev_fps) - set(sample_fps):
+            changed_inputs.append(iid)
+    else:
+        changed_inputs = [s["input_id"] for s in samples]
+
+    plan: dict[str, Any] = {
+        "schema_version": 2,
+        "mode": "unified_auto",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "input_spec": input_spec,
+        "outdir": str(outdir),
+        "execution": {
+            "executor": executor,
+            "runtime": eff_runtime,
+            "stub_run": stub_run,
+            "auto_resume_detected": prev_plan is not None,
+        },
+        "samples": samples,
+        "input_fingerprints": sample_fps,
+        "databases": dbs,
+        "selected_steps": selected_steps,
+        "per_sample_plan": per_sample_plan,
+        "incremental_diff": {
+            "previous_plan_id": prev_plan.get("plan_id") if prev_plan else None,
+            "changed_inputs": sorted(changed_inputs),
+            "reused_unchanged_inputs": sorted(s["input_id"] for s in samples if s["input_id"] not in changed_inputs) if prev_plan else [],
+        },
+    }
+    plan["plan_id"] = _compute_plan_id(plan)
+    plan_path.write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return plan
+
+
+def _expand_third_party_dir(ext_dir: Path, domain: str) -> list[dict[str, Any]]:
+    """Discover bins and assembly contigs inside nf-core/mag, TOFU-MAaPO, or metaWRAP directories."""
+    rows: list[dict[str, Any]] = []
+    seen_dirs: set[Path] = set()
+    # Check candidate bin directories across supported third-party layouts (e.g. GenomeBinning/SemiBin2/bins)
+    bin_candidates = [
+        *(sorted((ext_dir / "GenomeBinning").glob("*bins")) if (ext_dir / "GenomeBinning").is_dir() else []),
+        *(sorted((ext_dir / "GenomeBinning").glob("*/bins")) if (ext_dir / "GenomeBinning").is_dir() else []),
+        *(sorted((ext_dir / "BIN_REFINEMENT").glob("metawrap_*_bins")) if (ext_dir / "BIN_REFINEMENT").is_dir() else []),
+        *([ext_dir / "metawrap_bins"] if (ext_dir / "metawrap_bins").is_dir() else []),
+        *([ext_dir / "INITIAL_BINNING"] if (ext_dir / "INITIAL_BINNING").is_dir() else []),
+        *([ext_dir / "magscot"] if (ext_dir / "magscot").is_dir() else []),
+    ]
+    for bdir in bin_candidates:
+        resolved = bdir.resolve()
+        if resolved in seen_dirs:
+            continue
+        if any(p.is_file() and FASTA_RE.match(p.name) and p.stat().st_size > 0 for p in bdir.iterdir()):
+            seen_dirs.add(resolved)
+            lib_name = f"{bdir.parent.name}_{bdir.name}" if bdir.name == "bins" and bdir.parent != ext_dir else bdir.name
+            rows.append(
+                {
+                    "sample_id": ext_dir.name,
+                    "library_id": lib_name,
+                    "domain": domain,
+                    "bins_dir": str(bdir),
+                }
+            )
+
+    contig_candidates: list[Path] = []
+    for sub_name in ("Assembly", "megahit", "metaspades"):
+        sub = ext_dir / sub_name
+        if sub.is_dir():
+            contig_candidates.extend(
+                fa for fa in sorted(sub.rglob("*.fa*"))
+                if fa.is_file() and FASTA_RE.match(fa.name) and fa.stat().st_size > 0
+            )
+    if not rows and not contig_candidates:
+        bin_roots = {d.resolve() for d in seen_dirs}
+        for fa in sorted(ext_dir.rglob("*.fa*")):
+            if fa.is_file() and FASTA_RE.match(fa.name) and fa.stat().st_size > 0 and fa.parent.resolve() not in bin_roots:
+                contig_candidates.append(fa)
+                break
+    for fa in contig_candidates[:1]:
+        rows.append({"sample_id": ext_dir.name, "library_id": fa.stem, "domain": domain, "contigs": str(fa)})
+    return rows
+
+
+def write_normalized_samplesheet(plan: dict[str, Any], csv_path: Path) -> Path:
+    """Materialize a unified Nextflow-ready CSV covering all discovered input types."""
+    cols = [
+        "sample_id",
+        "library_id",
+        "parent_library_ids",
+        "group_id",
+        "domain",
+        "read_type",
+        "fastq_1",
+        "fastq_2",
+        "single_reads",
+        "long_reads",
+        "accession",
+        "contigs",
+        "bam",
+        "bins_dir",
+        "genome",
+        "viral_contigs",
+    ]
+    rows: list[dict[str, str]] = []
+    for sample in plan.get("samples", []):
+        files = sample.get("files", {})
+        if sample.get("source") == "external_artifacts" and "external_dir" in files:
+            expanded = _expand_third_party_dir(Path(files["external_dir"]), sample.get("domain", "auto"))
+            for erow in expanded:
+                full = {c: "" for c in cols}
+                full.update(erow)
+                rows.append(full)
+            continue
+        r = {c: "" for c in cols}
+        r["sample_id"] = sample["sample_id"]
+        r["library_id"] = sample.get("library_id") or ""
+        r["parent_library_ids"] = ";".join(sample.get("parent_library_ids") or [])
+        r["group_id"] = sample.get("group_id") or ""
+        r["domain"] = "fungi" if sample.get("declared_fungus") else (sample.get("domain") or "auto")
+        r["read_type"] = sample.get("long_read_platform") or ""
+        for k in ("fastq_1", "fastq_2", "single_reads", "long_reads", "contigs", "bam", "bins_dir", "genome", "viral_contigs"):
+            r[k] = files.get(k) or ""
+        r["accession"] = sample.get("accession") or ""
+        rows.append(r)
+
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+    return csv_path
+
+
+def launch_unified_auto(
+    input_spec: str,
+    outdir: Path,
+    *,
+    bam: str | None = None,
+    domain: str = "auto",
+    read_type: str | None = None,
+    input_role: str | None = None,
+    db_root: str | Path | None = None,
+    db_overrides: dict[str, str | None] | None = None,
+    executor: str | None = None,
+    runtime: str | None = None,
+    site_config: str | None = None,
+    work_dir: Path | None = None,
+    stub_run: bool = False,
+    hash_inputs: bool = False,
+    plan_only: bool = False,
+    resume: bool | None = None,
+    assembly_mode: str = "single",
+    sr_assembler: str = "megahit",
+    bin_refiner: str = "binette",
+) -> tuple[int, dict[str, Any]]:
+    """Single-command auto launcher: plan -> Nextflow conditional run/resume -> 6-state index."""
+    from src.metauq_index import evaluate_cohort_index
+
+    repo = Path(__file__).resolve().parents[1]
+    eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run)
+    eff_exec = executor or os.environ.get("METAUQ_EXECUTOR") or ("slurm" if shutil.which("sbatch") else "local")
+    eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
+
+    plan = build_auto_plan(
+        input_spec,
+        outdir,
+        db_root=eff_db_root,
+        db_overrides=db_overrides,
+        bam=bam,
+        domain=domain,
+        read_type=read_type,
+        input_role=input_role,
+        hash_inputs=hash_inputs,
+        executor=eff_exec,
+        runtime=eff_runtime,
+        stub_run=stub_run,
+    )
+    session_dir = outdir.resolve() / ".metauq"
+    csv_path = write_normalized_samplesheet(plan, session_dir / "auto_inputs.csv")
+    eff_work = (work_dir or (session_dir / "work")).resolve()
+
+    if plan_only:
+        idx = evaluate_cohort_index(outdir.resolve(), plan)
+        return 0, {"plan": plan, "index": idx, "samplesheet": str(csv_path)}
+
+    configs = [str(repo / "nextflow.config")]
+    if stub_run and (repo / "tests" / "nextflow.config").is_file():
+        configs.append(str(repo / "tests" / "nextflow.config"))
+    site = site_config or os.environ.get("METAUQ_SITE_CONFIG")
+    if site:
+        configs.append(str(Path(site).resolve()))
+
+    profiles = ["slurm" if eff_exec == "slurm" else "standard"]
+    if eff_runtime != "none":
+        profiles.append(eff_runtime)
+
+    trace_path = outdir.resolve() / "pipeline_info" / "execution_trace.tsv"
+    params_payload: dict[str, Any] = {
+        "mode": "auto",
+        "input": str(csv_path),
+        "outdir": str(outdir.resolve()),
+        "auto_analyses": "all",
+        "auto_mag_plugins": "cazy,eggnog,kofam",
+        "skip_missing_dbs": True,
+        "enable_vamb": True,
+        "enable_metabat2": True,
+        "enable_bin_refine": True,
+        "enable_vrhyme": True,
+        "enable_phamb": True,
+        "enable_singlem": True,
+        "enable_export": True,
+        "assembly_mode": assembly_mode,
+        "sr_assembler": sr_assembler,
+        "bin_refiner": bin_refiner,
+        "auto_domain": domain,
+    }
+    if eff_db_root:
+        params_payload["auto_db_root"] = str(Path(eff_db_root).resolve())
+    for k, v in (db_overrides or {}).items():
+        if v:
+            params_payload[k] = str(Path(v).resolve())
+
+    params_file = session_dir / "auto_params.json"
+    params_file.write_text(json.dumps(params_payload, indent=2) + "\n", encoding="utf-8")
+
+    cmd = [
+        "nextflow",
+        "-C",
+        ",".join(configs),
+        "run",
+        str(repo / "main.nf"),
+        "-profile",
+        ",".join(profiles),
+        "-params-file",
+        str(params_file),
+        "-w",
+        str(eff_work),
+        "-with-trace",
+        str(trace_path),
+        "-ansi-log",
+        "false",
+    ]
+    if stub_run:
+        cmd.append("-stub-run")
+    use_resume = plan["execution"]["auto_resume_detected"] if resume is None else resume
+    if use_resume and (outdir.resolve() / ".nextflow").exists() or (use_resume and eff_work.exists() and any(eff_work.iterdir())):
+        cmd.append("-resume")
+    elif resume:
+        cmd.append("-resume")
+
+    rc = subprocess.run(cmd, cwd=str(outdir.resolve()), check=False).returncode
+    idx = evaluate_cohort_index(outdir.resolve(), plan)
+    return rc, {"plan": plan, "index": idx, "samplesheet": str(csv_path)}
+

@@ -1,0 +1,50 @@
+{
+  "bins": [
+    {
+      "aligned_genome_fraction": 0.8862422846910432,
+      "bin_id": "bin.1",
+      "bp": 2266536,
+      "exact_base_purity": 0.9252630445755108,
+      "matched_genome_id": "Il1403"
+    }
+  ],
+  "final_bins": 1,
+  "job": "8951781",
+  "native_binner_dirs": [
+    "concoct_bins",
+    "maxbin2_bins",
+    "metabat2_bins"
+  ],
+  "reused_native_assembly": "56f6425ec7e55d18f0c187da62e34afd60059c469e06ce3e4e64f13ad6d688ae",
+  "scoring_job": "8952724",
+  "slurm": [
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "2576",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8951781",
+      "MaxRSS": "",
+      "State": "COMPLETED",
+      "TotalCPU": "52:13.266"
+    },
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "2576",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8951781.batch",
+      "MaxRSS": "36482044K",
+      "State": "COMPLETED",
+      "TotalCPU": "52:13.266"
+    },
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "2576",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8951781.extern",
+      "MaxRSS": "",
+      "State": "COMPLETED",
+      "TotalCPU": "00:00:00"
+    }
+  ],
+  "strict_recovered": 0
+}

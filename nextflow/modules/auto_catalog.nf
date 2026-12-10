@@ -13,6 +13,7 @@ process AUTO_GUNC {
 
     script:
     """
+    mkdir -p gunc_out
     gunc run --input_dir "${catalog}" --file_suffix .fa --db_file db/* \\
         --threads ${task.cpus} --out_dir gunc_out
     reports=(gunc_out/GUNC.*.maxCSS_level.tsv)
@@ -160,7 +161,7 @@ process AUTO_DBCAN {
     publishDir "${params.outdir}/auto/mag_plugins/cazy", mode: 'copy'
 
     input:
-    tuple val(meta), path(proteins, stageAs: 'proteins.faa')
+    tuple val(meta), path(proteins, stageAs: 'proteins/*')
     path database, stageAs: 'database'
 
     output:
@@ -168,8 +169,40 @@ process AUTO_DBCAN {
 
     script:
     """
-    run_dbcan proteins.faa protein --db_dir database --out_dir dbcan_out \\
-        --dia_cpu ${task.cpus} --hmm_cpu ${task.cpus} --dbcan_thread ${task.cpus}
+    mkdir -p dbcan_out
+    faa_in=\$(ls proteins/*.fa* | grep -v '\\.hypotheticals\\.faa\$' | head -n 1)
+    if ls database/dbCAN-HMMdb-V*.txt.h3m >/dev/null 2>&1 && [[ -f database/dbCAN_sub.hmm.h3m ]]; then
+        run_dbcan "\$faa_in" protein --db_dir database --out_dir dbcan_out \\
+            --dia_cpu ${task.cpus} --hmm_cpu ${task.cpus} --dbcan_thread ${task.cpus}
+    else
+        mkdir -p db_tmp
+        ln -sf "\$(readlink -f database)"/* db_tmp/
+        if [[ ! -f db_tmp/dbCAN_sub.hmm && -f db_tmp/dbCAN-sub.hmm ]]; then
+            ln -sf dbCAN-sub.hmm db_tmp/dbCAN_sub.hmm
+        fi
+        hmm_name=""
+        if [[ -f db_tmp/dbCAN.hmm ]]; then
+            hmm_name="dbCAN.hmm"
+        else
+            cand=\$(ls db_tmp/dbCAN-HMMdb-V*.txt 2>/dev/null | head -n 1 || true)
+            if [[ -n "\$cand" ]]; then hmm_name=\$(basename "\$cand"); fi
+        fi
+        if [[ -n "\$hmm_name" && ! -f "db_tmp/\${hmm_name}.h3m" ]]; then
+            rm -f "db_tmp/\${hmm_name}"*
+            cp -L "database/\${hmm_name}" "db_tmp/\${hmm_name}"
+            hmmpress "db_tmp/\${hmm_name}"
+        fi
+        if [[ -n "\$hmm_name" && -f db_tmp/dbCAN_sub.hmm.h3m ]]; then
+            run_dbcan "\$faa_in" protein --db_dir db_tmp --dbCANFile "\$hmm_name" --out_dir dbcan_out \\
+                --dia_cpu ${task.cpus} --hmm_cpu ${task.cpus} --dbcan_thread ${task.cpus}
+        elif [[ -n "\$hmm_name" ]]; then
+            run_dbcan "\$faa_in" protein --db_dir db_tmp --dbCANFile "\$hmm_name" -t hmmer diamond --out_dir dbcan_out \\
+                --dia_cpu ${task.cpus} --hmm_cpu ${task.cpus}
+        else
+            echo 'dbCAN database directory missing expected HMM files.' >&2
+            exit 1
+        fi
+    fi
     mv dbcan_out/overview.txt '${meta.id}.dbcan.tsv'
     """
 
@@ -186,7 +219,7 @@ process AUTO_KOFAM {
     publishDir "${params.outdir}/auto/mag_plugins/kofam", mode: 'copy'
 
     input:
-    tuple val(meta), path(proteins, stageAs: 'proteins.faa')
+    tuple val(meta), path(proteins, stageAs: 'proteins/*')
     path database, stageAs: 'database'
 
     output:
@@ -194,8 +227,9 @@ process AUTO_KOFAM {
 
     script:
     """
+    faa_in=\$(ls proteins/*.fa* | grep -v '\\.hypotheticals\\.faa\$' | head -n 1)
     exec_annotation -f detail-tsv --cpu ${task.cpus} -p database/profiles -k database/ko_list \\
-        -o '${meta.id}.kofam.tsv' proteins.faa
+        -o '${meta.id}.kofam.tsv' "\$faa_in"
     """
 
     stub:

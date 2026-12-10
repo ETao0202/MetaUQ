@@ -1,0 +1,8 @@
+{
+  "job": "8952569",
+  "state": "COMPLETED",
+  "exit_code": "0:0",
+  "elapsed_seconds": 5,
+  "source": "/fs/scratch/PCON0721/metauq-nc-impl-p3np1v11/runs/metauq-budget-score-8952569",
+  "verified_outputs": 5
+}

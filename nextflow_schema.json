@@ -577,8 +577,10 @@
     "enable_singlem": { "type": "boolean", "default": false },
     "enable_humann": { "type": "boolean", "default": false },
     "enable_kraken2": { "type": "boolean", "default": false },
-    "enable_report": { "type": "boolean", "default": false },
+    "enable_vrhyme": { "type": "boolean", "default": false },
+    "enable_phamb": { "type": "boolean", "default": false },
     "enable_export": { "type": "boolean", "default": false },
+    "input_role": { "type": ["string", "null"], "enum": ["genome", "contigs", "bins", null], "default": null },
     "skip_missing_dbs": { "type": "boolean", "default": false }
   }
 }

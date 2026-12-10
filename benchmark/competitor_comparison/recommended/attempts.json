@@ -1,0 +1,37 @@
+{
+  "official_six_binners": {
+    "workflow": 8951720,
+    "joint_scoring_job": 8951782,
+    "terminal_state": "FAILED",
+    "terminal_process": "VAMB",
+    "native_version": "3.0.2",
+    "eligible_contigs": 1869,
+    "attempts": 4,
+    "error": "Last batch size exceeds dataset length",
+    "truth_endpoint": null
+  },
+  "five_binner_companion": {
+    "workflow": 8952782,
+    "after_success_scorer": 8952783,
+    "primary_difference": "official --binner flag selects comebin,concoct,maxbin,semibin,metabat",
+    "matched_budget": "16 requested CPUs, 128 GiB, 100 min",
+    "terminal_state": "COMPLETED",
+    "first_scorer_state": "FAILED: parent assembly FASTA was included in final-bin enumeration",
+    "verified_scorer": 8953082,
+    "final_contigs": 42
+  },
+  "control_evidence_archive": {
+    "job": 8952934,
+    "after_terminal_jobs": [
+      8952782,
+      8952783,
+      8952688,
+      8952710,
+      8952711,
+      8952915
+    ],
+    "destination": "/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ-builds/evidence/control-finals-20261208/8952934",
+    "contents": "Aggregate outcomes and successful measurement artifacts; unavailable endpoints recorded with scheduler states.",
+    "followup_archive_job": 8953084
+  }
+}

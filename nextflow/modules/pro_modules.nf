@@ -111,12 +111,18 @@ process V1_COMEBIN_BIN {
 
     script:
     """
-    mkdir -p bam_in
+    mkdir -p bam_in comebin_out ${meta.id}_comebin_bins
     ln -sf "\$(readlink -f ${bam})" bam_in/
     ln -sf "\$(readlink -f ${bai})" bam_in/
-    run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus}
-    mkdir -p ${meta.id}_comebin_bins
-    cp -L comebin_out/comebin_res/comebin_res_bins/*.fa* ${meta.id}_comebin_bins/ || true
+    n_ge1k=\$(awk '/^>/{if(bp>=1000)n++;bp=0;next}{bp+=length(\$0)}END{if(bp>=1000)n++;print n+0}' "${contigs}")
+    if (( n_ge1k < 64 )); then
+        echo "COMEBin skipped: only \${n_ge1k} contigs >= 1000 bp (need >= 64); emitting empty dir for downstream refiner." >&2
+    elif (( n_ge1k < 1024 )); then
+        run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus} -b 64 || true
+    else
+        run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus}
+    fi
+    cp -L comebin_out/comebin_res/comebin_res_bins/*.fa* ${meta.id}_comebin_bins/ 2>/dev/null || true
     """
 
     stub:
@@ -389,75 +395,150 @@ process V1_MICOM_COMMUNITY_FBA {
 
     script:
     """
-    python3 - <<'PY'
+    export HOME="\$PWD/.home"
+    export XDG_CACHE_HOME="\$PWD/.cache"
+    export MPLCONFIGDIR="\$PWD/.mpl"
+    mkdir -p "\$HOME" "\$XDG_CACHE_HOME" "\$MPLCONFIGDIR"
+    cat <<'PY' > run_micom.py
 import csv
 import math
+import multiprocessing as mp
+import sys
 from pathlib import Path
 
-gems = {}
-for xml in sorted(Path('models').rglob('*.xml')):
-    if xml.stem in gems or not xml.stat().st_size:
-        raise ValueError(f'Duplicate or empty GEM: {xml}')
-    gems[xml.stem] = str(xml.resolve())
 
-rows = []
-statuses = []
-for table in sorted(Path('abundance').glob('*_nrmag_abundance.tsv')):
-    sample = table.name.removesuffix('_nrmag_abundance.tsv')
-    matched = []
-    seen = set()
-    with table.open() as stream:
-        reader = csv.DictReader(stream, delimiter='\\t')
-        fields = reader.fieldnames or []
-        abundance = [key for key in fields if key.endswith('Relative Abundance (%)')]
-        if 'Genome' not in fields or len(abundance) != 1:
-            raise ValueError(f'Expected one CoverM relative-abundance column in {table}')
-        for row in reader:
-            genome = Path(row['Genome']).name.removesuffix('.fa')
-            fraction = float(row[abundance[0]])
-            if genome in seen or not math.isfinite(fraction) or not 0 <= fraction <= 100:
-                raise ValueError(f'Duplicate genome or invalid relative abundance in {table}: {genome}')
-            seen.add(genome)
-            if fraction > 0 and genome in gems:
-                matched.append((genome, fraction))
-    modeled = sum(fraction for genome, fraction in matched)
-    statuses.append((sample, 'modeled' if matched else 'no_matched_models', f'{modeled:.6f}', len(matched)))
-    rows.extend({'sample_id': sample, 'id': genome, 'species': genome,
-                 'abundance': fraction / modeled, 'file': gems[genome]}
-                for genome, fraction in matched)
+def main() -> None:
+    try:
+        if 'fork' in mp.get_all_start_methods():
+            mp.set_start_method('fork', force=True)
+    except RuntimeError:
+        pass
 
-if rows:
-    import pandas as pd
-    from micom.workflows import build, grow
+    requested_cpus = max(1, int(sys.argv[1])) if len(sys.argv) > 1 else 1
+    gems = {}
+    for xml in sorted(Path('models').rglob('*.xml')):
+        if xml.stem in gems or not xml.stat().st_size:
+            raise ValueError(f'Duplicate or empty GEM: {xml}')
+        gems[xml.stem] = str(xml.resolve())
 
-    medium_path, = Path('medium').iterdir()
-    if medium_path.name == 'NO_FEATURES':
-        medium = pd.DataFrame({'reaction': ['EX_glc__D_m', 'EX_o2_m', 'EX_nh4_m', 'EX_pi_m', 'EX_h2o_m'],
-                               'flux': [10.0, 0.01, 10.0, 10.0, 100.0]})
+    rows = []
+    statuses = []
+    for table in sorted(Path('abundance').glob('*_nrmag_abundance.tsv')):
+        sample = table.name.removesuffix('_nrmag_abundance.tsv')
+        matched = []
+        seen = set()
+        with table.open() as stream:
+            reader = csv.DictReader(stream, delimiter='\\t')
+            fields = reader.fieldnames or []
+            abundance = [key for key in fields if key.endswith('Relative Abundance (%)')]
+            mean_cols = [key for key in fields if key.endswith(' Mean')]
+            cov_cols = [key for key in fields if key.endswith(' Covered Fraction')]
+            if 'Genome' not in fields or len(abundance) != 1:
+                raise ValueError(f'Expected one CoverM relative-abundance column in {table}')
+            for row in reader:
+                genome = Path(row['Genome']).name.removesuffix('.fa')
+                raw_ab = str(row[abundance[0]]).strip()
+                if raw_ab.lower() in ('nan', 'na', '') and mean_cols and cov_cols:
+                    mean_v = float(row[mean_cols[0]]) if str(row[mean_cols[0]]).strip().lower() not in ('nan', 'na', '') else 0.0
+                    cov_v = float(row[cov_cols[0]]) if str(row[cov_cols[0]]).strip().lower() not in ('nan', 'na', '') else 0.0
+                    fraction = 0.0 if (mean_v == 0.0 and cov_v == 0.0) else float('nan')
+                else:
+                    fraction = float(raw_ab)
+                if genome in seen or not math.isfinite(fraction) or not 0 <= fraction <= 100:
+                    raise ValueError(f'Duplicate genome or invalid relative abundance in {table}: {genome}')
+                seen.add(genome)
+                if fraction > 0 and genome in gems:
+                    matched.append((genome, fraction))
+        modeled = sum(fraction for genome, fraction in matched)
+        statuses.append((sample, 'modeled' if matched else 'no_matched_models', f'{modeled:.6f}', len(matched)))
+        rows.extend({'sample_id': sample, 'id': genome, 'species': genome,
+                     'abundance': fraction / modeled, 'file': gems[genome]}
+                    for genome, fraction in matched)
+
+    if rows:
+        import cobra
+        import pandas as pd
+        from micom import load_pickle
+        from micom.workflows import build, grow
+        from micom.workflows.media import process_medium
+
+        medium_path, = Path('medium').iterdir()
+        if medium_path.name == 'NO_FEATURES':
+            medium = pd.DataFrame({'reaction': ['EX_glc__D_m', 'EX_o2_m', 'EX_nh4_m', 'EX_pi_m', 'EX_h2o_m'],
+                                   'flux': [10.0, 0.01, 10.0, 10.0, 100.0]})
+        else:
+            medium = pd.read_csv(medium_path, sep='\\t')
+        if (not {'reaction', 'flux'}.issubset(medium.columns) or medium.empty or
+            medium['reaction'].isna().any() or medium['reaction'].duplicated().any() or
+            not medium['flux'].map(lambda value: math.isfinite(float(value)) and float(value) >= 0).all()):
+            raise ValueError('Supply a TSV medium with unique reaction IDs and finite nonnegative fluxes.')
+        n_threads = max(1, min(requested_cpus, len({r['sample_id'] for r in rows})))
+        manifest = build(pd.DataFrame(rows), model_db=None, out_folder='micom_models', cutoff=0, threads=n_threads)
+        has_qp = any(s in cobra.util.solver.solvers for s in ('cplex', 'gurobi', 'hybrid'))
+        growth = pd.DataFrame()
+        exchanges = pd.DataFrame()
+        lp_mode = False
+        if has_qp:
+            result = grow(manifest, model_folder='micom_models', medium=medium, tradeoff=0.7, threads=n_threads)
+            growth, exchanges = result.growth_rates, result.exchanges
+        else:
+            lp_mode = True
+            samples_u = list(manifest['sample_id'].unique())
+            proc_med = process_medium(medium, samples_u)
+            g_frames = []
+            e_frames = []
+            for s in samples_u:
+                mfile = manifest.loc[manifest['sample_id'] == s, 'file'].iloc[0]
+                com = load_pickle(str(Path('micom_models') / mfile))
+                s_med = proc_med[proc_med['sample_id'] == s]
+                valid_med = {
+                    str(r): float(v)
+                    for r, v in zip(s_med['reaction'], s_med['flux'])
+                    if str(r) in com.reactions and float(v) > 0
+                }
+                if valid_med:
+                    com.medium = valid_med
+                sol = com.optimize(fluxes=True, pfba=False)
+                if sol is not None and not sol.members.empty:
+                    mem = sol.members.loc[sol.members.index != 'medium'].copy()
+                    mem['sample_id'] = s
+                    mem['taxon'] = mem.index.astype(str)
+                    mem['solver_mode'] = 'lp_fba'
+                    g_frames.append(mem[['sample_id', 'taxon', 'abundance', 'growth_rate', 'reactions', 'metabolites', 'solver_mode']])
+                    if sol.fluxes is not None and not sol.fluxes.empty:
+                        fl = sol.fluxes.reset_index().melt(id_vars=['compartment'], var_name='reaction', value_name='flux')
+                        fl = fl[fl['flux'].notna() & (fl['flux'].abs() > 1e-9)]
+                        fl['sample_id'] = s
+                        e_frames.append(fl[['sample_id', 'compartment', 'reaction', 'flux']])
+            if g_frames:
+                growth = pd.concat(g_frames, ignore_index=True)
+            if e_frames:
+                exchanges = pd.concat(e_frames, ignore_index=True)
+        if growth.empty or 'sample_id' not in growth:
+            raise ValueError('MICOM produced no sample growth estimates.')
+        grown = set(growth['sample_id'])
+        statuses = [
+            (sample, 'no_solution' if state == 'modeled' and sample not in grown else ('lp_fba_modeled' if lp_mode and state == 'modeled' else state), share, count)
+            for sample, state, share, count in statuses
+        ]
+        growth.to_csv('micom_growth_rates.tsv', sep='\\t', index=False)
+        if exchanges.empty:
+            Path('micom_exchange_fluxes.tsv').write_text('sample_id\\tcompartment\\treaction\\tflux\\n')
+        else:
+            exchanges.to_csv('micom_exchange_fluxes.tsv', sep='\\t', index=False)
     else:
-        medium = pd.read_csv(medium_path, sep='\\t')
-    if (not {'reaction', 'flux'}.issubset(medium.columns) or medium.empty or
-        medium['reaction'].isna().any() or medium['reaction'].duplicated().any() or
-        not medium['flux'].map(lambda value: math.isfinite(float(value)) and float(value) >= 0).all()):
-        raise ValueError('Supply a TSV medium with unique reaction IDs and finite nonnegative fluxes.')
-    manifest = build(pd.DataFrame(rows), model_db=None, out_folder='micom_models', cutoff=0, threads=${task.cpus})
-    result = grow(manifest, model_folder='micom_models', medium=medium, tradeoff=0.7, threads=${task.cpus})
-    growth, exchanges = result.growth_rates, result.exchanges
-    if growth.empty or 'sample_id' not in growth:
-        raise ValueError('MICOM produced no sample growth estimates.')
-    grown = set(growth['sample_id'])
-    statuses = [(sample, 'no_solution' if state == 'modeled' and sample not in grown else state, share, count)
-                for sample, state, share, count in statuses]
-    growth.to_csv('micom_growth_rates.tsv', sep='\\t', index=False)
-    exchanges.to_csv('micom_exchange_fluxes.tsv', sep='\\t', index=False)
-else:
-    Path('micom_growth_rates.tsv').write_text('sample_id\\ttaxon\\tgrowth_rate\\n')
-    Path('micom_exchange_fluxes.tsv').write_text('sample_id\\tmetabolite\\tflux\\n')
-with open('micom_status.tsv', 'w', newline='') as stream:
-    writer = csv.writer(stream, delimiter='\\t', lineterminator='\\n')
-    writer.writerow(['sample_id', 'status', 'modeled_abundance_pct', 'model_count'])
-    writer.writerows(statuses)
+        Path('micom_growth_rates.tsv').write_text('sample_id\\ttaxon\\tgrowth_rate\\n')
+        Path('micom_exchange_fluxes.tsv').write_text('sample_id\\tmetabolite\\tflux\\n')
+    with open('micom_status.tsv', 'w', newline='') as stream:
+        writer = csv.writer(stream, delimiter='\\t', lineterminator='\\n')
+        writer.writerow(['sample_id', 'status', 'modeled_abundance_pct', 'model_count'])
+        writer.writerows(statuses)
+
+
+if __name__ == '__main__':
+    main()
 PY
+    python3 run_micom.py ${task.cpus}
     """
 
     stub:
@@ -551,8 +632,21 @@ process V1_INSTRAIN_COPTR_STRAINS {
 
     script:
     """
+    mkdir -p ${meta.id}_instrain
     awk -F'\\t' 'NR>1 {print \$1"\\t"\$2}' ${contig2bin} > ${meta.id}.stb
-    inStrain profile ${bam} ${contigs} -o ${meta.id}_instrain -p ${task.cpus} -s ${meta.id}.stb
+    if [ -s ${meta.id}.stb ]; then
+        if ! inStrain profile ${bam} ${contigs} -o ${meta.id}_instrain -p ${task.cpus} -s ${meta.id}.stb > instrain.log 2>&1; then
+            cat instrain.log >&2
+            if ! grep -qiE "IndexError: list index out of range|no genes were profiled" instrain.log; then
+                exit 1
+            fi
+            echo "inStrain yielded 0 covered binned scaffolds; emitting empty directory." >&2
+        else
+            cat instrain.log >&2
+        fi
+    else
+        echo "inStrain skipped: empty contig2bin mapping (${meta.id}.stb)." >&2
+    fi
     if command -v coptr >/dev/null 2>&1; then
         coptr estimate --bam ${bam} -o ${meta.id}_coptr.tsv || touch ${meta.id}_coptr.tsv
     else

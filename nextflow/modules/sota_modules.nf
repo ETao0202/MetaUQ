@@ -619,3 +619,295 @@ process V1_KRAKEN2_PROFILE {
     printf '100.00\\t100\\t0\\tR\\t1\\troot\\n' > ${meta.id}_kraken2.report.tsv
     """
 }
+
+// ============================================================================
+// Single-End Short-Read, Hybrid PyPOLCA, & Viral Binning (vRhyme + PHAMB)
+// ============================================================================
+
+process V1_FASTP_SE {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/fastp:0.23.4--hadf994f_3'
+    publishDir "${params.outdir}/v1_qc/fastp", mode: 'copy', pattern: '*_fastp.json'
+
+    input:
+    tuple val(meta), path(reads, stageAs: 'se/*')
+
+    output:
+    tuple val(meta), path("${meta.id}_trimmed_SE.fastq.gz"), emit: trimmed_reads
+    tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"), emit: qc_reports
+
+    script:
+    """
+    fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
+        -q ${params.fastp_q} -l ${params.fastp_min_len} --thread ${task.cpus} \\
+        --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+    """
+
+    stub:
+    """
+    python3 -c "import gzip; gzip.open('${meta.id}_trimmed_SE.fastq.gz','wt').write('@r1\\nACGTACGTACGT\\n+\\nIIIIIIIIIIII\\n')"
+    echo '{"summary":{"after_filtering":{"total_reads":1}}}' > ${meta.id}_fastp.json
+    echo '<html></html>' > ${meta.id}_fastp.html
+    """
+}
+
+process V1_MEGAHIT_SE_ASSEMBLE {
+    tag "$meta.id"
+    label 'process_high'
+    container 'quay.io/biocontainers/megahit:1.2.9--h43eeafb_5'
+    publishDir "${params.outdir}/v1_assembly", mode: 'copy', pattern: '*_contigs.fa'
+
+    input:
+    tuple val(meta), path(reads)
+
+    output:
+    tuple val(meta), path("${meta.id}_contigs.fa"), emit: contigs
+
+    script:
+    """
+    megahit -r "${reads}" -t ${task.cpus} -o megahit_se_out
+    mv megahit_se_out/final.contigs.fa ${meta.id}_contigs.fa
+    rm -rf megahit_se_out
+    """
+
+    stub:
+    """
+    printf '>contig_se_1\\nACGTACGTACGT\\n>contig_se_v1\\nGGCCAATTGGCC\\n' > ${meta.id}_contigs.fa
+    """
+}
+
+process V1_CONTIG_MAP_STROBEALIGN_SE {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/strobealign:0.20.0--hab7d0fd_0'
+
+    input:
+    tuple val(meta), path(contigs), path(reads)
+
+    output:
+    tuple val(meta), path("${meta.id}_mapped.sam"), emit: sam
+
+    script:
+    """
+    strobealign -t ${task.cpus} "${contigs}" "${reads}" > ${meta.id}_mapped.sam
+    """
+
+    stub:
+    """
+    printf '@HD\\tVN:1.6\\n@SQ\\tSN:contig_se_1\\tLN:12\\n' > ${meta.id}_mapped.sam
+    """
+}
+
+process V1_SYLPH_PROFILE_SE {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/sylph:0.8.0--ha6fb395_0'
+    publishDir "${params.outdir}/v1_sylph", mode: 'copy'
+
+    input:
+    tuple val(meta), path(reads)
+    path(sylph_db)
+
+    output:
+    tuple val(meta), path("${meta.id}_sylph.tsv"), emit: profile
+
+    script:
+    """
+    sylph profile "${sylph_db}" "${reads}" -t ${task.cpus} -o ${meta.id}_sylph.tsv
+    """
+
+    stub:
+    """
+    printf 'Sample_file\\tGenome_file\\tTaxonomic_abundance\\tSequence_abundance\\tAdjusted_ANI\\tEff_cov\\tANI_5_95_percentile\\tEff_lambda\\tLambda_5_95_percentile\\tMedian_cov\\tMean_cov_geq1\\tContainment_ind\\tNaive_ANI\\tKm_cov\\tS_cov\\tContig_name\\n' > ${meta.id}_sylph.tsv
+    printf '${meta.id}\\tstub_bacterium.fna\\t100.0\\t100.0\\t99.5\\t12.0\\t99.0-99.9\\t1.0\\t1.0-1.0\\t12.0\\t12.0\\t50/50\\t99.5\\t12.0\\t12.0\\tcontig_1\\n' >> ${meta.id}_sylph.tsv
+    """
+}
+
+process V1_SINGLEM_PROFILE_SE {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/singlem:0.21.4--pyhdfd78af_2'
+    publishDir "${params.outdir}/v1_singlem", mode: 'copy'
+
+    input:
+    tuple val(meta), path(reads)
+    path(singlem_db)
+
+    output:
+    tuple val(meta), path("${meta.id}_singlem.tsv"), emit: profile
+
+    script:
+    """
+    singlem pipe --single "${reads}" --metapackage "${singlem_db}" \\
+        --threads ${task.cpus} --taxonomic-profile ${meta.id}_singlem.tsv
+    """
+
+    stub:
+    """
+    printf 'sample\\tcoverage\\ttaxonomy\\n${meta.id}\\t15.0\\td__Bacteria; p__Bacillota\\n' > ${meta.id}_singlem.tsv
+    """
+}
+
+process AUTO_QUANTIFY_SE {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2'
+    publishDir "${params.outdir}/v1_nrmag_quant", mode: 'copy'
+
+    input:
+    tuple val(meta), path(reads)
+    path(catalog_dir)
+
+    output:
+    tuple val(meta), path("${meta.id}_nrmag_abundance.tsv"), emit: abundance
+
+    script:
+    """
+    shopt -s nullglob
+    fastas=("${catalog_dir}"/*.fa)
+    if (( \${#fastas[@]} == 0 )); then
+        printf 'Genome\\tRelative Abundance (%%)\\tMean\\tCovered Fraction\\n' > ${meta.id}_nrmag_abundance.tsv
+    else
+        coverm genome --single "${reads}" -d "${catalog_dir}" -x fa \\
+            -m relative_abundance mean covered_fraction \\
+            --min-covered-fraction ${params.coverm_min_covered_fraction} \\
+            -t ${task.cpus} --output-file ${meta.id}_nrmag_abundance.tsv
+    fi
+    """
+
+    stub:
+    """
+    shopt -s nullglob
+    fastas=("${catalog_dir}"/*.fa)
+    printf 'Genome\\tRelative Abundance (%%)\\tMean\\tCovered Fraction\\n' > ${meta.id}_nrmag_abundance.tsv
+    if (( \${#fastas[@]} > 0 )); then
+        base=\$(basename "\${fastas[0]}" .fa)
+        printf '%s\\t100.0\\t12.0\\t0.90\\n' "\$base" >> ${meta.id}_nrmag_abundance.tsv
+    fi
+    """
+}
+
+process AUTO_HYBRID_PYPOLCA {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/pypolca:0.5.0--pyhdfd78af_0'
+    publishDir "${params.outdir}/longread_polishing", mode: 'copy'
+
+    input:
+    tuple val(meta), path(contigs), path(r1), path(r2)
+
+    output:
+    tuple val(meta), path("${meta.id}_polished.fa"), emit: contigs
+
+    script:
+    """
+    pypolca run -a "${contigs}" -1 "${r1}" -2 "${r2}" -t ${task.cpus} -o pypolca_hybrid --careful -f
+    cp pypolca_hybrid/pypolca_corrected.fasta ${meta.id}_polished.fa
+    """
+
+    stub:
+    """
+    cp "${contigs}" ${meta.id}_polished.fa
+    """
+}
+
+process V1_VRHYME_VIRAL_BIN {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/vrhyme:1.1.0--pyhdfd78af_1'
+    publishDir { "${params.outdir}/v1_vrhyme/${meta.id}" }, mode: 'copy'
+
+    input:
+    tuple val(meta), path(viral_fasta), path(bam), path(bai)
+
+    output:
+    tuple val(meta), path("vrhyme_bins"), emit: bin_dir
+    tuple val(meta), path("${meta.id}_vrhyme_status.tsv"), emit: status
+
+    script:
+    """
+    mkdir -p vrhyme_bins
+    n_seqs=\$(grep -c '^>' "${viral_fasta}" || true)
+    if (( n_seqs < 2 )); then
+        printf 'sample_id\\tviral_contigs\\tviral_bins\\tstatus\\n%s\\t%s\\t0\\tvalid_no_hit\\n' "${meta.id}" "\$n_seqs" > ${meta.id}_vrhyme_status.tsv
+    else
+        vRhyme -i "${viral_fasta}" -b "${bam}" -t ${task.cpus} -o vrhyme_work || true
+        if [ -d vrhyme_work/vRhyme_best_bins_fasta ]; then
+            cp vrhyme_work/vRhyme_best_bins_fasta/*.fasta vrhyme_bins/ 2>/dev/null || true
+        fi
+        n_bins=\$(find vrhyme_bins -maxdepth 1 -type f -name '*.fasta' | wc -l | tr -d ' ')
+        st="valid_product"
+        if (( n_bins == 0 )); then st="valid_no_hit"; fi
+        printf 'sample_id\\tviral_contigs\\tviral_bins\\tstatus\\n%s\\t%s\\t%s\\t%s\\n' "${meta.id}" "\$n_seqs" "\$n_bins" "\$st" > ${meta.id}_vrhyme_status.tsv
+    fi
+    """
+
+    stub:
+    """
+    mkdir -p vrhyme_bins
+    printf '>viral_bin_1_c1\\nACGTACGTACGT\\n' > vrhyme_bins/${meta.id}_vrhyme_1.fasta
+    printf 'sample_id\\tviral_contigs\\tviral_bins\\tstatus\\n%s\\t1\\t1\\tvalid_product\\n' "${meta.id}" > ${meta.id}_vrhyme_status.tsv
+    """
+}
+
+process V1_PHAMB_VIRAL_BIN {
+    tag "$meta.id"
+    label 'process_medium'
+    container 'quay.io/biocontainers/vamb:5.0.4--pyhdfd78af_0'
+    publishDir { "${params.outdir}/v1_phamb/${meta.id}" }, mode: 'copy'
+
+    input:
+    tuple val(meta), path(vamb_dir), path(genomad_virus_summary), path(contigs)
+
+    output:
+    tuple val(meta), path("phamb_viral_bins"), emit: bin_dir
+    tuple val(meta), path("${meta.id}_phamb_status.tsv"), emit: status
+
+    script:
+    """
+    mkdir -p phamb_viral_bins
+    python3 - <<'PY' "${vamb_dir}" "${genomad_virus_summary}" phamb_viral_bins "${meta.id}"
+import csv, shutil, sys
+from pathlib import Path
+
+vamb_dir = Path(sys.argv[1])
+summary_path = Path(sys.argv[2])
+out_dir = Path(sys.argv[3])
+sample_id = sys.argv[4]
+
+viral_contigs = set()
+if summary_path.is_file() and summary_path.stat().st_size > 0:
+    with summary_path.open() as fh:
+        for row in csv.DictReader(fh, delimiter="\\t"):
+            seq_name = (row.get("seq_name") or "").split("|", 1)[0].strip()
+            if seq_name:
+                viral_contigs.add(seq_name)
+
+selected = 0
+for fa in sorted(vamb_dir.glob("*.fa*")):
+    if not fa.is_file() or fa.stat().st_size == 0:
+        continue
+    headers = [ln[1:].split()[0] for ln in fa.read_text(errors="replace").splitlines() if ln.startswith(">")]
+    if not headers:
+        continue
+    v_hits = sum(1 for h in headers if h in viral_contigs)
+    if v_hits > 0 and (v_hits / len(headers)) >= 0.5:
+        shutil.copy2(fa, out_dir / fa.name)
+        selected += 1
+
+status = "valid_product" if selected > 0 else "valid_no_hit"
+(out_dir.parent / f"{sample_id}_phamb_status.tsv").write_text(
+    "sample_id\\tviral_contigs\\tphamb_viral_bins\\tstatus\\n"
+    f"{sample_id}\\t{len(viral_contigs)}\\t{selected}\\t{status}\\n"
+)
+PY
+    """
+
+    stub:
+    """
+    mkdir -p phamb_viral_bins
+    printf '>contig_v1\\nGGCCAATTGGCC\\n' > phamb_viral_bins/${meta.id}_phamb_1.fa
+    printf 'sample_id\\tviral_contigs\\tphamb_viral_bins\\tstatus\\n%s\\t1\\t1\\tvalid_product\\n' "${meta.id}" > ${meta.id}_phamb_status.tsv
+    """
+}

@@ -1,0 +1,59 @@
+{
+  "all_task_status_counts": {
+    "COMPLETED": 18
+  },
+  "bins": [
+    {
+      "aligned_genome_fraction": 0.8395325646170996,
+      "bin_id": "mix_cleanbin_000001",
+      "bp": 2103989,
+      "exact_base_purity": 0.9439887756067166,
+      "matched_genome_id": "Il1403"
+    }
+  ],
+  "final_bins": 1,
+  "job": "8952782",
+  "refinement_assignment_sha256": "63fe9cf894efd34407f477117fc2542475a33f04033f1ccf443f21636b962930",
+  "required_task_status": {
+    "COMEBIN": "COMPLETED",
+    "CONCOCT": "COMPLETED",
+    "EXTRACT_REFINED_BINS": "COMPLETED",
+    "MAGSCOT": "COMPLETED",
+    "MARKER_IDENT": "COMPLETED",
+    "MAXBIN2": "COMPLETED",
+    "METABAT": "COMPLETED",
+    "SEMIBIN": "COMPLETED"
+  },
+  "scoring_job": "8953082",
+  "slurm": [
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "1442",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8952782",
+      "MaxRSS": "",
+      "State": "COMPLETED",
+      "TotalCPU": "06:00:17"
+    },
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "1442",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8952782.batch",
+      "MaxRSS": "7702260K",
+      "State": "COMPLETED",
+      "TotalCPU": "06:00:17"
+    },
+    {
+      "AllocCPUS": "33",
+      "ElapsedRaw": "1442",
+      "ExitCode": "0:0",
+      "JobIDRaw": "8952782.extern",
+      "MaxRSS": "",
+      "State": "COMPLETED",
+      "TotalCPU": "00:00:00"
+    }
+  ],
+  "strict_recovered": 0,
+  "trace_sha256": "301b55b1ab17f4e13389651dbd2c24c1e55e83ac4f2090e1791c33be4c581fb2"
+}

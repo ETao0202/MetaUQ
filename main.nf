@@ -156,8 +156,8 @@ workflow {
     if (!(params.bin_refiner in ['binette', 'dastool'])) {
         error "[CONFIG ERROR] Invalid --bin_refiner '${params.bin_refiner}'. Use binette or dastool."
     }
-    if (!(params.read_type in ['short', 'hifi', 'ont', 'hybrid'])) {
-        error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, hifi, ont, or hybrid."
+    if (!(params.read_type in ['short', 'single', 'hifi', 'ont', 'hybrid'])) {
+        error "[CONFIG ERROR] Invalid --read_type '${params.read_type}'. Use short, single, hifi, ont, or hybrid."
     }
     [derep_ani: params.derep_ani, derep_af: params.derep_af].each { name, value ->
         def percent = value.toString()

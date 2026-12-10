@@ -83,7 +83,7 @@ jobs:
         run: |
           bash -n scripts/metauq_setup.sh
           bash -n scripts/metauq_download_dbs.sh
-          for spec in smoke:1 core:16 full:49; do
+          for spec in smoke:1 core:16 full:60; do
             bundle=${spec%:*}
             expected=${spec#*:}
             bash scripts/metauq_setup.sh --directory "$RUNNER_TEMP/setup-inventory" \

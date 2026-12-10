@@ -369,6 +369,7 @@ process METAUQ_SUMMARIZE_PATHWAYS {
 
     input:
     tuple val(meta), path(annotation_files, stageAs: 'ann/*'), path(checkm2_files, stageAs: 'cm2/*')
+    path(cli_source, stageAs: 'src')
 
     output:
     tuple val(meta), path("${meta.id}_pathways.tsv"), emit: pathways
@@ -383,7 +384,7 @@ process METAUQ_SUMMARIZE_PATHWAYS {
     if (( \${#cm_list[@]} > 0 )); then
         cm_args="--checkm2 \${cm_list[*]}"
     fi
-    metauq summarize-pathways \\
+    python3 -B -m src.metauq_cli summarize-pathways \\
         --annotations ann/* \\
         --output ${meta.id}_pathways.tsv \\
         --default-bin-id ${meta.id} \\
@@ -426,30 +427,5 @@ process METAUQ_EXPORT {
     printf 'genome_id\\tS01\\n' > export_bundle/merged_nrmag_abundance.tsv
     printf 'genome_id\\tDomain\\tPhylum\\tClass\\tOrder\\tFamily\\tGenus\\tSpecies\\n' > export_bundle/merged_taxonomy.tsv
     echo '{"id":"MetaUQ_nrMAG_Catalog","shape":[0,1]}' > export_bundle/metauq_biom.json
-    """
-}
-
-process METAUQ_REPORT {
-    tag "cohort_report"
-    label 'process_single'
-    container "${params.metauq_container}"
-    publishDir "${params.outdir}/07_interactive_report", mode: 'copy'
-
-    input:
-    path(result_files, stageAs: 'inputs/*')
-
-    output:
-    path("metauq_dashboard.html"), emit: html
-
-    script:
-    def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
-    """
-    ${p0_env}
-    metauq report --results-dir inputs --output metauq_dashboard.html
-    """
-
-    stub:
-    """
-    echo '<html><body>MetaUQ Dashboard Stub</body></html>' > metauq_dashboard.html
     """
 }

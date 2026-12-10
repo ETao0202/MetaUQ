@@ -37,11 +37,12 @@ from src.metauq_audit import build_cohort_audit, run_preflight_guard_report
 from src.metauq_assembly_evidence import audit_assemblies
 from src.metauq_autotune import recommend_pipeline_settings
 from src.metauq_export import export_downstream_bundle
+from src.metauq_index import evaluate_cohort_index
 from src.metauq_nfcore import ingest_nfcore_mag_outputs
+from src.metauq_orchestrator import AmbiguousInputError, launch_unified_auto
 from src.metauq_pathways import write_pathway_summary
 from src.metauq_preflight import run_preflight_doctor, write_samplesheet
 from src.metauq_recovery import inspect_recovery
-from src.metauq_report import build_interactive_report
 from src.metauq_verify import verify_stage_deliverable, write_verification_receipt
 from src.schemas import FORECAST_RECOVERY_COLS, PATHWAY_CALIBRATION_EXTRA_COLS, PRUNE_DECOYS_COLS
 
@@ -96,6 +97,8 @@ def cmd_calibrate_replicon(args: argparse.Namespace) -> None:
         out_summary_tsv=Path(args.out_summary),
         plasmid_score_threshold=args.plasmid_threshold,
         feature_table=Path(args.feature_table) if args.feature_table else None,
+        coverage_matrix_path=Path(args.coverage_matrix) if args.coverage_matrix else None,
+        min_host_corr=args.min_host_corr,
     )
     by_cls = {s.replicon_class: s for s in summaries}
     c_ret = by_cls["chromosome"].bp_retention
@@ -305,9 +308,45 @@ def cmd_export(args: argparse.Namespace) -> None:
     print(f"Exported downstream bundle ({len(exported)} files) -> {args.output_dir}")
 
 
-def cmd_report(args: argparse.Namespace) -> None:
-    out = build_interactive_report(Path(args.results_dir), Path(args.output))
-    print(f"Wrote interactive MetaUQ report -> {out}")
+def cmd_auto(args: argparse.Namespace) -> None:
+    outdir = Path(args.outdir or args.outdir_pos or "./results_metauq")
+    try:
+        rc, res = launch_unified_auto(
+            args.input,
+            outdir,
+            bam=args.bam,
+            domain=args.domain,
+            read_type=args.read_type,
+            input_role=args.input_role,
+            db_root=args.db_root,
+            executor=args.executor,
+            runtime=args.runtime,
+            site_config=args.site_config,
+            work_dir=Path(args.work_dir) if args.work_dir else None,
+            stub_run=args.stub_run,
+            hash_inputs=args.hash_inputs,
+            plan_only=args.plan_only,
+            resume=args.resume,
+            assembly_mode=args.assembly_mode,
+            sr_assembler=args.sr_assembler,
+            bin_refiner=args.bin_refiner,
+        )
+    except (AmbiguousInputError, ValueError, FileNotFoundError) as exc:
+        raise SystemExit(f"[AUTO INPUT ERROR] {exc}") from exc
+    print(
+        f"MetaUQ auto complete (plan={res['plan']['plan_id'][:12]}, "
+        f"samples={len(res['plan']['samples'])}) -> {outdir / 'INDEX.md'}"
+    )
+    if rc:
+        raise SystemExit(rc)
+
+
+def cmd_index(args: argparse.Namespace) -> None:
+    payload = evaluate_cohort_index(Path(args.outdir))
+    print(
+        f"Wrote MetaUQ unified result index ({len(payload['samples'])} samples) -> "
+        f"{Path(args.outdir) / 'INDEX.md'}"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -336,6 +375,8 @@ def build_parser() -> argparse.ArgumentParser:
     p3.add_argument("--out-summary", required=True)
     p3.add_argument("--plasmid-threshold", type=float, default=0.70)
     p3.add_argument("--feature-table", default=None, help="Optional TSV (contig_id, feature_type, feature_name) for AMR/VF/AMP rescue")
+    p3.add_argument("--coverage-matrix", default=None, help="Optional multi-sample contig depth TSV (JGI or generic) for plasmid-host coabundance audit")
+    p3.add_argument("--min-host-corr", type=float, default=0.70, help="Minimum Pearson r with host chromosomes to confirm binned plasmids")
     p3.set_defaults(func=cmd_calibrate_replicon)
 
     p4 = sub.add_parser("calibrate-pathways", help="Apply FP-budgeted gating to pathway fullness scores")
@@ -440,10 +481,31 @@ def build_parser() -> argparse.ArgumentParser:
     exp.add_argument("--manifest", default=None)
     exp.set_defaults(func=cmd_export)
 
-    rep = sub.add_parser("report", help="Generate opt-in standalone HTML cohort evidence dashboard")
-    rep.add_argument("--results-dir", required=True)
-    rep.add_argument("--output", required=True)
-    rep.set_defaults(func=cmd_report)
+    auto_p = sub.add_parser("auto", help="One-command automatic pipeline: detect input -> write plan.json -> execute -> INDEX.md")
+    auto_p.add_argument("input", help="File, directory, glob, CSV samplesheet, or SRA accession")
+    auto_p.add_argument("outdir_pos", nargs="?", default=None, help="Output directory")
+    auto_p.add_argument("--outdir", "-o", default=None, help="Output directory")
+    auto_p.add_argument("--bam", default=None)
+    auto_p.add_argument("--domain", default="auto")
+    auto_p.add_argument("--read-type", default=None)
+    auto_p.add_argument("--input-role", choices=["genome", "contigs", "bins"], default=None)
+    auto_p.add_argument("--db-root", default=None)
+    auto_p.add_argument("--executor", choices=["local", "slurm"], default=None)
+    auto_p.add_argument("--runtime", choices=["apptainer", "singularity", "docker", "none"], default=None)
+    auto_p.add_argument("--site-config", default=None)
+    auto_p.add_argument("--work-dir", default=None)
+    auto_p.add_argument("--assembly-mode", choices=["single", "grouped", "coassembly"], default="single")
+    auto_p.add_argument("--sr-assembler", choices=["megahit", "metaspades"], default="megahit")
+    auto_p.add_argument("--bin-refiner", choices=["binette", "dastool"], default="binette")
+    auto_p.add_argument("--hash-inputs", action="store_true")
+    auto_p.add_argument("--plan-only", action="store_true")
+    auto_p.add_argument("--resume", "-resume", action="store_true", default=None)
+    auto_p.add_argument("-stub-run", "--stub-run", dest="stub_run", action="store_true")
+    auto_p.set_defaults(func=cmd_auto)
+
+    idx_p = sub.add_parser("index", help="Build INDEX.md, cohort_index.json, and cohort_summary.tsv from an output directory")
+    idx_p.add_argument("--outdir", required=True)
+    idx_p.set_defaults(func=cmd_index)
     return p
 
 

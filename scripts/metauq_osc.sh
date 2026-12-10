@@ -2,6 +2,7 @@
 # MetaUQ One-Command OSC Launcher (Zero-Boilerplate Automation for Ke Lab)
 #
 # Usage:
+#   ./scripts/metauq_osc.sh auto <input> <outdir> [auto options]
 #   ./scripts/metauq_osc.sh core <inputs.csv> <run_directory> [core plan options]
 #   ./scripts/metauq_osc.sh core-resume <run_directory>
 #   ./scripts/metauq_osc.sh plugin <input_dir> [outdir]
@@ -16,6 +17,30 @@
 
 set -euo pipefail
 MODE="${1:-help}"
+if [[ "$MODE" == auto ]]; then
+    repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+    SCRATCH="${METAUQ_SCRATCH:-/fs/scratch/PCON0721/MetaUQ}"
+    export HOME="${HOME:-${SCRATCH}/home_fake}"
+    export NXF_HOME="${NXF_HOME:-${SCRATCH}/nxf_home}"
+    if [[ -z ${METAUQ_DB_ROOT:-} ]]; then
+        if [[ -d "${SCRATCH}/unified_osc_dbs" ]]; then
+            export METAUQ_DB_ROOT="${SCRATCH}/unified_osc_dbs"
+        elif [[ -d "${SCRATCH}/db" ]]; then
+            export METAUQ_DB_ROOT="${SCRATCH}/db"
+        fi
+    fi
+    core_tmpdir=${APPTAINERENV_TMPDIR:-${TMPDIR:-/tmp}}
+    if (( $(printf '%s' "$core_tmpdir" | wc -c) > 64 )); then core_tmpdir=/tmp; fi
+    export TMPDIR="$core_tmpdir"
+    shift
+    [[ $# -ge 2 ]] || { echo 'Usage: metauq_osc.sh auto INPUT OUTDIR [options]' >&2; exit 2; }
+    export METAUQ_EXECUTOR="${METAUQ_EXECUTOR:-slurm}"
+    export METAUQ_RUNTIME="${METAUQ_RUNTIME:-apptainer}"
+    if [[ -n ${METAUQ_SITE_CONFIG:-} ]]; then
+        set -- "$@" --site-config "$METAUQ_SITE_CONFIG"
+    fi
+    exec "$repo/scripts/metauq" auto "$@"
+fi
 if [[ "$MODE" == core || "$MODE" == core-resume ]]; then
     repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
     # Nextflow forwards the host TMPDIR to Apptainer/Singularity after clearing the environment.
@@ -58,8 +83,8 @@ if [[ "$MODE" == core || "$MODE" == core-resume ]]; then
 fi
 
 INPUT="${2:-}"
-ESS="/fs/ess/PCON0721/Ke_lab/Elias/MetaUQ"
-SCRATCH="/fs/scratch/PCON0721/MetaUQ"
+ESS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SCRATCH="${METAUQ_SCRATCH:-/fs/scratch/PCON0721/MetaUQ}"
 OUTDIR="${3:-${ESS}/results/metauq_run_$(date +%Y%m%d)}"
 
 export HOME="${SCRATCH}/home_fake"

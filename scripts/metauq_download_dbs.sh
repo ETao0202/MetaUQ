@@ -60,6 +60,13 @@ run_with_container() {
   fi
 }
 
+# 0. Bundled default MICOM medium TSV
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+if [[ ! -s "${DB_DIR}/micom_medium.tsv" && -s "${REPO_ROOT}/assets/default_micom_medium.tsv" ]]; then
+  cp "${REPO_ROOT}/assets/default_micom_medium.tsv" "${DB_DIR}/micom_medium.tsv"
+  echo "[Default] Installed bundled micom_medium.tsv into ${DB_DIR}/micom_medium.tsv"
+fi
+
 # 1. Sylph GTDB-R220 pre-sketched database (~13 GB)
 if [[ ! -s "${DB_DIR}/gtdb-r220-c200-dbv1.syldb" ]]; then
   echo "[Core 1/3] Downloading Sylph GTDB-R220 database..."

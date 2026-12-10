@@ -187,7 +187,7 @@ process AUTO_BAKTA_MAG {
 
     output:
     tuple val(meta), path("${meta.id}.bakta/*.gff3"), path("${meta.id}.bakta/*.tsv"), emit: annotation
-    tuple val(meta), path("${meta.id}.bakta/*.faa"), emit: proteins
+    tuple val(meta), path("${meta.id}.bakta/${meta.id}.faa"), emit: proteins
 
     script:
     """
@@ -196,6 +196,7 @@ process AUTO_BAKTA_MAG {
         --output '${meta.id}.bakta' "\${input[0]}"
     test -s '${meta.id}.bakta/${meta.id}.gff3'
     test -s '${meta.id}.bakta/${meta.id}.tsv'
+    test -s '${meta.id}.bakta/${meta.id}.faa'
     """
 
     stub:
@@ -273,7 +274,7 @@ process AUTO_EGGNOG_FUNCTION {
     publishDir { "${params.outdir}/auto/${meta.domain == 'eukaryote' ? 'eukaryotic_functions' : 'mag_plugins/eggnog'}" }, mode: 'copy'
 
     input:
-    tuple val(meta), path(proteins, stageAs: 'query.faa')
+    tuple val(meta), path(proteins, stageAs: 'proteins/*')
     path database, stageAs: 'database'
 
     output:
@@ -281,7 +282,8 @@ process AUTO_EGGNOG_FUNCTION {
 
     script:
     """
-    emapper.py -m diamond -i query.faa --itype proteins --cpu ${task.cpus} --data_dir database -o '${meta.id}'
+    faa_in=\$(ls proteins/*.fa* | grep -v '\\.hypotheticals\\.faa\$' | head -n 1)
+    emapper.py -m diamond -i "\$faa_in" --itype proteins --cpu ${task.cpus} --data_dir database -o '${meta.id}'
     """
 
     stub:

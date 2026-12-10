@@ -209,13 +209,52 @@ def audit_replicon_binning(
     return annotated, summaries
 
 
+def load_coverage_matrix(coverage_path: Path | None) -> dict[str, list[float]]:
+    """Load cross-sample contig coverage vectors from generic TSV or JGI depth TSV."""
+    if coverage_path is None or not coverage_path.exists():
+        return {}
+    matrix: dict[str, list[float]] = {}
+    with coverage_path.open() as fh:
+        reader = csv.DictReader(fh, delimiter="\t")
+        fields = list(reader.fieldnames or [])
+        if not fields:
+            return {}
+        id_col = "contigName" if "contigName" in fields else ("contig_id" if "contig_id" in fields else fields[0])
+        if "contigName" in fields and "totalAvgDepth" in fields:
+            # jgi_summarize_bam_contig_depths output: ignore variance columns (*-var) and metadata
+            cov_cols = [
+                c
+                for c in fields
+                if c not in {"contigName", "contigLen", "totalAvgDepth"} and not c.endswith("-var")
+            ]
+        else:
+            cov_cols = [c for c in fields if c != id_col]
+        if not cov_cols:
+            return {}
+        for row in reader:
+            cid = str(row.get(id_col, "") or "").strip()
+            if not cid:
+                continue
+            vec: list[float] = []
+            for col in cov_cols:
+                try:
+                    vec.append(float(row.get(col, 0.0) or 0.0))
+                except ValueError:
+                    vec.append(0.0)
+            matrix[cid] = vec
+    return matrix
+
+
 def run_replicon_audit_files(
     input_tsv: Path,
     out_contigs_tsv: Path,
     out_summary_tsv: Path,
     plasmid_score_threshold: float = 0.70,
     feature_table: Path | None = None,
+    coverage_matrix_path: Path | None = None,
+    min_host_corr: float = 0.70,
 ) -> list[RepliconAuditSummary]:
+    """Run replicon binning audit and optional cross-sample plasmid-host coabundance verification."""
     with input_tsv.open() as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     fmap = load_feature_map(feature_table)
@@ -224,10 +263,16 @@ def run_replicon_audit_files(
         plasmid_score_threshold=plasmid_score_threshold,
         feature_map=fmap,
     )
+    cov_matrix = load_coverage_matrix(coverage_matrix_path)
+    contig_cols = list(REPLICON_CONTIG_COLS)
+    if cov_matrix:
+        annotated = verify_plasmid_host_coabundance(annotated, cov_matrix, min_corr=min_host_corr)
+        if "host_coabundance_r" not in contig_cols:
+            contig_cols.append("host_coabundance_r")
 
     out_contigs_tsv.parent.mkdir(parents=True, exist_ok=True)
     with out_contigs_tsv.open("w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=REPLICON_CONTIG_COLS, delimiter="\t")
+        w = csv.DictWriter(fh, fieldnames=contig_cols, delimiter="\t", extrasaction="ignore")
         w.writeheader()
         w.writerows(annotated)
 

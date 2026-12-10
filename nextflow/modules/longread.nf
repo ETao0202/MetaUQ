@@ -183,10 +183,19 @@ process METAUQ_SEMIBIN_LONGREAD {
     script:
     """
     set -o pipefail
-    SemiBin2 single_easy_bin -i contigs.fa -b "${bam}" -o semibin \
-        --sequencing-type long_read --threads ${task.cpus}
-    mkdir bins
+    mkdir -p bins semibin
     printf 'contig_id\tbin_id\n' > bin_assignments.tsv
+    if ! SemiBin2 single_easy_bin -i contigs.fa -b "${bam}" -o semibin \
+        --sequencing-type long_read --threads ${task.cpus} > semibin2.log 2>&1; then
+        cat semibin2.log >&2
+        if grep -qiE "Number of bins prior to reclustering: 0|orfs\\.faa is empty" semibin2.log; then
+            echo "SemiBin2 long-read yielded 0 bins prior to reclustering; emitting empty bin directory." >&2
+        else
+            exit 1
+        fi
+    else
+        cat semibin2.log >&2
+    fi
     shopt -s nullglob
     for bin in semibin/output_bins/*.fa.gz; do
         cp -- "\$bin" bins/
