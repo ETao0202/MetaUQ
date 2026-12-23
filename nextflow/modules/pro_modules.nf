@@ -100,7 +100,8 @@ process V1_MOBSUITE_PLASMID_TYPE {
 process V1_COMEBIN_BIN {
     tag "$meta.id"
     label 'process_high'
-    container 'quay.io/biocontainers/comebin:1.0.3--hdfd78af_0'
+    container { params.use_gpu.toString() == 'true' ? params.comebin_gpu_container : 'quay.io/biocontainers/comebin:1.0.3--hdfd78af_0' }
+    containerOptions { params.use_gpu.toString() == 'true' ? '--nv' : '' }
     publishDir "${params.outdir}/v1_comebin", mode: 'copy'
 
     input:
@@ -111,6 +112,9 @@ process V1_COMEBIN_BIN {
 
     script:
     """
+    export OMP_NUM_THREADS="${task.cpus}"
+    export OPENBLAS_NUM_THREADS="${task.cpus}"
+    export MKL_NUM_THREADS="${task.cpus}"
     mkdir -p bam_in comebin_out ${meta.id}_comebin_bins
     ln -sf "\$(readlink -f ${bam})" bam_in/
     ln -sf "\$(readlink -f ${bai})" bam_in/
@@ -202,7 +206,12 @@ process V1_GTDBTK_CLASSIFY {
     script:
     """
     export GTDBTK_DATA_PATH="${gtdbtk_db}"
-    gtdbtk classify_wf --genome_dir ${bin_dir} --out_dir gtdbtk_out --cpus ${task.cpus} --skip_ani_screen
+    SCRATCH_ARG=""
+    if [ "${task.memory ? task.memory.toGiga() : 64}" -lt 192 ]; then
+        mkdir -p gtdbtk_scratch
+        SCRATCH_ARG="--scratch_dir gtdbtk_scratch"
+    fi
+    gtdbtk classify_wf --genome_dir ${bin_dir} --out_dir gtdbtk_out --cpus ${task.cpus} --pplacer_cpus 1 --skip_ani_screen \$SCRATCH_ARG
     cat gtdbtk_out/classify/gtdbtk.*.summary.tsv > ${meta.id}_gtdbtk_summary.tsv
     """
 
@@ -407,6 +416,62 @@ import sys
 from pathlib import Path
 
 
+def _solve_lp_sample(task_arg):
+    import sys
+    import time
+    from pathlib import Path
+    import pandas as pd
+    from micom import load_pickle
+
+    s_id, mfile, s_med_rows = task_arg
+    t0 = time.time()
+    com = load_pickle(str(Path('micom_models') / mfile))
+    ex_set = {r.id for r in com.exchanges}
+    valid_med = {}
+    for r, v in s_med_rows:
+        rs, fv = str(r), float(v)
+        if fv <= 0:
+            continue
+        if rs in ex_set:
+            valid_med[rs] = fv
+        elif rs.endswith('_e') and (rs[:-2] + '_m') in ex_set:
+            valid_med.setdefault(rs[:-2] + '_m', fv)
+    # Apply exchange bounds directly (avoid cobra's O(N^2) com.medium setter hang).
+    # For minimal media (<25 matched community exchanges), keep trace -1.0 background
+    # availability for unmatched exchanges to prevent auxotroph infeasibility and
+    # degenerate GLPK simplex cycling, and tag solver_mode honestly.
+    supplemented = len(valid_med) < 25
+    default_lb = -1.0 if supplemented else 0.0
+    solver_mode = 'lp_fba_supplemented' if supplemented else 'lp_fba'
+    for ex in com.exchanges:
+        ex.lower_bound = -valid_med[ex.id] if ex.id in valid_med else default_lb
+    try:
+        com.solver.configuration.timeout = 600
+    except Exception:
+        pass
+    try:
+        sol = com.optimize(fluxes=True, pfba=False)
+    except Exception as exc:
+        print(f'[MICOM] {s_id} optimize error after {time.time()-t0:.1f}s: {exc}', file=sys.stderr, flush=True)
+        return None, None
+    if sol is None or sol.members.empty:
+        print(f'[MICOM] {s_id} no solution after {time.time()-t0:.1f}s', file=sys.stderr, flush=True)
+        return None, None
+    mem = sol.members.loc[sol.members.index != 'medium'].copy()
+    mem['sample_id'] = s_id
+    mem['taxon'] = mem.index.astype(str)
+    mem['solver_mode'] = solver_mode
+    g_df = mem[['sample_id', 'taxon', 'abundance', 'growth_rate', 'reactions', 'metabolites', 'solver_mode']]
+    e_df = None
+    if sol.fluxes is not None and not sol.fluxes.empty:
+        fl = sol.fluxes.reset_index().melt(id_vars=['compartment'], var_name='reaction', value_name='flux')
+        fl = fl[fl['flux'].notna() & (fl['flux'].abs() > 1e-9)]
+        fl['sample_id'] = s_id
+        e_df = fl[['sample_id', 'compartment', 'reaction', 'flux']]
+    print(f'[MICOM] {s_id} done in {time.time()-t0:.1f}s (growth={sol.growth_rate:.4f}, mode={solver_mode}, matched={len(valid_med)})', file=sys.stderr, flush=True)
+    return g_df, e_df
+
+
 def main() -> None:
     try:
         if 'fork' in mp.get_all_start_methods():
@@ -485,31 +550,22 @@ def main() -> None:
             lp_mode = True
             samples_u = list(manifest['sample_id'].unique())
             proc_med = process_medium(medium, samples_u)
-            g_frames = []
-            e_frames = []
-            for s in samples_u:
-                mfile = manifest.loc[manifest['sample_id'] == s, 'file'].iloc[0]
-                com = load_pickle(str(Path('micom_models') / mfile))
-                s_med = proc_med[proc_med['sample_id'] == s]
-                valid_med = {
-                    str(r): float(v)
-                    for r, v in zip(s_med['reaction'], s_med['flux'])
-                    if str(r) in com.reactions and float(v) > 0
-                }
-                if valid_med:
-                    com.medium = valid_med
-                sol = com.optimize(fluxes=True, pfba=False)
-                if sol is not None and not sol.members.empty:
-                    mem = sol.members.loc[sol.members.index != 'medium'].copy()
-                    mem['sample_id'] = s
-                    mem['taxon'] = mem.index.astype(str)
-                    mem['solver_mode'] = 'lp_fba'
-                    g_frames.append(mem[['sample_id', 'taxon', 'abundance', 'growth_rate', 'reactions', 'metabolites', 'solver_mode']])
-                    if sol.fluxes is not None and not sol.fluxes.empty:
-                        fl = sol.fluxes.reset_index().melt(id_vars=['compartment'], var_name='reaction', value_name='flux')
-                        fl = fl[fl['flux'].notna() & (fl['flux'].abs() > 1e-9)]
-                        fl['sample_id'] = s
-                        e_frames.append(fl[['sample_id', 'compartment', 'reaction', 'flux']])
+            lp_tasks = [
+                (
+                    s,
+                    manifest.loc[manifest['sample_id'] == s, 'file'].iloc[0],
+                    list(zip(proc_med.loc[proc_med['sample_id'] == s, 'reaction'], proc_med.loc[proc_med['sample_id'] == s, 'flux'])),
+                )
+                for s in samples_u
+            ]
+            lp_workers = max(1, min(n_threads, 8, len(lp_tasks)))
+            if lp_workers > 1:
+                with mp.get_context('fork').Pool(processes=lp_workers) as pool:
+                    lp_results = pool.map(_solve_lp_sample, lp_tasks)
+            else:
+                lp_results = [_solve_lp_sample(t) for t in lp_tasks]
+            g_frames = [g for g, _ in lp_results if g is not None]
+            e_frames = [e for _, e in lp_results if e is not None]
             if g_frames:
                 growth = pd.concat(g_frames, ignore_index=True)
             if e_frames:
@@ -517,8 +573,9 @@ def main() -> None:
         if growth.empty or 'sample_id' not in growth:
             raise ValueError('MICOM produced no sample growth estimates.')
         grown = set(growth['sample_id'])
+        mode_map = dict(zip(growth['sample_id'], growth['solver_mode'])) if 'solver_mode' in growth else {}
         statuses = [
-            (sample, 'no_solution' if state == 'modeled' and sample not in grown else ('lp_fba_modeled' if lp_mode and state == 'modeled' else state), share, count)
+            (sample, 'no_solution' if state == 'modeled' and sample not in grown else (mode_map.get(sample, 'lp_fba_modeled') if lp_mode and state == 'modeled' else state), share, count)
             for sample, state, share, count in statuses
         ]
         growth.to_csv('micom_growth_rates.tsv', sep='\\t', index=False)
@@ -576,7 +633,9 @@ process V1_BAKTA_ANNOTATE {
     for fa in ${nrmag_dir}/*.fa ${nrmag_dir}/*.fna; do
         [ -f "\$fa" ] || continue
         base=\$(basename "\$fa" | sed 's/\\.[^.]*\$//')
-        bakta --db ${bakta_db} --threads ${task.cpus} --output "bakta_\${base}" "\$fa"
+        mkdir -p .bakta_tmp
+        bakta --db ${bakta_db} --threads ${task.cpus} --tmp-dir "\$PWD/.bakta_tmp" --output "bakta_\${base}" "\$fa"
+        rm -rf .bakta_tmp
         cp "bakta_\${base}/\${base}.gff3" gff_dir/
     done
     """
@@ -603,8 +662,28 @@ process V1_PANAROO_PANGENOME {
     script:
     """
     mkdir -p panaroo_out
-    if [ "\$(ls -1 ${gff_dir}/*.gff3 2>/dev/null | wc -l)" -ge 2 ]; then
-        panaroo -i ${gff_dir}/*.gff3 -o panaroo_out --clean-mode strict -t ${task.cpus}
+    mapfile -t GFF_FILES < <(find -L ${gff_dir} -maxdepth 2 -type f \\( -name '*.gff3' -o -name '*.gff' \\) | sort)
+    PANAROO_EXTRA=""
+    if [ "\${#GFF_FILES[@]}" -gt 40 ]; then
+        PANAROO_EXTRA="-f 0.85"
+    fi
+    if [ "\${#GFF_FILES[@]}" -ge 2 ]; then
+        if ! panaroo -i "\${GFF_FILES[@]}" -o panaroo_out --clean-mode strict --remove-invalid-genes \$PANAROO_EXTRA -t ${task.cpus} 2>panaroo.err; then
+            if grep -qE "Nearly all clusters have been trimmed|No clusters left" panaroo.err; then
+                rm -rf panaroo_out && mkdir -p panaroo_out
+                if ! panaroo -i "\${GFF_FILES[@]}" -o panaroo_out --clean-mode sensitive -c 0.80 --remove-invalid-genes \$PANAROO_EXTRA -t ${task.cpus} 2>>panaroo.err; then
+                    cat panaroo.err >&2
+                    if grep -qE "Nearly all clusters have been trimmed|No clusters left" panaroo.err; then
+                        echo "Gene,Non-unique Gene name,Annotation" > panaroo_out/gene_presence_absence.csv
+                    else
+                        exit 1
+                    fi
+                fi
+            else
+                cat panaroo.err >&2
+                exit 1
+            fi
+        fi
     else
         echo "Gene,Non-unique Gene name,Annotation" > panaroo_out/gene_presence_absence.csv
     fi

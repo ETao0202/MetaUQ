@@ -318,6 +318,14 @@ def cmd_auto(args: argparse.Namespace) -> None:
             domain=args.domain,
             read_type=args.read_type,
             input_role=args.input_role,
+            from_step=args.from_step,
+            skip_mag_qc=True if args.skip_mag_qc else None,
+            skip_mag_derep=True if args.skip_mag_derep else None,
+            analyses=args.analyses,
+            plugins=args.plugins,
+            use_gpu=args.use_gpu,
+            threads=args.threads,
+            max_memory_gb=args.max_memory_gb,
             db_root=args.db_root,
             executor=args.executor,
             runtime=args.runtime,
@@ -489,6 +497,19 @@ def build_parser() -> argparse.ArgumentParser:
     auto_p.add_argument("--domain", default="auto")
     auto_p.add_argument("--read-type", default=None)
     auto_p.add_argument("--input-role", choices=["genome", "contigs", "bins"], default=None)
+    auto_p.add_argument(
+        "--from-step",
+        choices=["auto", "qc", "assembly", "binning", "quality", "mag_qc", "taxonomy", "annotation", "step2", "pathways", "pangenome", "gem"],
+        default="auto",
+        help="Start directly from an intermediate stage (e.g. --from-step annotation / step2 for pre-built MAGs)",
+    )
+    auto_p.add_argument("--analyses", default=None, help="Comma-separated analysis stages (or 'all' / 'none')")
+    auto_p.add_argument("--plugins", default=None, help="Comma-separated annotation plugins (cazy,eggnog,kofam or 'none')")
+    auto_p.add_argument("--skip-mag-qc", action="store_true", help="Skip CheckM2 QC filtering for already-verified MAGs")
+    auto_p.add_argument("--skip-mag-derep", action="store_true", help="Skip skani dereplication for already-dereplicated MAGs")
+    auto_p.add_argument("--use-gpu", action="store_true", help="Enable GPU acceleration for COMEBin (--nv CUDA container)")
+    auto_p.add_argument("--threads", type=int, default=None, help="Cap total CPU threads (auto-detected if omitted)")
+    auto_p.add_argument("--max-memory-gb", type=int, default=None, help="Cap total memory in GiB (auto-detected if omitted)")
     auto_p.add_argument("--db-root", default=None)
     auto_p.add_argument("--executor", choices=["local", "slurm"], default=None)
     auto_p.add_argument("--runtime", choices=["apptainer", "singularity", "docker", "none"], default=None)

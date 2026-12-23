@@ -718,7 +718,18 @@ def autoRequest() {
             rows = Channel.value(autoSamples([[sample_id: autoGenomeName(assemblies.first().name),
                 contigs: assemblies.first().toString(), bam: alignments.first().toString()]], base, defaultDomain, platform))
         } else if (roleOpt == 'bins' && inputPath?.isDirectory()) {
-            rows = Channel.value(autoSamples([[sample_id: inputPath.name, bins_dir: inputPath.toString()]], base, defaultDomain, platform))
+            def fastaRe = /(?i).+\.(fa|fna|fasta)(\.gz)?$/
+            def hasTop = assemblies.any { it.name ==~ fastaRe }
+            def subBins = inputPath.listFiles().findAll { sub ->
+                sub.isDirectory() && sub.listFiles()?.any { f -> f.isFile() && f.size() > 0 && f.name ==~ fastaRe }
+            }.sort { it.name }
+            if (!hasTop && subBins) {
+                rows = Channel.value(autoSamples(subBins.collect { sub ->
+                    [sample_id: sub.name, bins_dir: sub.toString()]
+                }, base, defaultDomain, platform))
+            } else {
+                rows = Channel.value(autoSamples([[sample_id: inputPath.name, bins_dir: inputPath.toString()]], base, defaultDomain, platform))
+            }
         } else {
             def field = roleOpt == 'contigs' ? 'contigs' : 'genome'
             rows = Channel.value(autoSamples(assemblies.collect {
@@ -807,8 +818,9 @@ workflow AUTO_ANALYSIS {
         def eukFunctions = eukGenes &&
             ((eggnogPath?.resolve('eggnog.db')?.isFile() && eggnogPath?.resolve('eggnog_proteins.dmnd')?.isFile()) ||
             (workflow.stubRun && params.eggnog_db))
+        def skipMagQc = params.skip_mag_qc.toString() == 'true'
         def refine = shortRoute.comebin && records.any { it[0].source in ['short', 'short_se', 'sra', 'hybrid'] }
-        def checkm = (prok || refine) ? autoCheckM2(dbRoot, skipMissing, noDb) : noDb
+        def checkm = ((prok && !skipMagQc) || refine) ? autoCheckM2(dbRoot, skipMissing, noDb) : noDb
         def taxonomyDb = resolveAutoDir(dbRoot, params.gtdbtk_db, 'gtdbtk_db', 'metadata/metadata.txt', 'GTDB-Tk R220 database', prok && analyses.contains('taxonomy'), skipMissing, noDb)
         if (taxonomyDb != noDb && !workflow.stubRun &&
             !taxonomyDb.resolve('metadata/metadata.txt').readLines().any { it.trim() ==~ /(?i)VERSION_DATA\s*=\s*r220/ }) {
@@ -1195,43 +1207,54 @@ workflow AUTO_ANALYSIS {
         unresolved: true
     }
 
-    // Batch CheckM2 per sample to eliminate per-MAG container startup overhead
-    prokBatched = typed.prok
-        .map { meta, genome -> tuple(meta.input_id ?: meta.sample, tuple(meta.id, genome.name), genome) }
-        .groupTuple()
-    checkmInputs = prokBatched.combine(checkmRefineDbCh)
-    AUTO_CHECKM2_BATCH(
-        checkmInputs.map { sample_id, pairs, gs, db -> tuple(sample_id, pairs, gs) },
-        checkmInputs.map { sample_id, pairs, gs, db -> db }
-    )
-    batchScores = AUTO_CHECKM2_BATCH.out.quality.flatMap { sample_id, report ->
-        def lines = report.readLines().findAll { it.trim() }
-        def cols = lines[0].split('\t', -1).toList()
-        def iName = cols.indexOf('Name')
-        def iComp = cols.indexOf('Completeness')
-        def iCont = cols.indexOf('Contamination')
-        lines.drop(1).collect { ln ->
-            def vals = ln.split('\t', -1)
-            tuple(vals[iName], [vals[iComp].toBigDecimal(), vals[iCont].toBigDecimal()])
+    if (params.skip_mag_qc.toString() == 'true') {
+        scored = typed.prok.map { meta, genome -> tuple(meta, genome, true, [100.0, 0.0]) }
+        accepted = typed.prok.map { meta, genome -> tuple(meta, genome, [100.0, 0.0]) }
+    } else {
+        // Batch CheckM2 per sample to eliminate per-MAG container startup overhead
+        prokBatched = typed.prok
+            .map { meta, genome -> tuple(meta.input_id ?: meta.sample, tuple(meta.id, genome.name), genome) }
+            .groupTuple()
+        checkmInputs = prokBatched.combine(checkmRefineDbCh)
+        AUTO_CHECKM2_BATCH(
+            checkmInputs.map { sample_id, pairs, gs, db -> tuple(sample_id, pairs, gs) },
+            checkmInputs.map { sample_id, pairs, gs, db -> db }
+        )
+        batchScores = AUTO_CHECKM2_BATCH.out.quality.flatMap { sample_id, report ->
+            def lines = report.readLines().findAll { it.trim() }
+            def cols = lines[0].split('\t', -1).toList()
+            def iName = cols.indexOf('Name')
+            def iComp = cols.indexOf('Completeness')
+            def iCont = cols.indexOf('Contamination')
+            lines.drop(1).collect { ln ->
+                def vals = ln.split('\t', -1)
+                tuple(vals[iName], [vals[iComp].toBigDecimal(), vals[iCont].toBigDecimal()])
+            }
         }
-    }
-    scored = typed.prok.map { meta, genome -> tuple(meta.id, meta, genome) }
-        .join(batchScores, failOnMismatch: true, failOnDuplicate: true)
-        .map { id, meta, genome, scores ->
-            def passes = scores[0] >= params.mag_min_completeness.toString().toBigDecimal() &&
-                scores[1] <= params.mag_max_contamination.toString().toBigDecimal()
-            return tuple(meta, genome, passes, scores)
-        }
+        scored = typed.prok.map { meta, genome -> tuple(meta.id, meta, genome) }
+            .join(batchScores, failOnMismatch: true, failOnDuplicate: true)
+            .map { id, meta, genome, scores ->
+                def passes = scores[0] >= params.mag_min_completeness.toString().toBigDecimal() &&
+                    scores[1] <= params.mag_max_contamination.toString().toBigDecimal()
+                return tuple(meta, genome, passes, scores)
+            }
 
-    accepted = scored.filter { meta, genome, passed, scores -> passed }
-        .map { meta, genome, passed, scores -> tuple(meta, genome, scores) }
+        accepted = scored.filter { meta, genome, passed, scores -> passed }
+            .map { meta, genome, passed, scores -> tuple(meta, genome, scores) }
+    }
     AUTO_STAGE_MAG(accepted)
     AUTO_CATALOG_INPUT(AUTO_STAGE_MAG.out.staged.map { genome, quality -> genome }.toList())
     catalogInput = AUTO_CATALOG_INPUT.out
-    V1_SKANI_TRIANGLE(catalogInput)
-    V1_DEREP_NRMAG_SKANI(catalogInput, V1_SKANI_TRIANGLE.out.pairs,
-        AUTO_STAGE_MAG.out.staged.map { genome, quality -> quality }.toList())
-    catalog = V1_DEREP_NRMAG_SKANI.out.nrmag_dir
+    def derepReceiptCh = Channel.empty()
+    if (params.skip_mag_derep.toString() == 'true') {
+        catalog = catalogInput
+    } else {
+        V1_SKANI_TRIANGLE(catalogInput)
+        V1_DEREP_NRMAG_SKANI(catalogInput, V1_SKANI_TRIANGLE.out.pairs,
+            AUTO_STAGE_MAG.out.staged.map { genome, quality -> quality }.toList())
+        catalog = V1_DEREP_NRMAG_SKANI.out.nrmag_dir
+        derepReceiptCh = V1_DEREP_NRMAG_SKANI.out.receipt
+    }
     nonemptyCatalog = catalog.filter { directory -> directory.listFiles().any { it.name.endsWith('.fa') } }
 
     guncPaired = nonemptyCatalog.filter { analyses.contains('chimera') }.combine(chimeraDbCh)
@@ -1452,7 +1475,7 @@ workflow AUTO_ANALYSIS {
             .mix(METAUQ_PRUNE_DECOYS.out.pruned_table.map { it[1] })
             .mix(calibratedPathways)
             .mix(METAUQ_COMPARE_REFERENCES.out.json.map { it[1] })
-            .mix(V1_DEREP_NRMAG_SKANI.out.receipt)
+            .mix(derepReceiptCh)
             .collect()
         METAUQ_AUDIT(auditInputs, manifestFile, ssFile)
     }
@@ -1489,7 +1512,7 @@ workflow AUTO_ANALYSIS {
             resolved.flatMap { info ->
                 def misses = []
                 if (!workflow.stubRun) {
-                    if (info.checkm.name == 'NO_FEATURES') misses << autoStatus(cohortMeta, 'checkm2', 'missing_database')
+                    if (info.checkm.name == 'NO_FEATURES' && params.skip_mag_qc.toString() != 'true') misses << autoStatus(cohortMeta, 'checkm2', 'missing_database')
                     if (info.taxonomyDb.name == 'NO_FEATURES' && analyses.contains('taxonomy')) misses << autoStatus(cohortMeta, 'taxonomy', 'missing_database')
                     if (info.chimeraDb.name == 'NO_FEATURES' && analyses.contains('chimera')) misses << autoStatus(cohortMeta, 'chimera', 'missing_database')
                     if (info.bakta.name == 'NO_FEATURES' && (analyses.contains('annotation') || plugins)) misses << autoStatus(cohortMeta, 'bakta', 'missing_database')
@@ -1507,8 +1530,11 @@ workflow AUTO_ANALYSIS {
             AUTO_GUNC.out.report.map { report -> autoStatus(cohortMeta, 'chimera', 'produced', report.name) },
             AUTO_GTDB_TK.out.reports.map { reports -> autoStatus(cohortMeta, 'taxonomy', 'produced', reports.name) },
             routed.map { meta, genome -> autoStatus(meta, 'domain', meta.domain == 'undetermined' ? 'unresolved' : 'routed', meta.evidence) },
-            scored.map { meta, genome, passed, scores -> autoStatus(meta, 'checkm2',
-                passed ? 'passed_threshold' : 'below_quality_gate', "completeness=${scores[0]};contamination=${scores[1]}") },
+            scored.map { meta, genome, passed, scores ->
+                params.skip_mag_qc.toString() == 'true'
+                    ? autoStatus(meta, 'checkm2', 'skipped_by_user', 'skip_mag_qc=true')
+                    : autoStatus(meta, 'checkm2', passed ? 'passed_threshold' : 'below_quality_gate', "completeness=${scores[0]};contamination=${scores[1]}")
+            },
             representatives.map { meta, genome -> autoStatus(meta, 'catalog', 'representative', genome.name) },
             abundances.combine(quantCatalog).map { meta, table, directory ->
                 def populated = directory.listFiles().any { it.name.endsWith('.fa') }

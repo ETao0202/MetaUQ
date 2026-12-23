@@ -1,0 +1,8 @@
+pipeline	sample	n_bins	hq_bins	mq_bins	hq_plus_mq	mean_completeness	mean_contamination	gunc_evaluated	gunc_pass	gunc_pass_rate	truth_genomes_total	truth_recovered	truth_recovery_rate	mean_aligned_fraction	mean_exact_purity	recovered_ids	median_contig_n50	mean_contigs_per_bin	skani_matched_18	skani_rec_99_85_95	skani_rec_99_90_95	skani_mean_ani	skani_mean_align_ref	skani_mean_align_query
+metauq	DRR466876_Cell	18	18	0	18	99.886	0.849	18	17	0.9444	18	0	0.0	0.6241	0.682		145080.5	51.3	18	17	10	99.981	91.152	99.389
+metauq	DRR466894_DNA	18	18	0	18	99.858	0.849	18	17	0.9444	18	0	0.0	0.5872	0.6388		147870.0	51.7	18	16	11	99.979	91.322	99.188
+metauq	nrmag_catalog	18	18	0	18	99.891	0.783	18	17	0.9444	18	0	0.0	0.6125	0.6718		145080.5	50.6	18	16	10	99.98	91.014	99.406
+metawrap	DRR466876_Cell	18	18	0	18	99.913	0.957	18	15	0.8333	18	2	0.1111	0.7142	0.7795	GCF_000011065.1,GCF_002234575.2	129348.5	58.8	18	14	11	99.99	91.107	98.701
+metawrap	DRR466894_DNA	18	17	1	18	99.155	0.97	18	16	0.8889	18	2	0.1111	0.7068	0.7818	GCF_000011065.1,GCF_000012845.1	112796.5	63.3	18	13	10	99.984	90.731	98.896
+tofu_maapo	DRR466876_Cell	18	18	0	18	99.407	1.054	18	14	0.7778	18	0	0.0	0.6173	0.674		135046.5	51.0	18	15	11	99.981	91.066	98.889
+tofu_maapo	DRR466894_DNA	18	18	0	18	99.883	0.942	18	16	0.8889	18	0	0.0	0.5907	0.6317		142244.5	51.7	18	15	11	99.979	92.208	98.534

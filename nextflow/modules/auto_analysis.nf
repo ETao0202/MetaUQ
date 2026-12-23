@@ -191,9 +191,12 @@ process AUTO_BAKTA_MAG {
 
     script:
     """
+    mkdir -p .tmp .bakta_tmp
+    export TMPDIR="\$PWD/.tmp"
     input=(genome/*)
-    bakta --meta --db database --threads ${task.cpus} --prefix '${meta.id}' \\
+    bakta --meta --db database --threads ${task.cpus} --tmp-dir "\$PWD/.bakta_tmp" --prefix '${meta.id}' \\
         --output '${meta.id}.bakta' "\${input[0]}"
+    rm -rf .tmp .bakta_tmp
     test -s '${meta.id}.bakta/${meta.id}.gff3'
     test -s '${meta.id}.bakta/${meta.id}.tsv'
     test -s '${meta.id}.bakta/${meta.id}.faa'
@@ -282,8 +285,11 @@ process AUTO_EGGNOG_FUNCTION {
 
     script:
     """
+    mkdir -p .tmp
+    export TMPDIR="\$PWD/.tmp"
     faa_in=\$(ls proteins/*.fa* | grep -v '\\.hypotheticals\\.faa\$' | head -n 1)
-    emapper.py -m diamond -i "\$faa_in" --itype proteins --cpu ${task.cpus} --data_dir database -o '${meta.id}'
+    emapper.py -m diamond -i "\$faa_in" --itype proteins --cpu ${task.cpus} --temp_dir "\$PWD/.tmp" --data_dir database -o '${meta.id}'
+    rm -rf .tmp
     """
 
     stub:

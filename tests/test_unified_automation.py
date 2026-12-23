@@ -12,7 +12,9 @@ from pathlib import Path
 from src.metauq_index import evaluate_cohort_index
 from src.metauq_orchestrator import (
     AmbiguousInputError,
+    _detect_host_resources,
     _expand_third_party_dir,
+    _write_auto_resource_config,
     build_auto_plan,
     discover_inputs,
     launch_unified_auto,
@@ -285,6 +287,54 @@ class TestUnifiedAutomation(unittest.TestCase):
             with (outdir / "pipeline_info" / "execution_trace.tsv").open() as fh:
                 statuses = {r["status"] for r in csv.DictReader(fh, delimiter="\t")}
             self.assertIn("CACHED", statuses)
+
+    def test_from_step_annotation_prebuilt_mags_and_resource_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            # 1. Host resource config clamps eggNOG/Bakta memory & maxForks cleanly
+            cfg = _write_auto_resource_config(root / "auto_resources.config", 16, 64)
+            cfg_txt = cfg.read_text(encoding="utf-8")
+            self.assertIn("executor.cpus = 16", cfg_txt)
+            self.assertIn("executor.memory = 64.GB", cfg_txt)
+            self.assertIn("maxForks = 1", cfg_txt)  # 64 // 40 = 1 concurrent eggNOG
+            cpus, mem = _detect_host_resources(max_cpus=4, max_memory_gb=16)
+            self.assertLessEqual(cpus, 4)
+            self.assertLessEqual(mem, 16)
+
+            # 2. Multi-sample pre-built MAG subdirectories + step2 direct entry
+            mags_root = root / "prebuilt_mags"
+            _write_fa(mags_root / "PatientA" / "mag1.fa", [("c1", "ACGTACGT" * 200)])
+            _write_fa(mags_root / "PatientB" / "mag2.fa", [("c2", "TGCATGCA" * 200)])
+            discovered = discover_inputs(str(mags_root), from_step="step2", domain="bacteria")
+            self.assertEqual([d["sample_id"] for d in discovered], ["PatientA", "PatientB"])
+            self.assertTrue(all(d["source"] == "bins_dir" for d in discovered))
+
+            # 3. Direct Step-2 run skips binning, CheckM2, and dRep even when checkm2_db is absent
+            db_root = root / "dbs_no_checkm2"
+            _make_full_mock_dbs(db_root)
+            shutil.rmtree(db_root / "checkm2_db")
+            outdir = root / "step2_out"
+            rc, res = launch_unified_auto(
+                str(mags_root),
+                outdir,
+                domain="bacteria",
+                from_step="step2",
+                db_root=db_root,
+                executor="local",
+                runtime="none",
+                stub_run=True,
+                hash_inputs=True,
+            )
+            self.assertEqual(rc, 0)
+            self.assertTrue(res["plan"]["execution"]["skip_mag_qc"])
+            self.assertTrue(res["plan"]["execution"]["skip_mag_derep"])
+
+            trace_text = (outdir / "pipeline_info" / "execution_trace.tsv").read_text(encoding="utf-8")
+            self.assertNotIn("AUTO_CHECKM2_BATCH", trace_text)
+            self.assertNotIn("V1_DEREP_NRMAG_SKANI", trace_text)
+            for expected_proc in ("AUTO_BAKTA_MAG", "AUTO_KOFAM", "AUTO_BACTERIAL_EGGNOG", "AUTO_DBCAN", "V1_PANAROO_PANGENOME", "AUTO_CARVEME_MAG"):
+                self.assertIn(expected_proc, trace_text)
 
 
 if __name__ == "__main__":

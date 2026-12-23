@@ -26,6 +26,155 @@ ONT_HDR_RE = re.compile(r"^@[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGN
 
 DEFAULT_MICOM_MEDIUM = Path(__file__).resolve().parents[1] / "assets" / "default_micom_medium.tsv"
 
+FROM_STEP_PROFILES: dict[str, dict[str, Any]] = {
+    "auto": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": None},
+    "qc": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": None},
+    "assembly": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": None},
+    "binning": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": None},
+    "quality": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": "genome"},
+    "mag_qc": {"analyses": None, "skip_mag_qc": False, "skip_mag_derep": False, "default_fasta_role": "genome"},
+    "taxonomy": {
+        "analyses": "taxonomy,chimera,annotation,pathways,pangenome,gem,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+    "annotation": {
+        "analyses": "annotation,pathways,pangenome,gem,taxonomy,chimera,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+    "step2": {
+        "analyses": "annotation,pathways,pangenome,gem,taxonomy,chimera,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+    "pathways": {
+        "analyses": "annotation,pathways,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+    "pangenome": {
+        "analyses": "annotation,pangenome,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+    "gem": {
+        "analyses": "gem,audit,export",
+        "skip_mag_qc": True,
+        "skip_mag_derep": True,
+        "default_fasta_role": "genome",
+    },
+}
+
+
+def _detect_host_resources(max_cpus: int | None = None, max_memory_gb: int | None = None) -> tuple[int, int]:
+    """Return safe (cpus, memory_gb) from Slurm cgroups or host OS limits."""
+    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or (os.cpu_count() or 4))
+    mem_gb: int | None = None
+    slurm_mem = os.environ.get("SLURM_MEM_PER_NODE")
+    slurm_mem_cpu = os.environ.get("SLURM_MEM_PER_CPU")
+    if slurm_mem and slurm_mem.isdigit():
+        mem_gb = max(4, int(int(slurm_mem) * 0.94) // 1024)
+    elif slurm_mem_cpu and slurm_mem_cpu.isdigit():
+        mem_gb = max(4, int(int(slurm_mem_cpu) * cpus * 0.94) // 1024)
+    if mem_gb is None:
+        meminfo = Path("/proc/meminfo")
+        if meminfo.is_file():
+            for line in meminfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("MemTotal:"):
+                    kb = int(line.split()[1])
+                    mem_gb = max(4, int((kb / (1024 * 1024)) * 0.90))
+                    break
+    if mem_gb is None:
+        try:
+            out = subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True, stderr=subprocess.DEVNULL).strip()
+            mem_gb = max(4, int((int(out) / (1024 ** 3)) * 0.90))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            mem_gb = 32
+    if max_cpus and max_cpus > 0:
+        cpus = min(cpus, max_cpus)
+    if max_memory_gb and max_memory_gb > 0:
+        mem_gb = min(mem_gb, max_memory_gb)
+    return max(1, cpus), max(4, mem_gb)
+
+
+def _write_auto_resource_config(path: Path, avail_cpus: int, avail_mem_gb: int) -> Path:
+    """Emit host-clamped Nextflow limits so concurrent eggNOG/Bakta/GTDB-Tk jobs do not OOM."""
+    eggnog_mem = min(avail_mem_gb, 72)
+    bakta_mem = min(avail_mem_gb, 24)
+    carveme_mem = min(avail_mem_gb, 10)
+    plugin_mem = min(avail_mem_gb, 24)
+    gunc_mem = min(avail_mem_gb, 32)
+    gtdb_mem = min(avail_mem_gb, 160)
+    high_mem = min(avail_mem_gb, 32)
+    med_mem = min(avail_mem_gb, 16)
+    eggnog_forks = max(1, min(4, avail_mem_gb // max(1, eggnog_mem)))
+    bakta_forks = max(1, min(4, avail_mem_gb // 32))
+    carveme_forks = max(1, min(6, avail_mem_gb // 16))
+    plugin_forks = max(1, min(4, avail_mem_gb // 32))
+    comebin_forks = max(1, min(4, avail_cpus // 8))
+    lines = [
+        f"executor.cpus = {avail_cpus}",
+        f"executor.memory = {avail_mem_gb}.GB",
+        "process {",
+        "    withLabel: 'process_single' {",
+        f"        cpus = {min(avail_cpus, 2)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, 4 * task.attempt).GB }}",
+        "    }",
+        "    withLabel: 'process_medium' {",
+        f"        cpus = {min(avail_cpus, 4)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {med_mem} * task.attempt).GB }}",
+        "    }",
+        "    withLabel: 'process_high' {",
+        f"        cpus = {min(avail_cpus, 8)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {high_mem} * task.attempt).GB }}",
+        "    }",
+        "    withName: '.*AUTO_.*EGGNOG.*' {",
+        f"        cpus = {min(avail_cpus, 8)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {eggnog_mem} * task.attempt).GB }}",
+        f"        maxForks = {eggnog_forks}",
+        "    }",
+        "    withName: '.*AUTO_BAKTA_MAG|.*V1_BAKTA_ANNOTATE' {",
+        f"        cpus = {min(avail_cpus, 4)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {bakta_mem} * task.attempt).GB }}",
+        f"        maxForks = {bakta_forks}",
+        "    }",
+        "    withName: '.*AUTO_CARVEME_MAG|.*V1_CARVEME_OR_GAPSEQ_GEM' {",
+        f"        cpus = {min(avail_cpus, 4)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {carveme_mem} * task.attempt).GB }}",
+        f"        maxForks = {carveme_forks}",
+        "    }",
+        "    withName: '.*AUTO_DBCAN|.*AUTO_KOFAM' {",
+        f"        cpus = {min(avail_cpus, 4)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {plugin_mem} * task.attempt).GB }}",
+        f"        maxForks = {plugin_forks}",
+        "    }",
+        "    withName: '.*AUTO_GUNC|.*V1_GUNC_CHIMERA' {",
+        f"        cpus = {min(avail_cpus, 8)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {gunc_mem} * task.attempt).GB }}",
+        "        maxForks = 1",
+        "    }",
+        "    withName: '.*AUTO_GTDB_TK|.*V1_GTDBTK_CLASSIFY' {",
+        f"        cpus = {min(avail_cpus, 8)}",
+        f"        memory = {{ Math.min({avail_mem_gb}, {gtdb_mem} * task.attempt).GB }}",
+        "        maxForks = 1",
+        "    }",
+        "    withName: '.*V1_COMEBIN_BIN' {",
+        f"        cpus = {min(avail_cpus, 8)}",
+        f"        maxForks = {comebin_forks}",
+        "        time = { 24.h * task.attempt }",
+        "    }",
+        "}",
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
 
 def resolve_container_runtime(runtime: str | None = None, *, stub_run: bool = False, allow_fallback: bool = False) -> str:
     """Resolve the active container runtime from explicit arg, env, or PATH."""
@@ -391,8 +540,14 @@ def discover_inputs(
     domain: str = "auto",
     read_type: str | None = None,
     input_role: str | None = None,
+    from_step: str = "auto",
 ) -> list[dict[str, Any]]:
     """Recognize any user input (file, directory, CSV, SRA accession) and reject ambiguous bare FASTAs."""
+    norm_step = from_step.strip().lower()
+    if norm_step not in FROM_STEP_PROFILES:
+        raise ValueError(f"Unsupported --from-step '{from_step}'. Choose from: {', '.join(FROM_STEP_PROFILES)}.")
+    step_default_role = FROM_STEP_PROFILES[norm_step]["default_fasta_role"]
+    eff_role = input_role or step_default_role
     norm_domain = _normalize_domain(domain)
     spec_str = input_spec.strip()
     if SRA_RE.match(spec_str):
@@ -446,7 +601,7 @@ def discover_inputs(
                         "reused_artifacts": {"contigs": str(path), "bam": str(bam_path)},
                     }
                 ]
-            if not input_role:
+            if not eff_role:
                 n_rec = _count_fasta_records(path)
                 hint = (
                     "It contains multiple sequences (>= %d), so it may be unbinned assembled `contigs` OR a fragmented `genome`."
@@ -457,10 +612,10 @@ def discover_inputs(
                 raise AmbiguousInputError(
                     f"Ambiguous FASTA input '{path}'. {msg} "
                     "Pass `--input-role genome` (external MAG/isolate), `--input-role contigs` (assembly without BAM), "
-                    "`--bam <file.bam>` (assembly + alignment), or supply a CSV with column `genome` or `contigs`."
+                    "`--bam <file.bam>` (assembly + alignment), `--from-step annotation` (already QC'd MAG), or supply a CSV with column `genome` or `contigs`."
                 )
             sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", path.name, flags=re.IGNORECASE)
-            if input_role == "contigs":
+            if eff_role == "contigs":
                 return [
                     {
                         "sample_id": sid,
@@ -477,7 +632,7 @@ def discover_inputs(
                         "reused_artifacts": {"contigs": str(path)},
                     }
                 ]
-            if input_role == "genome":
+            if eff_role == "genome":
                 return [
                     {
                         "sample_id": sid,
@@ -494,7 +649,7 @@ def discover_inputs(
                         "reused_artifacts": {},
                     }
                 ]
-            raise ValueError(f"Unsupported --input-role '{input_role}' for single FASTA file.")
+            raise ValueError(f"Unsupported --input-role '{eff_role}' for single FASTA file.")
         raise ValueError(f"Unsupported input file format: {path}")
 
     # Directory discovery
@@ -546,14 +701,14 @@ def discover_inputs(
         ]
 
     if fastas and not fastqs and not bams:
-        if not input_role:
+        if not eff_role:
             raise AmbiguousInputError(
                 f"Directory '{path}' contains {len(fastas)} FASTA files and no BAM/FASTQ files. "
                 "MetaUQ will not guess whether these FASTAs are a single sample's `bins_dir`, separate `genome`s, or assembled `contigs`. "
                 "Pass `--input-role bins` (one sample's MAG bins directory), `--input-role genome` (each FASTA is a genome), "
-                "`--input-role contigs` (assemblies without BAM), or supply a CSV samplesheet."
+                "`--from-step annotation` (jump directly to MAG annotation), `--input-role contigs` (assemblies without BAM), or supply a CSV samplesheet."
             )
-        if input_role == "bins":
+        if eff_role == "bins":
             return [
                 {
                     "sample_id": path.name,
@@ -570,8 +725,8 @@ def discover_inputs(
                     "reused_artifacts": {"bins_dir": str(path)},
                 }
             ]
-        key = "contigs" if input_role == "contigs" else "genome"
-        src = "contigs_only" if input_role == "contigs" else "genome"
+        key = "contigs" if eff_role == "contigs" else "genome"
+        src = "contigs_only" if eff_role == "contigs" else "genome"
         out: list[dict[str, Any]] = []
         for fa in fastas:
             sid = re.sub(r"\.(?:fa|fna|fasta)(?:\.gz)?$", "", fa.name, flags=re.IGNORECASE)
@@ -592,6 +747,31 @@ def discover_inputs(
                 }
             )
         return out
+
+    # Support multi-sample MAG directories: <root>/<sample_id>/*.fa
+    if not fastqs and not fastas and not bams and eff_role in ("bins", "genome"):
+        sub_bins = []
+        for sub in sorted(p for p in path.iterdir() if p.is_dir()):
+            sub_fastas = [f for f in sub.iterdir() if f.is_file() and f.stat().st_size > 0 and FASTA_RE.match(f.name)]
+            if sub_fastas:
+                sub_bins.append(
+                    {
+                        "sample_id": sub.name,
+                        "library_id": "",
+                        "input_id": sub.name,
+                        "parent_library_ids": [],
+                        "group_id": None,
+                        "source": "bins_dir",
+                        "long_read_platform": None,
+                        "domain": norm_domain,
+                        "declared_fungus": False,
+                        "accession": None,
+                        "files": {"bins_dir": str(sub)},
+                        "reused_artifacts": {"bins_dir": str(sub)},
+                    }
+                )
+        if sub_bins:
+            return sub_bins
 
     raise AmbiguousInputError(
         f"Directory '{path}' contains mixed or unsupported inputs "
@@ -727,8 +907,29 @@ def evaluate_sample_step(
     sample: dict[str, Any],
     cohort_samples: list[dict[str, Any]],
     dbs: dict[str, dict[str, Any]],
+    *,
+    skip_mag_qc: bool = False,
+    skip_mag_derep: bool = False,
 ) -> dict[str, Any]:
     """Classify a planned `(sample, step)` state deterministically."""
+    if skip_mag_qc and spec.step_id == "checkm2_mag":
+        return {
+            "status": "skipped_by_user",
+            "reason": "Skipped CheckM2 MAG QC (--from-step / --skip-mag-qc).",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
+    if skip_mag_derep and spec.step_id == "derep_nrmag":
+        return {
+            "status": "skipped_by_user",
+            "reason": "Skipped MAG dereplication (--from-step / --skip-mag-derep).",
+            "tool": spec.tool_name,
+            "tool_version": spec.tool_version,
+            "depends_on": list(spec.depends_on),
+            "expected_outputs": [],
+        }
     if spec.reuse_artifact_key and spec.reuse_artifact_key in sample.get("reused_artifacts", {}):
         return {
             "status": "reused_existing",
@@ -820,12 +1021,26 @@ def build_auto_plan(
     domain: str = "auto",
     read_type: str | None = None,
     input_role: str | None = None,
+    from_step: str = "auto",
+    skip_mag_qc: bool | None = None,
+    skip_mag_derep: bool | None = None,
+    analyses: str | None = None,
+    plugins: str | None = None,
     hash_inputs: bool = False,
     executor: str = "local",
     runtime: str | None = None,
     stub_run: bool = False,
 ) -> dict[str, Any]:
     """Build complete `OUTDIR/plan.json` and diff against any previous plan for incremental resume."""
+    norm_step = from_step.strip().lower()
+    if norm_step not in FROM_STEP_PROFILES:
+        raise ValueError(f"Unsupported --from-step '{from_step}'. Choose from: {', '.join(FROM_STEP_PROFILES)}.")
+    prof = FROM_STEP_PROFILES[norm_step]
+    eff_skip_qc = prof["skip_mag_qc"] if skip_mag_qc is None else bool(skip_mag_qc)
+    eff_skip_derep = prof["skip_mag_derep"] if skip_mag_derep is None else bool(skip_mag_derep)
+    eff_analyses = analyses or prof["analyses"] or "all"
+    eff_plugins = plugins if plugins is not None else "cazy,eggnog,kofam"
+
     eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run, allow_fallback=True)
     samples = discover_inputs(
         input_spec,
@@ -833,6 +1048,7 @@ def build_auto_plan(
         domain=domain,
         read_type=read_type,
         input_role=input_role,
+        from_step=norm_step,
     )
     eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
     dbs = scan_databases(eff_db_root, db_overrides)
@@ -860,7 +1076,14 @@ def build_auto_plan(
         iid = sample["input_id"]
         step_map: dict[str, Any] = {}
         for spec in STEP_REGISTRY:
-            dec = evaluate_sample_step(spec, sample, samples, dbs)
+            dec = evaluate_sample_step(
+                spec,
+                sample,
+                samples,
+                dbs,
+                skip_mag_qc=eff_skip_qc,
+                skip_mag_derep=eff_skip_derep,
+            )
             step_map[spec.step_id] = dec
             if dec["status"] in ("scheduled", "reused_existing") and spec.step_id not in selected_steps:
                 selected_steps[spec.step_id] = {
@@ -895,6 +1118,11 @@ def build_auto_plan(
             "executor": executor,
             "runtime": eff_runtime,
             "stub_run": stub_run,
+            "from_step": norm_step,
+            "analyses": eff_analyses,
+            "plugins": eff_plugins,
+            "skip_mag_qc": eff_skip_qc,
+            "skip_mag_derep": eff_skip_derep,
             "auto_resume_detected": prev_plan is not None,
         },
         "samples": samples,
@@ -1019,6 +1247,14 @@ def launch_unified_auto(
     domain: str = "auto",
     read_type: str | None = None,
     input_role: str | None = None,
+    from_step: str = "auto",
+    skip_mag_qc: bool | None = None,
+    skip_mag_derep: bool | None = None,
+    analyses: str | None = None,
+    plugins: str | None = None,
+    use_gpu: bool = False,
+    threads: int | None = None,
+    max_memory_gb: int | None = None,
     db_root: str | Path | None = None,
     db_overrides: dict[str, str | None] | None = None,
     executor: str | None = None,
@@ -1038,7 +1274,8 @@ def launch_unified_auto(
 
     repo = Path(__file__).resolve().parents[1]
     eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run)
-    eff_exec = executor or os.environ.get("METAUQ_EXECUTOR") or ("slurm" if shutil.which("sbatch") else "local")
+    default_exec = "slurm" if (shutil.which("sbatch") and not os.environ.get("SLURM_JOB_ID")) else "local"
+    eff_exec = executor or os.environ.get("METAUQ_EXECUTOR") or default_exec
     eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
 
     plan = build_auto_plan(
@@ -1050,6 +1287,11 @@ def launch_unified_auto(
         domain=domain,
         read_type=read_type,
         input_role=input_role,
+        from_step=from_step,
+        skip_mag_qc=skip_mag_qc,
+        skip_mag_derep=skip_mag_derep,
+        analyses=analyses,
+        plugins=plugins,
         hash_inputs=hash_inputs,
         executor=eff_exec,
         runtime=eff_runtime,
@@ -1064,6 +1306,10 @@ def launch_unified_auto(
         return 0, {"plan": plan, "index": idx, "samplesheet": str(csv_path)}
 
     configs = [str(repo / "nextflow.config")]
+    if not stub_run:
+        avail_cpus, avail_mem_gb = _detect_host_resources(max_cpus=threads, max_memory_gb=max_memory_gb)
+        res_cfg = _write_auto_resource_config(session_dir / "auto_resources.config", avail_cpus, avail_mem_gb)
+        configs.append(str(res_cfg))
     if stub_run and (repo / "tests" / "nextflow.config").is_file():
         configs.append(str(repo / "tests" / "nextflow.config"))
     site = site_config or os.environ.get("METAUQ_SITE_CONFIG")
@@ -1075,13 +1321,18 @@ def launch_unified_auto(
         profiles.append(eff_runtime)
 
     trace_path = outdir.resolve() / "pipeline_info" / "execution_trace.tsv"
+    exec_cfg = plan["execution"]
+    eff_plugins = "" if exec_cfg["plugins"].strip().lower() == "none" else exec_cfg["plugins"]
     params_payload: dict[str, Any] = {
         "mode": "auto",
         "input": str(csv_path),
         "outdir": str(outdir.resolve()),
-        "auto_analyses": "all",
-        "auto_mag_plugins": "cazy,eggnog,kofam",
+        "auto_analyses": exec_cfg["analyses"],
+        "auto_mag_plugins": eff_plugins,
         "skip_missing_dbs": True,
+        "skip_mag_qc": exec_cfg["skip_mag_qc"],
+        "skip_mag_derep": exec_cfg["skip_mag_derep"],
+        "use_gpu": bool(use_gpu),
         "enable_vamb": True,
         "enable_metabat2": True,
         "enable_bin_refine": True,

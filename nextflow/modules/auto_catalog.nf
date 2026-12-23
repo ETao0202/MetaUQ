@@ -47,8 +47,13 @@ process AUTO_GTDB_TK {
     script:
     """
     export GTDBTK_DATA_PATH="\$PWD/gtdb_data"
+    SCRATCH_ARG=""
+    if [ "${task.memory ? task.memory.toGiga() : 64}" -lt 192 ]; then
+        mkdir -p gtdbtk_scratch
+        SCRATCH_ARG="--scratch_dir gtdbtk_scratch"
+    fi
     gtdbtk classify_wf --genome_dir "${catalog}" --extension fa --out_dir gtdbtk_out \\
-        --cpus ${task.cpus} --pplacer_cpus 1 --skip_ani_screen
+        --cpus ${task.cpus} --pplacer_cpus 1 --skip_ani_screen \$SCRATCH_ARG
     mkdir classification
     shopt -s nullglob
     reports=(gtdbtk_out/*.summary.tsv gtdbtk_out/*.failed_genomes.tsv)

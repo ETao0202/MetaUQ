@@ -1,0 +1,23 @@
+run_id	kind	dataset	arm	case_id	exit_code	wall_seconds	tasks_completed	tasks_cached	tasks_failed	downstream_launched	n_native_ids	trace_path
+step1_plugin_smoke	REAL	smoke_cohort	MetaUQ	plugin_smoke	0	7.0	9	0	0	0		/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/smoke_test_out/pipeline_info/execution_trace.tsv
+step1_empty_plugin_negative	REAL_NEGATIVE	empty_dir	MetaUQ	empty_plugin_reject	1	6.0	0	0	0	0		/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/empty_plugin_out/pipeline_info/execution_trace.tsv
+step1_stub_grouped	STUB	synthetic_grouped	MetaUQ	grouped_join	0	8.0	28	0	0	8		/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/stub_grouped_out/pipeline_info/execution_trace.tsv
+step1_stub_full_sra	STUB	synthetic_sra	MetaUQ	full_tier_sra_stub	0	11.0	72	0	0	10		/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/stub_full_out/pipeline_info/execution_trace.tsv
+ds1_mori_armA_H1	REAL	ds1_mori	Arm_A	H1_healthy	0	1698.0	21	0	0	10		/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_armA_H1/pipeline_info/execution_trace.tsv
+ds1_mori_armB_H1	REAL	ds1_mori	Arm_B	H1_healthy	0	1885.0	24	0	0	10	24	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_armB_H1/pipeline_info/execution_trace.tsv
+ds1_mori_armC_H1	REAL	ds1_mori	Arm_C	H1_healthy	0	9.0	0	24	0	10	24	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_armC_H1/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_A_S1_group_mismatch	REAL	ds1_mori	Arm_A	S1_group_mismatch	0	10.0	1	22	0	10	23	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_A_S1_group_mismatch/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_B_S1_group_mismatch	REAL	ds1_mori	Arm_B	S1_group_mismatch	1	9.0	0	0	1	0	1	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_B_S1_group_mismatch/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_C_S1_group_mismatch	REAL	ds1_mori	Arm_C	S1_group_mismatch	1	9.0	0	0	1	0	1	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_C_S1_group_mismatch/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_A_F1	REAL	ds1_mori	Arm_A	F1_binning_oom137	1	179.0	1	16	1	10	18	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_A_F1/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_B_F1	REAL	ds1_mori	Arm_B	F1_binning_oom137	1	178.0	2	16	1	10	19	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_B_F1/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_C_F1	REAL	ds1_mori	Arm_C	F1_binning_oom137	0	182.0	7	17	1	11	25	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_C_F1/pipeline_info/execution_trace.tsv
+ds1_mori_Arm_C_F2	REAL	ds1_mori	Arm_C	F2_db_version_swap	0	40.0	11	13	0	10	24	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_C_F2_dbswap/pipeline_info/execution_trace.tsv
+ds1_mori_compare_refs	REAL	ds1_mori	Arm_C	compare_references_real	1	7.0	0	23	2	10	25	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_C_compare_refs/pipeline_info/execution_trace.tsv
+step1_real_nfcore_mag_plugin	REAL	ds1_mori_nfcore_layout	MetaUQ	plugin_nfcore_real	1	7.0	0	0	2	0	2	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_nfcore_attach/pipeline_info/execution_trace.tsv
+step4_slurm_executor_verify	REAL_SLURM	ds1_mori_nfcore_layout	MetaUQ_SLURM	slurm_plugin_real	1	46.0	0	0	2	0	2	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_slurm_verify/pipeline_info/execution_trace.tsv
+step1_stub_decoupled_qc_cli	STUB	ds1_mori_stub	MetaUQ	decoupled_qc_ani98_af30	1	6.0	0	0	0	0	0	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_stub_4db2418/pipeline_info/execution_trace.tsv
+ds1_mori_compare_refs	REAL	ds1_mori	Arm_C	compare_references_real	0	82.0	13	17	0	14	30	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/ds1_mori/out_Arm_C_compare_refs_v2/pipeline_info/execution_trace.tsv
+step1_real_nfcore_mag_plugin	REAL	ds1_mori_nfcore_layout	MetaUQ	plugin_nfcore_real	0	8.0	4	0	0	0	4	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_nfcore_attach_v2/pipeline_info/execution_trace.tsv
+step4_slurm_executor_verify	REAL_SLURM	ds1_mori_nfcore_layout	MetaUQ_SLURM	slurm_plugin_real	0	177.0	4	0	0	0	4	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_slurm_verify_v2/pipeline_info/execution_trace.tsv
+step1_stub_decoupled_qc_cli	STUB	ds1_mori_stub	MetaUQ	decoupled_qc_ani98_af30	0	11.0	39	0	0	14	39	/fs/scratch/PCON0721/MetaUQ/core_acceptance_v110/out_stub_4db2418_v2/pipeline_info/execution_trace.tsv

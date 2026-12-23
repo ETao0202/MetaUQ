@@ -35,9 +35,19 @@ Set `METAUQ_DB_ROOT` to your prepared [database directory](docs/auto.md#database
 ./scripts/metauq auto <INPUT> <OUTDIR>
 ```
 
-`<INPUT>` can be a FASTQ folder (paired, single-end, HiFi, ONT, or short+long hybrid), an SRA accession, `contigs + BAM`, a MAG `bins` directory, an `nf-core/mag` / `metaWRAP` / `TOFU-MAaPO` folder, or a multi-sample / multi-library CSV. MetaUQ automatically detects `apptainer`, `singularity`, or `docker`, chooses `slurm` vs `local`, generates `<OUTDIR>/plan.json`, runs/resumes conditionally, uses bundled `assets/default_micom_medium.tsv` if no custom medium is supplied, and writes `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
+`<INPUT>` can be a FASTQ folder (paired, single-end, HiFi, ONT, or short+long hybrid), an SRA accession, `contigs + BAM`, a MAG `bins` directory (single folder or `<root>/<sample>/*.fa` subfolders), an `nf-core/mag` / `metaWRAP` / `TOFU-MAaPO` folder, or a multi-sample / multi-library CSV. MetaUQ automatically detects `apptainer`, `singularity`, or `docker`, chooses `local` cleanly when inside an active Slurm allocation (otherwise `slurm`), generates `<OUTDIR>/.metauq/auto_resources.config` clamped to host/Slurm RAM so concurrent `eggNOG-mapper` / `Bakta` / `CarveMe` tasks do not OOM, writes `<OUTDIR>/plan.json`, runs/resumes conditionally, uses bundled `assets/default_micom_medium.tsv` if no custom medium is supplied, and writes `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
 
-On custom Slurm clusters, pass `--site-config cluster.config` (or set `METAUQ_SITE_CONFIG`) with your `--account` and queue. On OSC Ascend (`PCON0721`), use `./scripts/metauq_osc.sh auto <INPUT> <OUTDIR>`.
+To **skip assembly/binning (or even skip CheckM2/dRep) and start directly from pre-built MAGs** (e.g. Step 2 annotation, pathways, pangenome, or GEMs):
+
+```bash
+# Pre-built MAGs starting at quality/derep -> taxonomy -> annotation -> GEM:
+./scripts/metauq auto my_mags/ outdir --input-role bins
+
+# Already-QC'd / dereplicated MAGs (multi-sample subfolders or flat FASTAs) jumping straight to Step 2 annotation + GEMs:
+./scripts/metauq auto my_mags/ outdir --from-step step2        # or --from-step annotation / taxonomy / gem / pathways / pangenome
+```
+
+Add `--use-gpu` on CUDA GPU nodes to accelerate `COMEBin` (`eikematthias/comebin:1.0.4`, `--nv`). On custom Slurm clusters, pass `--site-config cluster.config` (or set `METAUQ_SITE_CONFIG`) with your `--account` and queue. On OSC Ascend (`PCON0721`), use `./scripts/metauq_osc.sh auto <INPUT> <OUTDIR>`.
 
 To freeze only the core steps without running downstream modeling/annotation:
 

@@ -193,9 +193,9 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
                 }
                 continue
 
-            if p_status in ("missing_input", "missing_database", "not_applicable"):
+            if p_status in ("missing_input", "missing_database", "not_applicable", "skipped_by_user"):
                 sample_steps[spec.step_id] = {
-                    "state": p_status if p_status != "not_applicable" else "valid_no_hit",
+                    "state": p_status if p_status not in ("not_applicable", "skipped_by_user") else "valid_no_hit",
                     "plan_status": p_status,
                     "tool": spec.tool_name,
                     "tool_version": spec.tool_version,
