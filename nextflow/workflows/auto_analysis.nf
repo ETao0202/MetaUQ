@@ -1245,7 +1245,7 @@ workflow AUTO_ANALYSIS {
     AUTO_STAGE_MAG(accepted)
     AUTO_CATALOG_INPUT(AUTO_STAGE_MAG.out.staged.map { genome, quality -> genome }.toList())
     catalogInput = AUTO_CATALOG_INPUT.out
-    def derepReceiptCh = Channel.empty()
+    derepReceiptCh = Channel.empty()
     if (params.skip_mag_derep.toString() == 'true') {
         catalog = catalogInput
     } else {
