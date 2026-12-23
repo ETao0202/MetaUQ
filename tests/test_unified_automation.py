@@ -297,7 +297,7 @@ class TestUnifiedAutomation(unittest.TestCase):
             cfg_txt = cfg.read_text(encoding="utf-8")
             self.assertIn("executor.cpus = 16", cfg_txt)
             self.assertIn("executor.memory = 64.GB", cfg_txt)
-            self.assertIn("maxForks = 1", cfg_txt)  # 64 // 40 = 1 concurrent eggNOG
+            self.assertIn("maxForks = 1", cfg_txt)  # 64 // 72 = 1 concurrent eggNOG
             cpus, mem = _detect_host_resources(max_cpus=4, max_memory_gb=16)
             self.assertLessEqual(cpus, 4)
             self.assertLessEqual(mem, 16)
@@ -309,6 +309,14 @@ class TestUnifiedAutomation(unittest.TestCase):
             discovered = discover_inputs(str(mags_root), from_step="step2", domain="bacteria")
             self.assertEqual([d["sample_id"] for d in discovered], ["PatientA", "PatientB"])
             self.assertTrue(all(d["source"] == "bins_dir" for d in discovered))
+
+    @unittest.skipUnless(shutil.which("nextflow"), "Nextflow is required for stub execution test")
+    def test_from_step_step2_stub_skips_qc_and_derep(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            mags_root = root / "prebuilt_mags"
+            _write_fa(mags_root / "PatientA" / "mag1.fa", [("c1", "ACGTACGT" * 200)])
+            _write_fa(mags_root / "PatientB" / "mag2.fa", [("c2", "TGCATGCA" * 200)])
 
             # 3. Direct Step-2 run skips binning, CheckM2, and dRep even when checkm2_db is absent
             db_root = root / "dbs_no_checkm2"
