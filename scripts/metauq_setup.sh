@@ -131,6 +131,10 @@ if [[ "$bundle" != smoke ]]; then
                 next
             if (NF == 1 && $0 ~ /params\.metauq_container/) next
             if (process == "AUTO_LORBIN" && $0 ~ /container[[:space:]]*\{[[:space:]]*params\.lorbin_container[[:space:]]*\}/) next
+            if (process == "V1_COMEBIN_BIN" && $0 ~ /params\.comebin_gpu_container/) {
+                print "quay.io/biocontainers/comebin:1.0.3--hdfd78af_0"
+                next
+            }
             if (NF != 3 || $2 !~ /^quay\.io\/biocontainers\//) {
                 print "Unrecognized container declaration in " FILENAME > "/dev/stderr"
                 exit 1
