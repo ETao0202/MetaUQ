@@ -830,10 +830,16 @@ def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] 
             cand = DEFAULT_MICOM_MEDIUM
             avail = True
             used_bundled = True
+        reason = "bundled_default" if used_bundled else ("ready" if avail else f"missing_database ({key})")
+        if avail and key == "humann_db" and cand is not None:
+            choco = cand / "chocophlan"
+            if choco.is_dir() and any(choco.glob("SGB*_pangenome*.fna*")):
+                avail = False
+                reason = "incompatible_database (humann_db: HUMAnN 4 SGB ChocoPhlAn format is incompatible with humann:3.9; supply HUMAnN 3 v201901_v31)"
         res[key] = {
             "available": avail,
             "path": str(cand) if avail and cand is not None else None,
-            "reason": "bundled_default" if used_bundled else ("ready" if avail else f"missing_database ({key})"),
+            "reason": reason,
         }
     return res
 

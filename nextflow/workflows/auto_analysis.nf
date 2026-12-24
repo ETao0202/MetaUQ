@@ -857,6 +857,13 @@ workflow AUTO_ANALYSIS {
         }
         def singlemDb = params.singlem_db ? file(params.singlem_db) : (autoDirectoryOptional(dbRoot, null, 'singlem_db', 'CONTENTS.json') ?: noDb)
         def humannDb = params.humann_db ? file(params.humann_db) : (autoDirectoryOptional(dbRoot, null, 'humann_db', 'chocophlan') ?: noDb)
+        if (humannDb != noDb && !workflow.stubRun && analyses.contains('humann')) {
+            def chocoDir = humannDb.resolve('chocophlan')
+            if (chocoDir.isDirectory() && chocoDir.listFiles()?.any { it.name ==~ /^SGB\d+_pangenome.*\.fna(\.gz)?$/ }) {
+                log.warn '[DB VERSION] Detected HUMAnN 4 SGB ChocoPhlAn files in humann_db/chocophlan, which are incompatible with humann:3.9 (requires v201901_v31). Skipping V1_HUMANN_PROFILE cleanly so all other branches continue.'
+                humannDb = noDb
+            }
+        }
         def kraken2Db = params.kraken2_db ? file(params.kraken2_db) : (autoDatabaseOptional(dbRoot, null, 'kraken2_db', 'hash.k2d') ?: noDb)
         def medium = noDb
         if (analyses.contains('community') && hasReads) {

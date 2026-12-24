@@ -344,6 +344,18 @@ class TestUnifiedAutomation(unittest.TestCase):
             for expected_proc in ("AUTO_BAKTA_MAG", "AUTO_KOFAM", "AUTO_BACTERIAL_EGGNOG", "AUTO_DBCAN", "V1_PANAROO_PANGENOME", "AUTO_CARVEME_MAG"):
                 self.assertIn(expected_proc, trace_text)
 
+    def test_eukcc_glob_and_humann4_guard(self) -> None:
+        from src.metauq_registry import REGISTRY_BY_ID
+        self.assertIn("euk_quality/{input_id}*_eukcc.tsv", REGISTRY_BY_ID["quality_eukcc"].output_globs)
+        with tempfile.TemporaryDirectory() as td:
+            db_root = Path(td)
+            choco = db_root / "humann_db" / "chocophlan"
+            choco.mkdir(parents=True)
+            (choco / "SGB36751_pangenome90.fna.gz").write_bytes(b"mock")
+            dbs = scan_databases(db_root)
+            self.assertFalse(dbs["humann_db"]["available"])
+            self.assertIn("HUMAnN 4", dbs["humann_db"]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

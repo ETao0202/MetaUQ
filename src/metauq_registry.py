@@ -288,7 +288,7 @@ STEP_REGISTRY: tuple[StepSpec, ...] = (
         supported_domains=("auto", "eukaryote", "fungi"),
         required_dbs=("eukcc_db",),
         depends_on=("domain_classify", "binning_euk"),
-        output_globs=("euk_quality/*/eukcc.csv",),
+        output_globs=("euk_quality/{input_id}*_eukcc.tsv", "euk_quality/*/eukcc.csv"),
         validity_rule="nonempty_file",
     ),
     StepSpec(
