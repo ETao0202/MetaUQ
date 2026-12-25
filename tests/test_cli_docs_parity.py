@@ -12,7 +12,7 @@ from src.metauq_cli import build_parser
 REPO = Path(__file__).resolve().parents[1]
 WRAPPER = REPO / "scripts" / "metaverity"
 
-NEXTFLOW_SHORTCUTS = {"auto", "index", "plan", "core", "run", "test", "tune", "export"}
+NEXTFLOW_SHORTCUTS = {"auto", "index", "plan", "core", "run", "test", "tune", "export", "status", "install-path"}
 
 
 def _cli_subcommands() -> set[str]:
@@ -79,6 +79,42 @@ class TestCliDocsParity(unittest.TestCase):
         self.assertNotIn("execution_timeline.html", cfg)
         self.assertFalse((REPO / "scripts" / "metauq").exists())
         self.assertTrue((REPO / "scripts" / "metaverity").is_file())
+
+    def test_doctor_status_and_direct_path_shortcut(self) -> None:
+        import tempfile
+
+        doc = subprocess.run([str(WRAPPER), "doctor"], capture_output=True, text=True, check=False)
+        self.assertEqual(doc.returncode, 0, msg=doc.stderr)
+        self.assertIn("Python", doc.stdout)
+        self.assertIn("Container runtime", doc.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            (out / "cohort_summary.tsv").write_text(
+                "sample_id\tsource\tqc\tassembly\tbinning\tquality\ttaxonomy\tabundance\tannotation\tmodels\tvirome\n"
+                "S01\tpaired\tvalid_product\tvalid_product\tvalid_product\tvalid_product\tvalid_product\tvalid_product\tvalid_product\tmissing_database\tmeasured_zero\n",
+                encoding="utf-8",
+            )
+            st = subprocess.run([str(WRAPPER), "status", str(out)], capture_output=True, text=True, check=False)
+            self.assertEqual(st.returncode, 0, msg=st.stderr)
+            self.assertIn("S01", st.stdout)
+            self.assertIn("no_db", st.stdout)
+            self.assertIn("OK", st.stdout)
+
+            # Direct path shortcut: `metaverity <INPUT> <OUTDIR> --plan-only`
+            reads = out / "in_reads"
+            reads.mkdir()
+            (reads / "S01_R1.fastq").write_text("@r1\nACGT\n+\nIIII\n", encoding="utf-8")
+            (reads / "S01_R2.fastq").write_text("@r1\nACGT\n+\nIIII\n", encoding="utf-8")
+            run_dir = out / "res"
+            direct = subprocess.run(
+                [str(WRAPPER), str(reads), str(run_dir), "--plan-only"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(direct.returncode, 0, msg=direct.stderr + direct.stdout)
+            self.assertTrue((run_dir / "plan.json").is_file())
 
 
 if __name__ == "__main__":

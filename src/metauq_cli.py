@@ -309,7 +309,7 @@ def cmd_export(args: argparse.Namespace) -> None:
 
 
 def cmd_auto(args: argparse.Namespace) -> None:
-    outdir = Path(args.outdir or args.outdir_pos or "./results_metauq")
+    outdir = Path(args.outdir or args.outdir_pos or "./metaverity_results")
     try:
         rc, res = launch_unified_auto(
             args.input,
@@ -342,11 +342,52 @@ def cmd_auto(args: argparse.Namespace) -> None:
     except (AmbiguousInputError, ValueError, FileNotFoundError) as exc:
         raise SystemExit(f"[AUTO INPUT ERROR] {exc}") from exc
     print(
-        f"MetaUQ auto complete (plan={res['plan']['plan_id'][:12]}, "
-        f"samples={len(res['plan']['samples'])}) -> {outdir / 'INDEX.md'}"
+        f"MetaVerity complete (plan={res['plan']['plan_id'][:12]}, "
+        f"samples={len(res['plan']['samples'])}) -> {outdir / 'cohort_summary.tsv'}"
     )
     if rc:
         raise SystemExit(rc)
+
+
+def cmd_status(args: argparse.Namespace) -> None:
+    outdir = Path(args.outdir).resolve()
+    summary_tsv = outdir / "cohort_summary.tsv"
+    if not summary_tsv.is_file():
+        if (outdir / "plan.json").is_file():
+            evaluate_cohort_index(outdir)
+        else:
+            raise SystemExit(f"[STATUS] No MetaVerity outputs or plan.json found under {outdir}")
+    rows = list(csv.DictReader(summary_tsv.open(encoding="utf-8"), delimiter="\t"))
+    stages = ["qc", "assembly", "binning", "quality", "taxonomy", "abundance", "annotation", "models", "virome"]
+    short = {
+        "valid_product": "OK",
+        "measured_zero": "0",
+        "valid_no_hit": "n/a",
+        "missing_input": "no_in",
+        "missing_database": "no_db",
+        "failed": "FAIL",
+    }
+    counts: dict[str, int] = {}
+    for r in rows:
+        for s in stages:
+            st = r.get(s, "")
+            if st:
+                counts[st] = counts.get(st, 0) + 1
+    print(f"MetaVerity status: {outdir} ({len(rows)} sample(s))")
+    if counts:
+        print("States: " + " | ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    header = f"{'sample_id':<20} " + " ".join(f"{s[:6]:>6}" for s in stages)
+    print(header)
+    print("-" * len(header))
+    for r in rows:
+        sid = str(r.get("sample_id", ""))[:20]
+        vals = " ".join(f"{short.get(r.get(s, ''), r.get(s, '')[:6]):>6}" for s in stages)
+        print(f"{sid:<20} {vals}")
+    print(f"\nTable: {summary_tsv}")
+    if (outdir / "cohort_index.json").is_file():
+        print(f"JSON:  {outdir / 'cohort_index.json'}")
+    if (outdir / "plan.json").is_file():
+        print(f"Plan:  {outdir / 'plan.json'}")
 
 
 def cmd_index(args: argparse.Namespace) -> None:
@@ -524,9 +565,13 @@ def build_parser() -> argparse.ArgumentParser:
     auto_p.add_argument("-stub-run", "--stub-run", dest="stub_run", action="store_true")
     auto_p.set_defaults(func=cmd_auto)
 
-    idx_p = sub.add_parser("index", help="Build INDEX.md, cohort_index.json, and cohort_summary.tsv from an output directory")
+    idx_p = sub.add_parser("index", help="Build cohort_summary.tsv, cohort_index.json, and INDEX.md from an output directory")
     idx_p.add_argument("--outdir", required=True)
     idx_p.set_defaults(func=cmd_index)
+
+    status_p = sub.add_parser("status", help="Show a compact terminal table of sample/stage statuses (no HTML)")
+    status_p.add_argument("outdir", help="MetaVerity output directory")
+    status_p.set_defaults(func=cmd_status)
     return p
 
 

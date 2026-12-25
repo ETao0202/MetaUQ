@@ -3,42 +3,32 @@ set -euo pipefail
 
 usage() {
     cat <<'HELP'
-MetaVerity — unified CLI for input-driven, epistemically calibrated metagenomics
+MetaVerity — One-command automated shotgun metagenomics
 
-Primary Nextflow & end-to-end commands
-  metaverity auto INPUT OUTDIR [options]
-  metaverity index OUTDIR [options]
-  metaverity test
-  metaverity plan INPUT [--preset core --output plan.json]
-  metaverity core INPUT
-  metaverity run INPUT
-  metaverity run --plan plan.json [-resume]
-  metaverity tune FASTQ_DIR [options]
-  metaverity export OUTDIR [options]
+Quickest start (auto-detects input, DBs, CPU/RAM, Slurm, GPU & resumes automatically):
+  metaverity <INPUT> [OUTDIR] [options]
 
-Standalone Python CLI subcommands (all forwarded directly)
-  metaverity doctor [options]
-  metaverity preflight-guard [options]
-  metaverity make-samplesheet [options]
-  metaverity ingest-nfcore-mag [options]
-  metaverity verify-stage [options]
-  metaverity prune-decoys [options]
-  metaverity forecast-recovery [options]
-  metaverity calibrate-replicon [options]
-  metaverity summarize-pathways [options]
-  metaverity calibrate-pathways [options]
-  metaverity compare-references [options]
-  metaverity plan-reference-review [options]
-  metaverity audit [options]
-  metaverity audit-assemblies [options]
-  metaverity inspect-recovery [options]
-  metaverity auto-tune [options]
+Everyday commands:
+  metaverity status OUTDIR            Compact terminal table of stage results
+  metaverity doctor                   Check runtime, disk, GPU, Slurm & databases
+  metaverity install-path             Add MetaVerity to your shell PATH permanently
+  metaverity test                     Run DB-free smoke check
+  metaverity index OUTDIR             Rebuild cohort_summary.tsv & cohort_index.json
+  metaverity export OUTDIR            Export merged matrices, BIOM JSON & R/Python loaders
+  metaverity tune FASTQ_DIR           Recommend assembler, habitat model & binning strategy
 
-INPUT can be a FASTQ folder, a single-end or long-read FASTQ, a paired SRA/ENA
-accession, a contigs-and-BAM folder, a MAG folder, or a sample CSV.
+Step-2 shortcut (existing MAGs -> skip binning/CheckM2/dRep):
+  metaverity my_mags/ results/ --from-step step2 --domain bacteria
 
-Environment settings
-  METAVERITY_DB_ROOT       Root folder for reference databases
+Advanced / standalone subcommands (all forwarded directly):
+  auto | plan | core | run | preflight-guard | make-samplesheet |
+  ingest-nfcore-mag | verify-stage | prune-decoys | forecast-recovery |
+  calibrate-replicon | summarize-pathways | calibrate-pathways |
+  compare-references | plan-reference-review | audit | audit-assemblies |
+  inspect-recovery | auto-tune
+
+Optional environment variables:
+  METAVERITY_DB_ROOT       Root folder for reference databases (auto-detected if omitted)
   METAVERITY_RUNTIME       apptainer, singularity or docker
   METAVERITY_EXECUTOR      slurm or local
   METAVERITY_SITE_CONFIG   Path to your site's Nextflow configuration
@@ -58,7 +48,36 @@ esac
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 
-# Core Nextflow shortcuts
+# One-line PATH setup helper
+if [[ $action == install-path ]]; then
+    if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+        echo "Usage: metaverity install-path"
+        echo "Idempotently adds '${repo}/scripts' to your shell profile (~/.bashrc / ~/.zshrc)."
+        exit 0
+    fi
+    line="export PATH=\"${repo}/scripts:\$PATH\""
+    updated=0
+    for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+        if [[ -f $rc ]]; then
+            if ! grep -Fq "${repo}/scripts" "$rc"; then
+                printf '\n# MetaVerity CLI\n%s\n' "$line" >> "$rc"
+                printf 'Added MetaVerity to %s\n' "$rc"
+                updated=1
+            else
+                printf 'Already present in %s\n' "$rc"
+                updated=1
+            fi
+        fi
+    done
+    if [[ $updated -eq 0 ]]; then
+        printf '\n# MetaVerity CLI\n%s\n' "$line" >> "$HOME/.bashrc"
+        printf 'Created %s and added MetaVerity.\n' "$HOME/.bashrc"
+    fi
+    printf 'Run in this shell to activate immediately:\n  %s\n' "$line"
+    exit 0
+fi
+
+# Core Nextflow shortcuts & Python CLI subcommands (checked BEFORE path detection so folders named e.g. 'test' never shadow commands)
 case "$action" in
     auto|index|plan|core|run|test|tune|export)
         if [[ ${1:-} == --help || ${1:-} == -h ]]; then
@@ -70,7 +89,7 @@ case "$action" in
             exit 0
         fi
         ;;
-    doctor|preflight-guard|make-samplesheet|ingest-nfcore-mag|verify-stage|\
+    status|doctor|preflight-guard|make-samplesheet|ingest-nfcore-mag|verify-stage|\
     prune-decoys|forecast-recovery|calibrate-replicon|summarize-pathways|\
     calibrate-pathways|compare-references|plan-reference-review|audit|\
     audit-assemblies|inspect-recovery|auto-tune)
@@ -78,7 +97,11 @@ case "$action" in
         PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli "$action" "$@"
         ;;
     *)
-        # Forward any other valid subcommand registered in src.metauq_cli rather than rejecting it silently
+        # Zero-boilerplate launch: `metaverity <INPUT> [OUTDIR] [options]` -> `metaverity auto ...`
+        if [[ -e $action || $action =~ ^(SRR|ERR|DRR)[0-9]+$ ]]; then
+            command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+            PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli auto "$action" "$@"
+        fi
         command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
         if PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" python3 -B -c "
 import sys
@@ -89,7 +112,7 @@ sys.exit(0 if sys.argv[1] in sub.choices else 1)
 " "$action" 2>/dev/null; then
             PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli "$action" "$@"
         fi
-        fail "Unknown command '$action'. Run 'metaverity --help' to list all supported commands."
+        fail "Unknown command or input path '$action'. Run 'metaverity --help' to see usage."
         ;;
 esac
 

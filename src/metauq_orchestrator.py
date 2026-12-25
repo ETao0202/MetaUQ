@@ -780,8 +780,28 @@ def discover_inputs(
     )
 
 
+def discover_default_db_root(explicit: str | Path | None = None) -> str | None:
+    """Resolve DB root from explicit arg, env vars, or common local database directories."""
+    if explicit:
+        return str(explicit)
+    env_val = os.environ.get("METAVERITY_DB_ROOT") or os.environ.get("METAUQ_DB_ROOT")
+    if env_val:
+        return env_val
+    candidates = [
+        Path.cwd() / "databases",
+        Path.cwd() / "metaverity_db",
+        Path.cwd() / "metaverity-databases",
+        Path.home() / "metaverity_db",
+        Path.home() / "metaverity-databases",
+    ]
+    for cand in candidates:
+        if cand.is_dir() and any(cand.iterdir()):
+            return str(cand.resolve())
+    return None
+
+
 def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] | None = None) -> dict[str, dict[str, Any]]:
-    """Inspect METAUQ_DB_ROOT and explicit overrides to determine available vs missing DBs."""
+    """Inspect METAVERITY_DB_ROOT and explicit overrides to determine available vs missing DBs."""
     root = Path(db_root).resolve() if db_root else None
     ovr = overrides or {}
     specs: dict[str, tuple[str, str | None]] = {
@@ -1056,7 +1076,7 @@ def build_auto_plan(
         input_role=input_role,
         from_step=norm_step,
     )
-    eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
+    eff_db_root = discover_default_db_root(db_root)
     dbs = scan_databases(eff_db_root, db_overrides)
 
     outdir = outdir.resolve()
@@ -1282,7 +1302,7 @@ def launch_unified_auto(
     eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run)
     default_exec = "slurm" if (shutil.which("sbatch") and not os.environ.get("SLURM_JOB_ID")) else "local"
     eff_exec = executor or os.environ.get("METAVERITY_EXECUTOR") or os.environ.get("METAUQ_EXECUTOR") or default_exec
-    eff_db_root = db_root or os.environ.get("METAVERITY_DB_ROOT") or os.environ.get("METAUQ_DB_ROOT")
+    eff_db_root = discover_default_db_root(db_root)
 
     plan = build_auto_plan(
         input_spec,

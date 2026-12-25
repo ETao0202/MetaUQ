@@ -6,6 +6,7 @@ streamlined for HPC):
 from __future__ import annotations
 
 import csv
+import os
 import re
 import shutil
 import sys
@@ -75,14 +76,57 @@ def run_preflight_doctor(
     ok = True
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
-    report.append(f"[OK] Python {py_ver}")
+    report.append(f"[OK] Python {py_ver} | CPUs={os.cpu_count() or '?'}")
+
+    # Disk space check on current working directory
+    try:
+        usage = shutil.disk_usage(Path.cwd())
+        free_gb = usage.free / (1024 ** 3)
+        tag = "[OK]" if free_gb >= 50 else "[WARN]"
+        report.append(f"{tag} Disk free in {Path.cwd()}: {free_gb:.1f} GiB")
+    except OSError:
+        pass
+
+    # Container runtime, scheduler, and GPU summary
+    runtimes = [rt for rt in ("apptainer", "singularity", "docker") if shutil.which(rt)]
+    if runtimes:
+        report.append(f"[OK] Container runtime(s): {', '.join(runtimes)}")
+    else:
+        report.append("[WARN] No container runtime found on PATH (need apptainer, singularity, or docker)")
+
+    if os.environ.get("SLURM_JOB_ID"):
+        report.append(f"[OK] Inside active Slurm job ({os.environ['SLURM_JOB_ID']}) -> auto executor: local")
+    elif shutil.which("sbatch"):
+        report.append("[OK] Slurm available (sbatch) -> auto executor: slurm")
+    else:
+        report.append("[OK] No Slurm detected -> auto executor: local")
+
+    if shutil.which("nvidia-smi"):
+        report.append("[OK] GPU tool detected (nvidia-smi) -> --use-gpu available")
 
     for tool in (check_tools or []):
         loc = shutil.which(tool)
         if loc:
             report.append(f"[OK] tool '{tool}' -> {loc}")
         else:
-            report.append(f"[WARN] tool '{tool}' not on current PATH")
+            note = " (required)" if tool == "nextflow" else " (optional; containers supply it)"
+            report.append(f"[WARN] tool '{tool}' not on PATH{note}")
+
+    # Auto-detect database root & summarize readiness
+    from src.metauq_orchestrator import discover_default_db_root, scan_databases
+
+    db_root = discover_default_db_root()
+    if db_root:
+        dbs = scan_databases(db_root)
+        ready = sorted(k for k, v in dbs.items() if v.get("available") and not v.get("bundled"))
+        missing = sorted(k for k, v in dbs.items() if not v.get("available"))
+        report.append(f"[OK] DB root: {db_root} ({len(ready)} ready, {len(missing)} missing)")
+        if ready:
+            report.append(f"     Ready:   {', '.join(ready)}")
+        if missing:
+            report.append(f"     Missing: {', '.join(missing)} (auto-skipped cleanly if unused)")
+    else:
+        report.append("[INFO] METAVERITY_DB_ROOT not set (set it or pass --db-root; DB-free routes still work)")
 
     for db in (db_paths or []):
         if db.exists():

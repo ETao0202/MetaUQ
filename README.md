@@ -38,11 +38,21 @@ bash scripts/metaverity_setup.sh --directory ./metauq_setup --bundle core --phas
 ```
 > Missing optional databases **never crash the whole run**: MetaVerity skips only the affected steps and records `missing_database` in `INDEX.md` while every other ready branch completes. If `micom_medium.tsv` is absent, MetaVerity falls back to bundled `assets/default_micom_medium.tsv`.
 
-### Step 3 — Run one command
+### Step 3 — Run one command (shortest form)
 ```bash
-./scripts/metaverity auto <INPUT> <OUTDIR>
+# Permanently add `metaverity` to your shell PATH (one time):
+./scripts/metaverity install-path
+
+# Check environment, disk, GPU, Slurm, and auto-detected databases:
+metaverity doctor
+
+# Launch any input directly (`auto` and `OUTDIR` are both optional!):
+metaverity <INPUT> [OUTDIR]
+
+# Check sample/stage statuses in a compact terminal table (no HTML):
+metaverity status <OUTDIR>
 ```
-MetaVerity automatically discovers the input modality, scans `$METAVERITY_DB_ROOT`, detects CPU/RAM limits (writing `<OUTDIR>/.metauq/auto_resources.config`), writes `<OUTDIR>/plan.json`, switches to `local` inside an active Slurm allocation (or `slurm` outside), executes parallel branches, **automatically resumes** when re-run on the same `<OUTDIR>`, and outputs `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
+MetaVerity automatically discovers the input modality, scans `$METAVERITY_DB_ROOT` (or common local folders like `./databases`), detects CPU/RAM limits (writing `<OUTDIR>/.metauq/auto_resources.config`), writes `<OUTDIR>/plan.json`, switches to `local` inside an active Slurm allocation (or `slurm` outside), executes parallel branches, **automatically resumes** when re-run on the same `<OUTDIR>`, and outputs `<OUTDIR>/cohort_summary.tsv`, `cohort_index.json`, and plain-text `INDEX.md` (**no HTML reports**).
 
 ---
 
