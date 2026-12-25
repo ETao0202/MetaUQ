@@ -180,7 +180,7 @@ def resolve_container_runtime(runtime: str | None = None, *, stub_run: bool = Fa
     """Resolve the active container runtime from explicit arg, env, or PATH."""
     if stub_run:
         return "none"
-    explicit = runtime or os.environ.get("METAUQ_RUNTIME")
+    explicit = runtime or os.environ.get("METAVERITY_RUNTIME") or os.environ.get("METAUQ_RUNTIME")
     if explicit:
         return explicit
     for candidate in ("apptainer", "singularity", "docker"):
@@ -189,7 +189,7 @@ def resolve_container_runtime(runtime: str | None = None, *, stub_run: bool = Fa
     if allow_fallback:
         return "apptainer"
     raise RuntimeError(
-        "No container runtime found in PATH. Install or load Apptainer, Singularity, or Docker, or pass --runtime / METAUQ_RUNTIME."
+        "No container runtime found in PATH. Install or load Apptainer, Singularity, or Docker, or pass --runtime / METAVERITY_RUNTIME."
     )
 
 
@@ -704,7 +704,7 @@ def discover_inputs(
         if not eff_role:
             raise AmbiguousInputError(
                 f"Directory '{path}' contains {len(fastas)} FASTA files and no BAM/FASTQ files. "
-                "MetaUQ will not guess whether these FASTAs are a single sample's `bins_dir`, separate `genome`s, or assembled `contigs`. "
+                "MetaVerity will not guess whether these FASTAs are a single sample's `bins_dir`, separate `genome`s, or assembled `contigs`. "
                 "Pass `--input-role bins` (one sample's MAG bins directory), `--input-role genome` (each FASTA is a genome), "
                 "`--from-step annotation` (jump directly to MAG annotation), `--input-role contigs` (assemblies without BAM), or supply a CSV samplesheet."
             )
@@ -1281,8 +1281,8 @@ def launch_unified_auto(
     repo = Path(__file__).resolve().parents[1]
     eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run)
     default_exec = "slurm" if (shutil.which("sbatch") and not os.environ.get("SLURM_JOB_ID")) else "local"
-    eff_exec = executor or os.environ.get("METAUQ_EXECUTOR") or default_exec
-    eff_db_root = db_root or os.environ.get("METAUQ_DB_ROOT")
+    eff_exec = executor or os.environ.get("METAVERITY_EXECUTOR") or os.environ.get("METAUQ_EXECUTOR") or default_exec
+    eff_db_root = db_root or os.environ.get("METAVERITY_DB_ROOT") or os.environ.get("METAUQ_DB_ROOT")
 
     plan = build_auto_plan(
         input_spec,
@@ -1318,7 +1318,7 @@ def launch_unified_auto(
         configs.append(str(res_cfg))
     if stub_run and (repo / "tests" / "nextflow.config").is_file():
         configs.append(str(repo / "tests" / "nextflow.config"))
-    site = site_config or os.environ.get("METAUQ_SITE_CONFIG")
+    site = site_config or os.environ.get("METAVERITY_SITE_CONFIG") or os.environ.get("METAUQ_SITE_CONFIG")
     if site:
         configs.append(str(Path(site).resolve()))
 

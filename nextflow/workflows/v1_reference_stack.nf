@@ -86,7 +86,7 @@ process V1_FASTP_TRIM {
 
     output:
     tuple val(meta), path("${meta.id}_trimmed_R1.fastq.gz"), path("${meta.id}_trimmed_R2.fastq.gz"), emit: trimmed_reads
-    tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"),                   emit: qc_reports
+    tuple val(meta), path("${meta.id}_fastp.json"),                                                 emit: qc_reports
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
@@ -95,20 +95,20 @@ process V1_FASTP_TRIM {
     fastp -i "${r1}" -I "${r2}" \\
         -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
         -q ${params.fastp_q} -l ${params.fastp_min_len} -w ${task.cpus} \\
-        --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+        --json ${meta.id}_fastp.json --html /dev/null
     if [ ! -s ${meta.id}_trimmed_R1.fastq.gz ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
         echo "[WARN] 0 reads survived fastp -q ${params.fastp_q} -l ${params.fastp_min_len}; retrying with -Q (binned-Phred rescue)" >&2
         fastp -i "${r1}" -I "${r2}" \\
             -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
             -Q -l ${params.fastp_min_len} -w ${task.cpus} \\
-            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+            --json ${meta.id}_fastp.json --html /dev/null
     fi
     if [ ! -s ${meta.id}_trimmed_R1.fastq.gz ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
         echo "[WARN] 0 reads survived -l ${params.fastp_min_len}; retrying with -Q -l 30" >&2
         fastp -i "${r1}" -I "${r2}" \\
             -o ${meta.id}_trimmed_R1.fastq.gz -O ${meta.id}_trimmed_R2.fastq.gz \\
             -Q -l 30 -w ${task.cpus} \\
-            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+            --json ${meta.id}_fastp.json --html /dev/null
     fi
     test -s ${meta.id}_trimmed_R1.fastq.gz && test -s ${meta.id}_trimmed_R2.fastq.gz
     """
@@ -118,7 +118,6 @@ process V1_FASTP_TRIM {
     cp "${r1}" ${meta.id}_trimmed_R1.fastq.gz
     cp "${r2}" ${meta.id}_trimmed_R2.fastq.gz
     echo '{"summary":{"before_filtering":{"total_reads":100}}}' > ${meta.id}_fastp.json
-    echo '<html>fastp stub</html>' > ${meta.id}_fastp.html
     """
 }
 

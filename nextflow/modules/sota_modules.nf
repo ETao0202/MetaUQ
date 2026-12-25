@@ -635,24 +635,24 @@ process V1_FASTP_SE {
 
     output:
     tuple val(meta), path("${meta.id}_trimmed_SE.fastq.gz"), emit: trimmed_reads
-    tuple val(meta), path("${meta.id}_fastp.json"), path("${meta.id}_fastp.html"), emit: qc_reports
+    tuple val(meta), path("${meta.id}_fastp.json"), emit: qc_reports
 
     script:
     """
     fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
         -q ${params.fastp_q} -l ${params.fastp_min_len} --thread ${task.cpus} \\
-        --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+        --json ${meta.id}_fastp.json --html /dev/null
     if [ ! -s "${meta.id}_trimmed_SE.fastq.gz" ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
         echo "[WARN] 0 SE reads survived fastp -q ${params.fastp_q} -l ${params.fastp_min_len}; retrying with -Q" >&2
         fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
             -Q -l ${params.fastp_min_len} --thread ${task.cpus} \\
-            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+            --json ${meta.id}_fastp.json --html /dev/null
     fi
     if [ ! -s "${meta.id}_trimmed_SE.fastq.gz" ] || grep -qE '"passed_filter_reads":[[:space:]]*0\\b' ${meta.id}_fastp.json; then
         echo "[WARN] 0 SE reads survived -l ${params.fastp_min_len}; retrying with -Q -l 30" >&2
         fastp -i "${reads}" -o "${meta.id}_trimmed_SE.fastq.gz" \\
             -Q -l 30 --thread ${task.cpus} \\
-            --json ${meta.id}_fastp.json --html ${meta.id}_fastp.html
+            --json ${meta.id}_fastp.json --html /dev/null
     fi
     test -s "${meta.id}_trimmed_SE.fastq.gz"
     """
@@ -661,7 +661,6 @@ process V1_FASTP_SE {
     """
     python3 -c "import gzip; gzip.open('${meta.id}_trimmed_SE.fastq.gz','wt').write('@r1\\nACGTACGTACGT\\n+\\nIIIIIIIIIIII\\n')"
     echo '{"summary":{"after_filtering":{"total_reads":1}}}' > ${meta.id}_fastp.json
-    echo '<html></html>' > ${meta.id}_fastp.html
     """
 }
 

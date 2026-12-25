@@ -54,7 +54,7 @@ def boolean(value: str) -> bool:
 
 
 def parser() -> argparse.ArgumentParser:
-    cli = argparse.ArgumentParser(prog="metauq")
+    cli = argparse.ArgumentParser(prog="metaverity")
     commands = cli.add_subparsers(dest="command", required=True)
     plan = commands.add_parser("plan", help="freeze a multi-input core plan")
     plan.add_argument("input", help="FASTQ directory, genome, or multi-input CSV")
@@ -150,10 +150,10 @@ def use_nextflow(command: list[str], parameters: dict, cwd: Path) -> int:
 
 
 def create_plan(args: argparse.Namespace) -> int:
-    runtime = args.runtime or os.environ.get("METAUQ_RUNTIME") or next(
+    runtime = args.runtime or os.environ.get("METAVERITY_RUNTIME") or os.environ.get("METAUQ_RUNTIME") or next(
         (candidate for candidate in RUNTIMES if shutil.which(candidate)), None
     )
-    executor = args.executor or os.environ.get("METAUQ_EXECUTOR") or (
+    executor = args.executor or os.environ.get("METAVERITY_EXECUTOR") or os.environ.get("METAUQ_EXECUTOR") or (
         "slurm" if shutil.which("sbatch") else "local"
     )
     if runtime not in (*RUNTIMES, "none"):
@@ -162,7 +162,7 @@ def create_plan(args: argparse.Namespace) -> int:
         raise ValueError("select --executor local or slurm")
     if runtime == "none" and (not args.stub_run or executor != "local"):
         raise ValueError("--runtime none requires -stub-run and --executor local")
-    site = args.site_config or os.environ.get("METAUQ_SITE_CONFIG")
+    site = args.site_config or os.environ.get("METAVERITY_SITE_CONFIG") or os.environ.get("METAUQ_SITE_CONFIG")
     site_config = None
     if site:
         path = Path(site).resolve(strict=True)
@@ -179,8 +179,9 @@ def create_plan(args: argparse.Namespace) -> int:
         "runner_fingerprints": runner_fingerprints(),
     }
     options = {name: getattr(args, name) for name in CORE_OPTIONS if getattr(args, name) is not None}
-    if "auto_db_root" not in options and os.environ.get("METAUQ_DB_ROOT"):
-        options["auto_db_root"] = Path(os.environ["METAUQ_DB_ROOT"])
+    env_db_root = os.environ.get("METAVERITY_DB_ROOT") or os.environ.get("METAUQ_DB_ROOT")
+    if "auto_db_root" not in options and env_db_root:
+        options["auto_db_root"] = Path(env_db_root)
     for name in PATH_OPTIONS:
         if name in options:
             options[name] = str(options[name].resolve())
@@ -398,7 +399,7 @@ def main() -> None:
     try:
         code = action(args)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
-        print(f"MetaUQ: {exc}", file=sys.stderr)
+        print(f"MetaVerity: {exc}", file=sys.stderr)
         code = 2
     raise SystemExit(code)
 

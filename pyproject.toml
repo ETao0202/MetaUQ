@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "metauq"
+name = "metaverity"
 version = "1.1.1"
-description = "Shotgun metagenomics workflow utilities for reference comparison and sample-level audit."
+description = "Input-driven, epistemically calibrated Nextflow DSL2 pipeline for shotgun metagenomics."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -19,7 +19,7 @@ Repository = "https://github.com/ETao0202/MetaUQ"
 Documentation = "https://github.com/ETao0202/MetaUQ/blob/main/docs/tutorial.md"
 
 [project.scripts]
-metauq = "src.metauq_cli:main"
+metaverity = "src.metauq_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

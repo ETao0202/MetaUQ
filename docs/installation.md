@@ -10,7 +10,7 @@ requires Nextflow and compatible Java. CI uses Nextflow 24.04.4 and Java 17.
 
 | Goal | Bundle | Prepared resources |
 | --- | --- | --- |
-| Try MetaUQ on your machine | `smoke` | The MetaUQ image and bundled test inputs |
+| Try MetaVerity on your machine | `smoke` | The MetaVerity image and bundled test inputs |
 | Prepare the short-read workflow on Linux x86-64 | `core` | 16 images and the three core databases |
 | Cache pinned images from the current checkout on Linux x86-64 | `full` | 49 registry images and the same three core databases. LorBin uses a separate build. |
 
@@ -26,7 +26,7 @@ use the database phase from a fresh working directory. This example uses
 Apptainer on Linux x86-64.
 
 ```bash
-curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh && bash metauq-setup.sh --bundle core --phase databases --runtime apptainer
+curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metaverity_setup.sh && bash metauq-setup.sh --bundle core --phase databases --runtime apptainer
 ```
 
 The setup writes `metauq-setup/core-databases.yml`. Supply your FASTQs or
@@ -49,7 +49,7 @@ enable.
 
 ## Install the standalone Python CLI
 
-Use this path when you want the `metauq` commands outside Nextflow. It requires
+Use this path when you want the `metaverity` commands outside Nextflow. It requires
 Python 3.10 or newer.
 
 ```bash
@@ -58,5 +58,5 @@ cd MetaUQ
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-metauq --help
+metaverity --help
 ```

@@ -1,4 +1,4 @@
-# Test MetaUQ yourself
+# Test MetaVerity yourself
 
 Start by testing the downloaded checkout. Then use the commands below for
 each input type you want to try. The tests of the earlier release farther
@@ -13,27 +13,27 @@ continue with [the input table](#choose-a-test-by-input) in the same shell.
 git clone https://github.com/ETao0202/MetaUQ.git
 cd MetaUQ
 git rev-parse HEAD
-./scripts/metauq test
+./scripts/metaverity test
 ```
 
 Install Java, Nextflow and one compatible runtime using the
 [environment guide](tutorial.md#1-identify-your-computer-or-cluster).
 The short commands use the available container runtime and choose Slurm
 when `sbatch` is available. If your site needs an account, partition or
-cache configuration, set `METAUQ_SITE_CONFIG` to the path of your
+cache configuration, set `METAVERITY_SITE_CONFIG` to the path of your
 [site configuration](tutorial.md#slurm-cluster) before running.
 
 Set the output root to a writable directory with space for results and
 intermediate files. On a cluster, use a location accessible on compute nodes.
-Set `METAUQ_DB_ROOT` to a prepared database directory before the real runs.
+Set `METAVERITY_DB_ROOT` to a prepared database directory before the real runs.
 
 ```bash
-export METAUQ_DB_ROOT=/absolute/path/to/databases
-export METAUQ_TEST_ROOT="${PWD%/*}/metauq-tests"
-mkdir -p "$METAUQ_TEST_ROOT"
+export METAVERITY_DB_ROOT=/absolute/path/to/databases
+export METAVERITY_TEST_ROOT="${PWD%/*}/metauq-tests"
+mkdir -p "$METAVERITY_TEST_ROOT"
 ```
 
-`./scripts/metauq plan INPUT` previews the full workflow's input routing and
+`./scripts/metaverity plan INPUT` previews the full workflow's input routing and
 proposed analyses. Use `core` to test recovery with the basic databases.
 Use `run` to include the downstream analyses supported by the input.
 [Database layout and module requirements](auto.md#database-directory).
@@ -41,8 +41,8 @@ For example, the following prepares the three core databases in the checkout
 on Linux with Apptainer. Reuse a compatible site copy when available.
 
 ```bash
-bash scripts/metauq_setup.sh --runtime apptainer --bundle core --phase databases \
-  --db-dir "$METAUQ_DB_ROOT" --directory "$METAUQ_TEST_ROOT/setup"
+bash scripts/metaverity_setup.sh --runtime apptainer --bundle core --phase databases \
+  --db-dir "$METAVERITY_DB_ROOT" --directory "$METAVERITY_TEST_ROOT/setup"
 ```
 
 If the biological domain is unknown, the automatic workflow also needs
@@ -56,24 +56,24 @@ are relative to the output directory named in the example.
 
 | Your input | What it should contain | Command | Inspect |
 | --- | --- | --- | --- |
-| Paired short reads in one directory | `S01_R1.fastq.gz` and `S01_R2.fastq.gz`, one pair per sample | `./scripts/metauq core reads/ --outdir "$METAUQ_TEST_ROOT/short"` | `auto/status.tsv`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
-| Paired reads in separate sample directories | `reads/S01/S01_R1.fastq.gz` and `reads/S01/S01_R2.fastq.gz` | `./scripts/metauq core 'reads/*/*_R{1,2}.fastq.gz' --outdir "$METAUQ_TEST_ROOT/nested"` | One input row per sample in `auto/status.tsv` |
-| Public paired sequencing accession | A paired run such as `DRR466876` | `./scripts/metauq core DRR466876 --outdir "$METAUQ_TEST_ROOT/sra"` | SRA fetch and later sample tasks in `pipeline_info/execution_trace.tsv` |
-| PacBio HiFi reads | One HiFi FASTQ per sample | `./scripts/metauq core hifi.fastq.gz --read_type hifi --outdir "$METAUQ_TEST_ROOT/hifi"` | `longread_assembly/`, `longread_binning/` |
-| Oxford Nanopore reads | One ONT FASTQ per sample | `./scripts/metauq core ont.fastq.gz --read_type ont --outdir "$METAUQ_TEST_ROOT/ont"` | `longread_assembly/`, `longread_binning/` |
-| Existing assembly with reads aligned | `assembly/contigs.fa` and an `assembly/aligned.bam` against exactly those contigs | `./scripts/metauq core assembly/ --outdir "$METAUQ_TEST_ROOT/assembly"` | `longread_binning/`, the `binner` row in `auto/status.tsv` |
-| Existing bacterial MAGs | One FASTA per MAG in `mags/` | `./scripts/metauq core mags/ --auto_domain bacteria --outdir "$METAUQ_TEST_ROOT/mags"` | `auto/quality/`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
-| Existing fungal MAGs | One FASTA per genome in `fungal_mags/` | `./scripts/metauq core fungal_mags/ --auto_domain fungi --outdir "$METAUQ_TEST_ROOT/fungi"` | `euk_quality/` |
-| Mixed inputs or custom FASTQ names | [CSV templates](auto.md#choose-the-input-you-have) with one input type per row. For multiple inputs, use unique sample IDs. | `./scripts/metauq core samples.csv --outdir "$METAUQ_TEST_ROOT/mixed"` | Expected sample IDs and input types in `auto/status.tsv` |
+| Paired short reads in one directory | `S01_R1.fastq.gz` and `S01_R2.fastq.gz`, one pair per sample | `./scripts/metaverity core reads/ --outdir "$METAVERITY_TEST_ROOT/short"` | `auto/status.tsv`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| Paired reads in separate sample directories | `reads/S01/S01_R1.fastq.gz` and `reads/S01/S01_R2.fastq.gz` | `./scripts/metaverity core 'reads/*/*_R{1,2}.fastq.gz' --outdir "$METAVERITY_TEST_ROOT/nested"` | One input row per sample in `auto/status.tsv` |
+| Public paired sequencing accession | A paired run such as `DRR466876` | `./scripts/metaverity core DRR466876 --outdir "$METAVERITY_TEST_ROOT/sra"` | SRA fetch and later sample tasks in `pipeline_info/execution_trace.tsv` |
+| PacBio HiFi reads | One HiFi FASTQ per sample | `./scripts/metaverity core hifi.fastq.gz --read_type hifi --outdir "$METAVERITY_TEST_ROOT/hifi"` | `longread_assembly/`, `longread_binning/` |
+| Oxford Nanopore reads | One ONT FASTQ per sample | `./scripts/metaverity core ont.fastq.gz --read_type ont --outdir "$METAVERITY_TEST_ROOT/ont"` | `longread_assembly/`, `longread_binning/` |
+| Existing assembly with reads aligned | `assembly/contigs.fa` and an `assembly/aligned.bam` against exactly those contigs | `./scripts/metaverity core assembly/ --outdir "$METAVERITY_TEST_ROOT/assembly"` | `longread_binning/`, the `binner` row in `auto/status.tsv` |
+| Existing bacterial MAGs | One FASTA per MAG in `mags/` | `./scripts/metaverity core mags/ --auto_domain bacteria --outdir "$METAVERITY_TEST_ROOT/mags"` | `auto/quality/`, `v1_nrmag_catalog/nrmag_clusters.tsv` |
+| Existing fungal MAGs | One FASTA per genome in `fungal_mags/` | `./scripts/metaverity core fungal_mags/ --auto_domain fungi --outdir "$METAVERITY_TEST_ROOT/fungi"` | `euk_quality/` |
+| Mixed inputs or custom FASTQ names | [CSV templates](auto.md#choose-the-input-you-have) with one input type per row. For multiple inputs, use unique sample IDs. | `./scripts/metaverity core samples.csv --outdir "$METAVERITY_TEST_ROOT/mixed"` | Expected sample IDs and input types in `auto/status.tsv` |
 
 To compare ANI thresholds on the same bacterial MAGs, reuse the work
 directory and give each run a distinct output folder.
 
 ```bash
-./scripts/metauq core mags/ --auto_domain bacteria --derep_ani 99 \
-  --outdir "$METAUQ_TEST_ROOT/ani-99" -w "$METAUQ_TEST_ROOT/ani-work"
-./scripts/metauq core mags/ --auto_domain bacteria --derep_ani 99.9 \
-  --outdir "$METAUQ_TEST_ROOT/ani-99.9" -w "$METAUQ_TEST_ROOT/ani-work" -resume
+./scripts/metaverity core mags/ --auto_domain bacteria --derep_ani 99 \
+  --outdir "$METAVERITY_TEST_ROOT/ani-99" -w "$METAVERITY_TEST_ROOT/ani-work"
+./scripts/metaverity core mags/ --auto_domain bacteria --derep_ani 99.9 \
+  --outdir "$METAVERITY_TEST_ROOT/ani-99.9" -w "$METAVERITY_TEST_ROOT/ani-work" -resume
 ```
 
 The numbers are examples. Compare the two `v1_nrmag_catalog/nrmag_clusters.tsv`
@@ -87,9 +87,9 @@ earlier run. The [command guide](commands.md#stages-in-the-full-preset) lists
 the tools, required inputs and output location by stage.
 
 ```bash
-./scripts/metauq run reads/ --outdir "$METAUQ_TEST_ROOT/full-reads"
-./scripts/metauq core mags/ --auto_domain bacteria --auto_analyses annotation,gem \
-  --outdir "$METAUQ_TEST_ROOT/mag-annotation"
+./scripts/metaverity run reads/ --outdir "$METAVERITY_TEST_ROOT/full-reads"
+./scripts/metaverity core mags/ --auto_domain bacteria --auto_analyses annotation,gem \
+  --outdir "$METAVERITY_TEST_ROOT/mag-annotation"
 ```
 
 The first command runs the full preset for the paired reads. Open
@@ -104,11 +104,11 @@ assemblers, strain-level coverage and pangenome analysis, use
 
 | Feature you want to check | Input to use | Where to start |
 | --- | --- | --- |
-| Grouped co-assembly | [CSV with `group_id`](auto.md#assemble-paired-samples-together) and two or more paired samples | `./scripts/metauq core grouped.csv --assembly_mode grouped --outdir "$METAUQ_TEST_ROOT/groups"`. Check `v1_coassembly/` and per-sample rows in `auto/status.tsv`. |
-| Short-read consensus bins | Paired reads with sufficient depth to produce bins | `./scripts/metauq core reads/ --enable_bin_refine --outdir "$METAUQ_TEST_ROOT/refined"` |
+| Grouped co-assembly | [CSV with `group_id`](auto.md#assemble-paired-samples-together) and two or more paired samples | `./scripts/metaverity core grouped.csv --assembly_mode grouped --outdir "$METAVERITY_TEST_ROOT/groups"`. Check `v1_coassembly/` and per-sample rows in `auto/status.tsv`. |
+| Short-read consensus bins | Paired reads with sufficient depth to produce bins | `./scripts/metaverity core reads/ --enable_bin_refine --outdir "$METAVERITY_TEST_ROOT/refined"` |
 | Long-read assembler comparison and polishing | The same HiFi or ONT reads in a FASTQ or CSV | [Select an assembler and Racon](auto.md#choose-a-long-read-assembler-and-polisher). Inspect the draft and polished FASTAs and the resulting bins. |
 | Long-read assembly with short-read evidence | Short reads and long reads from each matched sample | [Combined input example](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
-| Community metabolic modelling | Reads that recover bacterial MAGs, plus a [study medium](auto.md#database-directory) | `./scripts/metauq core reads/ --auto_analyses community --outdir "$METAUQ_TEST_ROOT/community"` |
+| Community metabolic modelling | Reads that recover bacterial MAGs, plus a [study medium](auto.md#database-directory) | `./scripts/metaverity core reads/ --auto_analyses community --outdir "$METAVERITY_TEST_ROOT/community"` |
 | External workflow adapter | A completed nf-core/mag results directory | [Read nf-core/mag outputs](tutorial.md#5-read-existing-nf-coremag-outputs) |
 | Compare tools against known answers | Public benchmark fixtures or your own matching truth tables | [Independent scoring tools](#6-independent-scoring-tools) |
 
@@ -133,16 +133,16 @@ from the Mori mock community. Its two compressed FASTQs total about 0.69 GB.
 Prepare the [database directory](auto.md#database-directory) for the run.
 
 ```bash
-./scripts/metauq plan DRR466876
-./scripts/metauq run DRR466876 --outdir test-mori
+./scripts/metaverity plan DRR466876
+./scripts/metaverity run DRR466876 --outdir test-mori
 ```
 
 To test directory input with the same public run, place the downloaded
 `DRR466876_1.fastq.gz` and `DRR466876_2.fastq.gz` together in `reads/`.
 
 ```bash
-./scripts/metauq plan reads/
-./scripts/metauq run reads/ --outdir test-mori-folder
+./scripts/metaverity plan reads/
+./scripts/metaverity run reads/ --outdir test-mori-folder
 ```
 
 The preview should list one sample, `DRR466876`, with the `short` route.

@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'HELP'
+MetaVerity — unified CLI for input-driven, epistemically calibrated metagenomics
+
+Primary Nextflow & end-to-end commands
+  metaverity auto INPUT OUTDIR [options]
+  metaverity index OUTDIR [options]
+  metaverity test
+  metaverity plan INPUT [--preset core --output plan.json]
+  metaverity core INPUT
+  metaverity run INPUT
+  metaverity run --plan plan.json [-resume]
+  metaverity tune FASTQ_DIR [options]
+  metaverity export OUTDIR [options]
+
+Standalone Python CLI subcommands (all forwarded directly)
+  metaverity doctor [options]
+  metaverity preflight-guard [options]
+  metaverity make-samplesheet [options]
+  metaverity ingest-nfcore-mag [options]
+  metaverity verify-stage [options]
+  metaverity prune-decoys [options]
+  metaverity forecast-recovery [options]
+  metaverity calibrate-replicon [options]
+  metaverity summarize-pathways [options]
+  metaverity calibrate-pathways [options]
+  metaverity compare-references [options]
+  metaverity plan-reference-review [options]
+  metaverity audit [options]
+  metaverity audit-assemblies [options]
+  metaverity inspect-recovery [options]
+  metaverity auto-tune [options]
+
+INPUT can be a FASTQ folder, a single-end or long-read FASTQ, a paired SRA/ENA
+accession, a contigs-and-BAM folder, a MAG folder, or a sample CSV.
+
+Environment settings
+  METAVERITY_DB_ROOT       Root folder for reference databases
+  METAVERITY_RUNTIME       apptainer, singularity or docker
+  METAVERITY_EXECUTOR      slurm or local
+  METAVERITY_SITE_CONFIG   Path to your site's Nextflow configuration
+HELP
+}
+
+fail() {
+    printf 'MetaVerity: %s\n' "$*" >&2
+    exit 2
+}
+
+action=${1:-}
+case "$action" in
+    ''|-h|--help) usage; exit 0 ;;
+    *) shift ;;
+esac
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+
+# Core Nextflow shortcuts
+case "$action" in
+    auto|index|plan|core|run|test|tune|export)
+        if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+            if [[ $action == auto || $action == index || $action == export ]]; then
+                command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+                PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli "$action" --help
+            fi
+            usage
+            exit 0
+        fi
+        ;;
+    doctor|preflight-guard|make-samplesheet|ingest-nfcore-mag|verify-stage|\
+    prune-decoys|forecast-recovery|calibrate-replicon|summarize-pathways|\
+    calibrate-pathways|compare-references|plan-reference-review|audit|\
+    audit-assemblies|inspect-recovery|auto-tune)
+        command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+        PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli "$action" "$@"
+        ;;
+    *)
+        # Forward any other valid subcommand registered in src.metauq_cli rather than rejecting it silently
+        command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+        if PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" python3 -B -c "
+import sys
+from src.metauq_cli import build_parser
+p = build_parser()
+sub = [a for a in p._actions if a.__class__.__name__ == '_SubParsersAction'][0]
+sys.exit(0 if sys.argv[1] in sub.choices else 1)
+" "$action" 2>/dev/null; then
+            PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_cli "$action" "$@"
+        fi
+        fail "Unknown command '$action'. Run 'metaverity --help' to list all supported commands."
+        ;;
+esac
+
+planned=false
+if [[ $action == plan ]]; then
+    for arg in "$@"; do
+        case "$arg" in
+            --preset|--preset=*|--output|--output=*) planned=true; break ;;
+        esac
+    done
+elif [[ $action == run && (${1:-} == --plan || ${1:-} == --plan=*) ]]; then
+    planned=true
+fi
+if [[ $planned == true ]]; then
+    command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+    PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}" exec python3 -B -m src.metauq_core_plan "$action" "$@"
+fi
+
+if [[ $action == auto || $action == index || $action == tune || $action == export ]]; then
+    command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
+    export PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}"
+    if [[ $action == auto ]]; then
+        [[ $# -ge 1 && -n ${1:-} ]] || fail "Supply INPUT [OUTDIR] after auto."
+        exec python3 -B -m src.metauq_cli auto "$@"
+    elif [[ $action == index ]]; then
+        target=${1:-}
+        [[ -n $target ]] || fail "Supply OUTDIR after index."
+        shift
+        exec python3 -B -m src.metauq_cli index --outdir "$target" "$@"
+    fi
+    target=${1:-}
+    [[ -n $target ]] || fail "Supply a directory path after $action."
+    shift
+    case "$action" in
+        tune)
+            fqs=()
+            while IFS= read -r fq; do
+                [[ -n $fq ]] && fqs+=("$fq")
+            done < <(find "$target" -maxdepth 3 -type f \( -name '*.fq' -o -name '*.fq.gz' -o -name '*.fastq' -o -name '*.fastq.gz' \) | sort)
+            [[ ${#fqs[@]} -gt 0 ]] || fail "No FASTQ files found under $target."
+            exec python3 -B -m src.metauq_cli auto-tune --fastqs "${fqs[@]}" --output "${target%/}/metaverity_autotune.json" "$@"
+            ;;
+        export)
+            exec python3 -B -m src.metauq_cli export --results-dir "$target" --output-dir "${target%/}/06_downstream_export" "$@"
+            ;;
+    esac
+fi
+
+input=
+if [[ $action != test ]]; then
+    [[ $# -ge 1 && -n $1 && $1 != -* ]] || fail "Supply one input path or public accession after $action."
+    input=$1
+    shift
+fi
+
+command -v nextflow >/dev/null 2>&1 || fail 'Nextflow is missing. Check nextflow -version.'
+launch=(nextflow)
+site_config=${METAVERITY_SITE_CONFIG:-${METAUQ_SITE_CONFIG:-}}
+if [[ -n $site_config ]]; then
+    [[ -r $site_config ]] || fail "Cannot read site config: $site_config"
+    launch+=(-c "$site_config")
+fi
+launch+=(run "$repo")
+
+if [[ $action == plan ]]; then
+    exec "${launch[@]}" -profile auto_full --input "$input" --plan_only "$@"
+fi
+
+runtime=${METAVERITY_RUNTIME:-${METAUQ_RUNTIME:-}}
+if [[ -z $runtime ]]; then
+    for candidate in apptainer singularity docker; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            runtime=$candidate
+            break
+        fi
+    done
+fi
+case "$runtime" in
+    apptainer|singularity|docker) ;;
+    '') fail 'No container runtime found. Load Apptainer or Singularity, or start Docker.' ;;
+    *) fail 'METAVERITY_RUNTIME must be apptainer, singularity or docker.' ;;
+esac
+command -v "$runtime" >/dev/null 2>&1 || fail "Cannot find $runtime in PATH."
+if [[ $runtime == docker ]] && ! docker info >/dev/null 2>&1; then
+    fail 'Docker is not running or this shell cannot connect to it.'
+fi
+
+executor=${METAVERITY_EXECUTOR:-${METAUQ_EXECUTOR:-}}
+if [[ -z $executor ]]; then
+    executor=local
+    if [[ -z ${SLURM_JOB_ID:-} ]] && command -v sbatch >/dev/null 2>&1; then
+        executor=slurm
+    fi
+fi
+case "$executor" in
+    local) execution_profile= ;;
+    slurm)
+        command -v sbatch >/dev/null 2>&1 || fail 'Cannot find sbatch in PATH.'
+        execution_profile=slurm, ;;
+    *) fail 'METAVERITY_EXECUTOR must be local or slurm.' ;;
+esac
+
+case "$action" in
+    test) exec "${launch[@]}" -profile "test,${execution_profile}${runtime}" "$@" ;;
+    core) exec "${launch[@]}" -profile "${execution_profile}${runtime}" --mode auto --auto_analyses none --input "$input" "$@" ;;
+    run) exec "${launch[@]}" -profile "auto_full,${execution_profile}${runtime}" --input "$input" "$@" ;;
+esac

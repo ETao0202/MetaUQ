@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "MetaUQ v1.1.1 Pipeline Parameters",
+  "title": "MetaVerity v1.1.1 Pipeline Parameters",
   "description": "Evidence-calibrated, 6-tier modular Nextflow DSL2 shotgun metagenomics platform.",
   "type": "object",
   "properties": {
@@ -97,7 +97,7 @@
     "help": {
       "type": "boolean",
       "default": false,
-      "description": "Print MetaUQ's command guide."
+      "description": "Print MetaVerity's command guide."
     },
     "list_longread_presets": {
       "type": "boolean",

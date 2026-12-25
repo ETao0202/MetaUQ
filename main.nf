@@ -3,7 +3,7 @@ nextflow.enable.dsl = 2
 
 /*
 ========================================================================================
-    MetaUQ v1.1.1 — Evidence-Calibrated, 6-Tier Modular Shotgun Metagenomics Pipeline
+    MetaVerity v1.1.1 — Input-Driven, Epistemically Calibrated Shotgun Metagenomics Pipeline
 ========================================================================================
     Modes  : --mode v1_stack (end-to-end WMS) | --mode plugin_only (zero-invasion attach)
     Tiers  : --tier core | clinical | gem_strain | frontier | full
@@ -19,7 +19,7 @@ include { LONGREAD_ASSEMBLY; CONTIG_BINNING; EUK_QUALITY; printLongreadPresets }
 
 def printHelp() {
     println '''
-MetaUQ command guide
+MetaVerity command guide
 
 Choose one mode with --mode
   auto                 Automatic analysis from paired or long reads, accessions, contigs or MAGs
@@ -114,7 +114,7 @@ def resolveCheckM2Database(root) {
 def printBanner() {
     log.info """
     =========================================================================
-     MetaUQ v${workflow.manifest.version}  |  Evidence-Calibrated 6-Tier WMS Pipeline
+     MetaVerity v${workflow.manifest.version}  |  Epistemically Calibrated WMS Pipeline
     =========================================================================
      mode          : ${params.mode}
      tier          : ${params.tier}
@@ -142,7 +142,7 @@ workflow {
     }
     if ((params.core_plan_input && (params.mode != 'auto' || params.plan_only)) ||
         (params.core_plan_output && !params.plan_only)) {
-        error '[CONFIG ERROR] Use scripts/metauq plan --preset core or scripts/metauq run --plan.'
+        error '[CONFIG ERROR] Use scripts/metaverity plan --preset core or scripts/metaverity run --plan.'
     }
     checkSmokeRuntime()
     printBanner()

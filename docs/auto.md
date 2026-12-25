@@ -1,18 +1,18 @@
 # Automatic analysis from one input
 
-Point MetaUQ to a directory of paired FASTQs and it will match the R1/R2 files,
+Point MetaVerity to a directory of paired FASTQs and it will match the R1/R2 files,
 trim and assemble the reads, bin the contigs, assess the genomes and quantify a
 nonredundant MAG catalogue. Annotation and bacterial genome-scale metabolic
 models (GEMs) use the same catalogue representatives.
 
 ## Start from paired reads
 
-From the MetaUQ checkout, check your runtime and point to your database directory.
+From the MetaVerity checkout, check your runtime and point to your database directory.
 
 ```bash
 nextflow -version
 apptainer --version
-export METAUQ_DB_ROOT=/path/to/metauq-databases
+export METAVERITY_DB_ROOT=/path/to/metauq-databases
 ```
 
 For files such as `reads/sample_R1.fastq.gz` and `reads/sample_R2.fastq.gz`, run:
@@ -35,11 +35,11 @@ runtime selection. Append `-resume` to retry in the same run directory.
 
 ## Operational defaults & verified Step-2 / low-RAM behavior
 
-When running via `./scripts/metauq auto <INPUT> <OUTDIR>`:
+When running via `./scripts/metaverity auto <INPUT> <OUTDIR>`:
 
-- **Automatic resource clamping (`auto_resources.config`)**: MetaUQ reads Slurm (`SLURM_CPUS_ON_NODE`, `SLURM_MEM_PER_NODE`) or host OS limits and caps concurrency (`eggNOG-mapper` `72 GiB`, `GTDB-Tk` `maxForks = 1`, `GUNC` `maxForks = 1`, `Bakta` `24 GiB`, `KofamScan`/`dbCAN` `24 GiB`, `CarveMe` `10 GiB`) so standard `16 CPU / 128 GiB` nodes complete without OOM kills or custom site configs.
+- **Automatic resource clamping (`auto_resources.config`)**: MetaVerity reads Slurm (`SLURM_CPUS_ON_NODE`, `SLURM_MEM_PER_NODE`) or host OS limits and caps concurrency (`eggNOG-mapper` `72 GiB`, `GTDB-Tk` `maxForks = 1`, `GUNC` `maxForks = 1`, `Bakta` `24 GiB`, `KofamScan`/`dbCAN` `24 GiB`, `CarveMe` `10 GiB`) so standard `16 CPU / 128 GiB` nodes complete without OOM kills or custom site configs.
 - **Auto executor inside Slurm allocations**: when `SLURM_JOB_ID` is already set, `--executor` defaults to `local` instead of submitting nested `sbatch` jobs.
-- **Automatic breakpoint resume**: re-running `./scripts/metauq auto <INPUT> <OUTDIR>` on an existing output directory automatically reuses cached Nextflow tasks (no `--resume` flag required).
+- **Automatic breakpoint resume**: re-running `./scripts/metaverity auto <INPUT> <OUTDIR>` on an existing output directory automatically reuses cached Nextflow tasks (no `--resume` flag required).
 - **Direct Step-2 / pre-built MAG entry (`--from-step`)**: pass `--from-step step2` (or `annotation`, `taxonomy`, `pathways`, `pangenome`, `gem`) with either a flat MAG folder or `<root>/<sample>/*.fa` subfolders to skip binning, CheckM2, and `skani` dereplication (works even when `checkm2_db` is absent). Use `--from-step quality` / `mag_qc` when you want CheckM2/EukCC to run.
 - **Disambiguating bare FASTAs**: pass `--input-role genome`, `--input-role contigs`, or `--input-role bins` (or `--bam <file.bam>`). Passing a bare multi-contig FASTA without a role exits non-zero with explicit guidance.
 - **Low-RAM `GTDB-Tk` & local temp isolation**: hosts `<192 GiB` RAM automatically pass `--scratch_dir gtdbtk_scratch --pplacer_cpus 1` to `gtdbtk classify_wf` (keep `~100 GB` free scratch disk). `Bakta` (`--tmp-dir`) and `eggNOG-mapper` (`--temp_dir`) write temporary files inside the task work directory rather than `/tmp`.
@@ -58,9 +58,9 @@ Set the prepared database directory first. This example declares `bacteria`
 as the expected domain.
 
 ```bash
-./scripts/metauq plan reads/ --preset core --output core-plan.json \
+./scripts/metaverity plan reads/ --preset core --output core-plan.json \
   --outdir results --auto_domain bacteria
-./scripts/metauq run --plan core-plan.json
+./scripts/metaverity run --plan core-plan.json
 ```
 
 The first command resolves sample and library IDs, input file paths and the core workflow
@@ -80,14 +80,14 @@ A verified empty catalogue has an empty representative directory and a
 header-only membership table. A fully cached resume also checks the catalogue
 and abundance digests against the preceding successful run. These checks apply
 to read, assembly and supplied-genome entry points. In both Binette refinement
-routes, a successful tool run may select zero bins. MetaUQ requires the native
+routes, a successful tool run may select zero bins. MetaVerity requires the native
 selection counts, per-binner quality records and empty final products to agree
 before recording `no_bins / binette_selected_zero`. Other candidate sources
 can continue to fungal assessment. The final core receipt checks the published
 refinement outcome, its quality table, FASTAs and supporting zero-selection record.
 
 Use `--executor slurm --runtime apptainer` when creating the plan for a Slurm
-site, and set `METAUQ_SITE_CONFIG` before planning if the site requires it.
+site, and set `METAVERITY_SITE_CONFIG` before planning if the site requires it.
 The frozen core route accepts a directory, quoted glob or CSV sample sheet.
 Use the following columns to link libraries and derived assemblies from the same
 biological sample. A repeated sample requires distinct library IDs for every row.
@@ -104,9 +104,9 @@ soil1,yeast_mag,assembly,fungi,,,,,,,yeast.fa
 ```
 
 ```bash
-./scripts/metauq plan inputs.csv --preset core --output plan.json --outdir results \
+./scripts/metaverity plan inputs.csv --preset core --output plan.json --outdir results \
   --executor slurm --runtime apptainer --fungal_catalog
-./scripts/metauq run --plan plan.json
+./scripts/metaverity run --plan plan.json
 ```
 
 Each read library gets its own assembly and abundance table. The table name
@@ -187,14 +187,14 @@ S02,groupA,reads/S02_R1.fastq.gz,reads/S02_R2.fastq.gz
 ```
 
 ```bash
-./scripts/metauq core grouped.csv --assembly_mode grouped --enable_bin_refine
+./scripts/metaverity core grouped.csv --assembly_mode grouped --enable_bin_refine
 ```
 
 Each sample is aligned back to its group's assembly and binned using that
 sample's alignments. Use `v1_coassembly/` for the shared contigs and
 `auto/status.tsv` for the individual sample records.
 
-MetaUQ samples up to 16 FASTQ records to recognize PacBio CCS and ONT headers.
+MetaVerity samples up to 16 FASTQ records to recognize PacBio CCS and ONT headers.
 A directory can contain conventional paired short-read filenames alongside
 recognized long-read files. Each long-read file is one sample. Merge chunks
 from the same long-read library before supplying the file. When a single FASTQ
@@ -229,7 +229,7 @@ still run where the inputs support them.
 | --- | --- | --- |
 | `annotation` | Bakta on bacterial catalogue MAGs. MetaEuk gene prediction and eggNOG functional annotation on eukaryotic MAGs when configured. | Bakta DB for bacteria. Eukaryotic annotation uses a protein reference and optionally eggNOG. |
 | `gem` | CarveMe produces one SBML model for each bacterial catalogue MAG. | No external database. |
-| `community` | MICOM uses the same catalogue IDs in the CoverM table and CarveMe models. MetaUQ enables `gem` automatically. | Reads and `--micom_medium` pointing to a tab-delimited file with `reaction` and `flux` columns. |
+| `community` | MICOM uses the same catalogue IDs in the CoverM table and CarveMe models. MetaVerity enables `gem` automatically. | Reads and `--micom_medium` pointing to a tab-delimited file with `reaction` and `flux` columns. |
 | `virome` | geNomad scans sample contigs and CheckV evaluates the viral predictions. | Assembled contigs, geNomad DB and CheckV DB. |
 | `compare` | Sylph and paired CoverM runs compare the full and pruned references with the same clean reads and mapping settings. | Paired short reads, the Sylph DB, an accession list and the corresponding reference FASTAs. |
 | `taxonomy` | GTDB-Tk classifies the bacterial and archaeal catalogue representatives. | A GTDB R220 reference package compatible with GTDB-Tk 2.4.0. |
@@ -243,7 +243,7 @@ three bacterial functional annotation plugins in one invocation.
 nextflow run . -profile auto_full,apptainer --input reads/ --outdir results
 ```
 
-The full preset reads `micom_medium.tsv` from `METAUQ_DB_ROOT` when the input
+The full preset reads `micom_medium.tsv` from `METAVERITY_DB_ROOT` when the input
 includes reads. Set `--micom_medium medium.tsv` to use a study-specific file.
 With `--mode auto`, use `--auto_analyses annotation,gem,virome` for a targeted
 run without a medium or separate reference catalogue. To evaluate the reference comparison
@@ -259,7 +259,7 @@ hifiasm-meta requires HiFi reads. Add `--lr_polisher racon` for one optional
 consensus pass before the workflow creates the BAM used for binning.
 
 ```bash
-./scripts/metauq core hifi.fastq.gz --read_type hifi --lr_assembler myloasm \
+./scripts/metaverity core hifi.fastq.gz --read_type hifi --lr_assembler myloasm \
   --lr_polisher racon --save_lr_alignments --outdir hifi-polished
 ```
 
@@ -305,12 +305,12 @@ catalogue MAG ID and receives a row in `auto/status.tsv`.
 
 ## Database directory
 
-Reuse existing databases by placing them under `METAUQ_DB_ROOT` or by supplying
+Reuse existing databases by placing them under `METAVERITY_DB_ROOT` or by supplying
 individual paths. The [setup command](commands.md) prepares the core databases
 (Sylph, geNomad and CheckM2). Prepare the additional entries for the analyses
 you select.
 
-| Entry under `METAUQ_DB_ROOT` | Override | Used by |
+| Entry under `METAVERITY_DB_ROOT` | Override | Used by |
 | --- | --- | --- |
 | `checkm2_db/uniref100.KO.1.dmnd` | `--checkm2_db` | CheckM2 1.1.0 DIAMOND v3. A nested `CheckM2_database/` is supported. |
 | `bakta_db/version.json` | `--bakta_db` | Bakta 1.12.2 with a compatible extracted database. |

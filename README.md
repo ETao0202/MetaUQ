@@ -1,8 +1,8 @@
-# MetaUQ
+# MetaVerity
 
 **An input-driven, epistemically calibrated Nextflow DSL2 pipeline for shotgun metagenomics — from raw reads, assemblies, or pre-built MAGs to taxonomy, abundance, functional pathways, pangenomes, viromes, and community metabolic models.**
 
-![MetaUQ workflow showing short-read profiling and MAG recovery, long-read assembly and binning, standalone inputs, and tools by analysis goal](docs/assets/metauq_workflow.svg)
+![MetaVerity workflow showing short-read profiling and MAG recovery, long-read assembly and binning, standalone inputs, and tools by analysis goal](docs/assets/metauq_workflow.svg)
 
 [Download SVG](docs/assets/metauq_workflow.svg) · [Editable draw.io source](docs/assets/metauq_workflow.drawio) · [Tool catalogue](docs/modules.md) · [Auto mode guide](docs/auto.md) · [Manuscript](manuscript/MetaUQ_manuscript.md) · [Figures](manuscript/figures/)
 
@@ -30,19 +30,19 @@ python3 -m pip install -e .
 
 ### Step 2 — Prepare or point to databases
 ```bash
-export METAUQ_DB_ROOT=/path/to/metauq-databases
+export METAVERITY_DB_ROOT=/path/to/metauq-databases
 # Optional: download databases automatically
-bash scripts/metauq_download_dbs.sh --db-dir "$METAUQ_DB_ROOT" --tier full
+bash scripts/metaverity_download_dbs.sh --db-dir "$METAVERITY_DB_ROOT" --tier full
 # Optional: pre-pull container images for offline HPC clusters
-bash scripts/metauq_setup.sh --directory ./metauq_setup --bundle core --phase images --list
+bash scripts/metaverity_setup.sh --directory ./metauq_setup --bundle core --phase images --list
 ```
-> Missing optional databases **never crash the whole run**: MetaUQ skips only the affected steps and records `missing_database` in `INDEX.md` while every other ready branch completes. If `micom_medium.tsv` is absent, MetaUQ falls back to bundled `assets/default_micom_medium.tsv`.
+> Missing optional databases **never crash the whole run**: MetaVerity skips only the affected steps and records `missing_database` in `INDEX.md` while every other ready branch completes. If `micom_medium.tsv` is absent, MetaVerity falls back to bundled `assets/default_micom_medium.tsv`.
 
 ### Step 3 — Run one command
 ```bash
-./scripts/metauq auto <INPUT> <OUTDIR>
+./scripts/metaverity auto <INPUT> <OUTDIR>
 ```
-MetaUQ automatically discovers the input modality, scans `$METAUQ_DB_ROOT`, detects CPU/RAM limits (writing `<OUTDIR>/.metauq/auto_resources.config`), writes `<OUTDIR>/plan.json`, switches to `local` inside an active Slurm allocation (or `slurm` outside), executes parallel branches, **automatically resumes** when re-run on the same `<OUTDIR>`, and outputs `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
+MetaVerity automatically discovers the input modality, scans `$METAVERITY_DB_ROOT`, detects CPU/RAM limits (writing `<OUTDIR>/.metauq/auto_resources.config`), writes `<OUTDIR>/plan.json`, switches to `local` inside an active Slurm allocation (or `slurm` outside), executes parallel branches, **automatically resumes** when re-run on the same `<OUTDIR>`, and outputs `<OUTDIR>/INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv`.
 
 ---
 
@@ -50,24 +50,24 @@ MetaUQ automatically discovers the input modality, scans `$METAUQ_DB_ROOT`, dete
 
 | Starting input | Command |
 |---|---|
-| **Paired-end FASTQ folder** (`S01_R1.fastq.gz`, `S01_R2.fastq.gz`) | `./scripts/metauq auto reads/ results/` |
-| **Single-end FASTQ folder** | `./scripts/metauq auto se_reads/ results/` |
-| **PacBio HiFi reads** | `./scripts/metauq auto hifi_reads/ results/ --read-type hifi` |
-| **Oxford Nanopore (ONT) reads** | `./scripts/metauq auto ont_reads/ results/ --read-type ont` |
-| **Hybrid short + long reads** (same sample prefix or CSV) | `./scripts/metauq auto hybrid_reads/ results/` |
-| **Public SRA / ENA accession** (CSV column: `accession`) | `./scripts/metauq auto samples_accession.csv results/` |
-| **Existing assembly + matching BAM** | `./scripts/metauq auto contigs.fa results/ --bam aligned.sorted.bam` |
-| **Bare FASTA — external genome / MAG** | `./scripts/metauq auto genome.fa results/ --input-role genome` |
-| **Bare FASTA — unbinned assembly contigs** | `./scripts/metauq auto contigs.fa results/ --input-role contigs` |
-| **Pre-built MAG bins folder** (flat `*.fa` or `<root>/<sample>/*.fa`) | `./scripts/metauq auto my_mags/ results/ --input-role bins` |
-| **Third-party `nf-core/mag` / `metaWRAP` / `TOFU-MAaPO` directory** | `./scripts/metauq auto third_party_out/ results/` |
-| **Multi-sample / multi-library CSV** | `./scripts/metauq auto samplesheet.csv results/ --hash-inputs` |
-| **GPU-accelerated `COMEBin`** (CUDA node, `comebin:1.0.4` + `--nv`) | `./scripts/metauq auto reads/ results/ --use-gpu` |
-| **Custom Slurm cluster** (account/queue overrides) | `./scripts/metauq auto reads/ results/ --executor slurm --site-config cluster.config` |
-| **Preview `plan.json` without executing** | `./scripts/metauq auto reads/ results/ --plan-only` |
-| **Automatic breakpoint resume** | Re-run the exact same `./scripts/metauq auto <INPUT> <OUTDIR>` command (no `--resume` flag needed) |
+| **Paired-end FASTQ folder** (`S01_R1.fastq.gz`, `S01_R2.fastq.gz`) | `./scripts/metaverity auto reads/ results/` |
+| **Single-end FASTQ folder** | `./scripts/metaverity auto se_reads/ results/` |
+| **PacBio HiFi reads** | `./scripts/metaverity auto hifi_reads/ results/ --read-type hifi` |
+| **Oxford Nanopore (ONT) reads** | `./scripts/metaverity auto ont_reads/ results/ --read-type ont` |
+| **Hybrid short + long reads** (same sample prefix or CSV) | `./scripts/metaverity auto hybrid_reads/ results/` |
+| **Public SRA / ENA accession** (CSV column: `accession`) | `./scripts/metaverity auto samples_accession.csv results/` |
+| **Existing assembly + matching BAM** | `./scripts/metaverity auto contigs.fa results/ --bam aligned.sorted.bam` |
+| **Bare FASTA — external genome / MAG** | `./scripts/metaverity auto genome.fa results/ --input-role genome` |
+| **Bare FASTA — unbinned assembly contigs** | `./scripts/metaverity auto contigs.fa results/ --input-role contigs` |
+| **Pre-built MAG bins folder** (flat `*.fa` or `<root>/<sample>/*.fa`) | `./scripts/metaverity auto my_mags/ results/ --input-role bins` |
+| **Third-party `nf-core/mag` / `metaWRAP` / `TOFU-MAaPO` directory** | `./scripts/metaverity auto third_party_out/ results/` |
+| **Multi-sample / multi-library CSV** | `./scripts/metaverity auto samplesheet.csv results/ --hash-inputs` |
+| **GPU-accelerated `COMEBin`** (CUDA node, `comebin:1.0.4` + `--nv`) | `./scripts/metaverity auto reads/ results/ --use-gpu` |
+| **Custom Slurm cluster** (account/queue overrides) | `./scripts/metaverity auto reads/ results/ --executor slurm --site-config cluster.config` |
+| **Preview `plan.json` without executing** | `./scripts/metaverity auto reads/ results/ --plan-only` |
+| **Automatic breakpoint resume** | Re-run the exact same `./scripts/metaverity auto <INPUT> <OUTDIR>` command (no `--resume` flag needed) |
 
-> **Ambiguity guard:** Passing a bare multi-contig FASTA without `--bam` or `--input-role` exits non-zero with explicit instructions so MetaUQ never silently misroutes contigs as a single genome (or vice versa).
+> **Ambiguity guard:** Passing a bare multi-contig FASTA without `--bam` or `--input-role` exits non-zero with explicit instructions so MetaVerity never silently misroutes contigs as a single genome (or vice versa).
 
 ### CSV samplesheet columns
 Use any combination of:
@@ -83,7 +83,7 @@ If you already have assembled and QC'd MAGs, jump straight to downstream annotat
 
 ```bash
 # Multi-sample subfolders (mags/PatientA/*.fa, mags/PatientB/*.fa) or flat MAG FASTAs:
-./scripts/metauq auto my_mags/ results/ --from-step step2 --domain bacteria
+./scripts/metaverity auto my_mags/ results/ --from-step step2 --domain bacteria
 ```
 
 | `--from-step` value | Skips CheckM2 & dRep? | Default analyses triggered |
@@ -122,24 +122,24 @@ You can also fine-tune manually with:
 
 ## 5. Complete Feature & Tool Matrix (39 Registered Steps)
 
-| Stage group | Tools included | External DB key | Status in `metauq auto` |
+| Stage group | Tools included | External DB key | Status in `metaverity auto` |
 |---|---|---|---|
 | **QC & Fetch** | SRA Toolkit, FastQC, fastp, MultiQC, Chopper, Hostile / minimap2 | optional `host_index` | Implemented & tested |
-| **Read Profiling** | Sylph, MetaUQ Hurdle Forecaster | `sylph_db` | Implemented & tested |
+| **Read Profiling** | Sylph, MetaVerity Hurdle Forecaster | `sylph_db` | Implemented & tested |
 | **Optional Read Plugins** | Kraken2 | `kraken2_db` | Implemented & tested (`75 GB` standard DB) |
 | | SingleM (+ `appraise`) | `singlem_db` | Implemented (isolation tested; no OSC DB) |
 | | HUMAnN (`3.9`) | `humann_db` (`v201901_v31`) | Implemented (HUMAnN 4 SGB auto-skipped) |
 | **Assembly & Mapping** | MEGAHIT, metaSPAdes, metaMDBG, Flye, hifiasm-meta (+ PyPOLCA), strobealign, minimap2, SAMtools | none | Implemented & tested |
 | **Binning & Refinement** | SemiBin2, MetaBAT2, VAMB, COMEBin (CPU / `--use-gpu`), QuickBin, Binette, DAS Tool, REMAG (euk) | `checkm2_db` (for Binette) | Implemented & tested |
 | **Quality, Derep & Taxonomy** | Tiara, CheckM2, GUNC, EukCC, skani, CoverM, GTDB-Tk (R220) | `checkm2_db`, `gunc_db`, `eukcc_db`, `gtdbtk_db` | Implemented & tested |
-| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaUQ Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Implemented & tested |
+| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaVerity Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Implemented & tested |
 | **Metabolic Modeling** | CarveMe (SBML GEM), MICOM (community FBA) | bundled `default_micom_medium.tsv` (or custom `micom_medium.tsv`) | Implemented & tested |
 | **Virome & Plasmids** | geNomad, CheckV, vRhyme, PHAMB (VAMB + geNomad) | `genomad_db`, `checkv_db` | Implemented & tested |
 | | iPHoP (host prediction) | `iphop_db` | Implemented (`v1_reference_stack`; no OSC DB) |
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
 | **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `INDEX.md` / `cohort_index.json` / `cohort_summary.tsv`, `export_bundle` | none | Implemented & tested |
 
-> Additional tools wired in `nextflow/workflows/v1_reference_stack.nf` (not yet part of default `metauq auto`): `SpacePHARER`, `MOB-suite`, `AMRFinderPlus`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`.
+> Additional tools wired in `nextflow/workflows/v1_reference_stack.nf` (not yet part of default `metaverity auto`): `SpacePHARER`, `MOB-suite`, `AMRFinderPlus`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`.
 
 ---
 
@@ -149,25 +149,25 @@ Every stage in `cohort_summary.tsv` and `INDEX.md` reports one of six explicit s
 
 `valid_product` · `measured_zero` · `valid_no_hit` · `missing_input` · `missing_database` · `failed`
 
-### Standalone `metauq` CLI commands
+### Standalone `metaverity` CLI commands
 | Command | Purpose |
 |---|---|
-| `metauq auto <input> <outdir>` | One-command discovery → `plan.json` → run/resume → `INDEX.md` |
-| `metauq index --outdir <dir>` | Rebuild `INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv` |
-| `metauq plan` / `metauq run` | Freeze and execute a validated `core` execution plan |
-| `metauq doctor` | Fast preflight check of tools, databases, and manifest |
-| `metauq make-samplesheet` | Pair FASTQs into a validated Nextflow CSV |
-| `metauq preflight-guard` | Validate sample/group schemas, denominators, DB versions, and splits |
-| `metauq ingest-nfcore-mag` | Convert `nf-core/mag` outputs into MetaUQ inputs |
-| `metauq verify-stage` | Verify stage output schema and emit SHA-256 receipt |
-| `metauq prune-decoys` | Prune absent decoy references using observable `Sylph` metrics |
-| `metauq forecast-recovery` | Predict pre-assembly KO recovery and blindspots |
-| `metauq calibrate-replicon` | Audit chromosome vs. plasmid binning collapse |
-| `metauq summarize-pathways` / `metauq calibrate-pathways` | Aggregate KOs and apply FP-gated fullness calibration (`--tau 0.30`) |
-| `metauq compare-references` / `metauq plan-reference-review` | Compare paired full vs. pruned `CoverM` profiles |
-| `metauq audit` / `metauq audit-assemblies` / `metauq inspect-recovery` | Cohort evidence ledger, assembly membership, and Slurm/Nextflow retry audit |
-| `metauq auto-tune` | Recommend assembler, habitat model, and binning strategy |
-| `metauq export` | Export merged abundance matrices, taxonomy, BIOM JSON, and R/Python loaders |
+| `metaverity auto <input> <outdir>` | One-command discovery → `plan.json` → run/resume → `INDEX.md` |
+| `metaverity index --outdir <dir>` | Rebuild `INDEX.md`, `cohort_index.json`, and `cohort_summary.tsv` |
+| `metaverity plan` / `metaverity run` | Freeze and execute a validated `core` execution plan |
+| `metaverity doctor` | Fast preflight check of tools, databases, and manifest |
+| `metaverity make-samplesheet` | Pair FASTQs into a validated Nextflow CSV |
+| `metaverity preflight-guard` | Validate sample/group schemas, denominators, DB versions, and splits |
+| `metaverity ingest-nfcore-mag` | Convert `nf-core/mag` outputs into MetaVerity inputs |
+| `metaverity verify-stage` | Verify stage output schema and emit SHA-256 receipt |
+| `metaverity prune-decoys` | Prune absent decoy references using observable `Sylph` metrics |
+| `metaverity forecast-recovery` | Predict pre-assembly KO recovery and blindspots |
+| `metaverity calibrate-replicon` | Audit chromosome vs. plasmid binning collapse |
+| `metaverity summarize-pathways` / `metaverity calibrate-pathways` | Aggregate KOs and apply FP-gated fullness calibration (`--tau 0.30`) |
+| `metaverity compare-references` / `metaverity plan-reference-review` | Compare paired full vs. pruned `CoverM` profiles |
+| `metaverity audit` / `metaverity audit-assemblies` / `metaverity inspect-recovery` | Cohort evidence ledger, assembly membership, and Slurm/Nextflow retry audit |
+| `metaverity auto-tune` | Recommend assembler, habitat model, and binning strategy |
+| `metaverity export` | Export merged abundance matrices, taxonomy, BIOM JSON, and R/Python loaders |
 
 ---
 
@@ -187,7 +187,7 @@ Outputs `results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv`.
 - **Fresh non-OSC cluster cold start**: lightweight Docker/Apptainer smoke runs pass on GitHub Actions (`5/5` CI + GHCR container verification), while full multi-omic real-DB execution has been verified on OSC Ascend (`16 CPU / 128 GiB` nodes and `A100` GPU).
 - **Optional heavy DBs not hosted on OSC**: `singlem_db` (`~40 GB`) and `iphop_db` (`~100+ GB`) were tested for graceful isolation only.
 - **`HUMAnN` DB version**: the bundled container is `humann:3.9` (requires ChocoPhlAn `v201901_v31`); `HUMAnN 4` SGB databases are auto-detected and cleanly skipped.
-- **`MICOM` solver & diet medium**: the open container ships `GLPK` (LP FBA). For strict dietary flux quantification, supply a complete `AGORA2` medium TSV via `micom_medium.tsv` (otherwise MetaUQ uses `assets/default_micom_medium.tsv` with `-1.0` trace background labeled `lp_fba_supplemented`).
+- **`MICOM` solver & diet medium**: the open container ships `GLPK` (LP FBA). For strict dietary flux quantification, supply a complete `AGORA2` medium TSV via `micom_medium.tsv` (otherwise MetaVerity uses `assets/default_micom_medium.tsv` with `-1.0` trace background labeled `lp_fba_supplemented`).
 - **Virome gaps**: standalone viral de novo assembly (`virome_assembly`) and cross-sample vOTU dereplication are not yet bundled.
 
 ---

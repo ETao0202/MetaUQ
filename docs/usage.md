@@ -76,34 +76,34 @@ nextflow run main.nf -profile plugin_nfcore,docker \
     --outdir ./metauq_audit_out
 ```
 
-## 5. Standalone `metauq` CLI commands
+## 5. Standalone `metaverity` CLI commands
 
 Install the [Python CLI](installation.md#install-the-standalone-python-cli)
-and run `metauq --help` to see the subcommands. Each subcommand has its own
+and run `metaverity --help` to see the subcommands. Each subcommand has its own
 `--help` with required inputs and output flags.
 
 | Command | Purpose |
 | --- | --- |
-| `metauq doctor` | Check runtimes, databases and study inputs |
-| `metauq make-samplesheet` | Create a paired FASTQ CSV for modes that use one |
-| `metauq preflight-guard` | Check sample grouping, abundance denominators, database versions and study splits |
-| `metauq ingest-nfcore-mag` | Convert an nf-core/mag result directory to MetaUQ plugin inputs |
-| `metauq prune-decoys` | Select reference candidates using a Sylph profile |
-| `metauq forecast-recovery` | Estimate functional recovery from a Sylph profile |
-| `metauq calibrate-replicon` | Summarize replicon recovery from existing contig evidence |
-| `metauq calibrate-pathways` | Apply the pathway evidence threshold to existing scores |
-| `metauq compare-references` | Compare matching full and pruned abundance tables |
-| `metauq plan-reference-review` | Select samples for a limited number of full-reference comparisons |
-| `metauq audit-assemblies` | Summarize assembly and bin membership across workflows |
-| `metauq audit` | Write a machine-readable cohort evidence summary |
-| `metauq verify-stage` | Validate an output and write a SHA-256 receipt |
-| `metauq inspect-recovery` | Summarize completed, failed and retried tasks from logs |
+| `metaverity doctor` | Check runtimes, databases and study inputs |
+| `metaverity make-samplesheet` | Create a paired FASTQ CSV for modes that use one |
+| `metaverity preflight-guard` | Check sample grouping, abundance denominators, database versions and study splits |
+| `metaverity ingest-nfcore-mag` | Convert an nf-core/mag result directory to MetaVerity plugin inputs |
+| `metaverity prune-decoys` | Select reference candidates using a Sylph profile |
+| `metaverity forecast-recovery` | Estimate functional recovery from a Sylph profile |
+| `metaverity calibrate-replicon` | Summarize replicon recovery from existing contig evidence |
+| `metaverity calibrate-pathways` | Apply the pathway evidence threshold to existing scores |
+| `metaverity compare-references` | Compare matching full and pruned abundance tables |
+| `metaverity plan-reference-review` | Select samples for a limited number of full-reference comparisons |
+| `metaverity audit-assemblies` | Summarize assembly and bin membership across workflows |
+| `metaverity audit` | Write a machine-readable cohort evidence summary |
+| `metaverity verify-stage` | Validate an output and write a SHA-256 receipt |
+| `metaverity inspect-recovery` | Summarize completed, failed and retried tasks from logs |
 
 ## 6. Compare full and pruned references
 
 With the normal `v1_stack` inputs and databases, set `compare_references: true`
 in a YAML file passed with `-params-file`.
-MetaUQ runs the same CoverM task with the same cleaned read pair and settings for
+MetaVerity runs the same CoverM task with the same cleaned read pair and settings for
 both catalogues. Each candidate accession must resolve to one nonempty FASTA in
 `--ref_genome_dir`. Files can be named by accession or accession plus an underscore
 suffix, with `.fna`, `.fa`, or `.fasta` extensions.
@@ -153,7 +153,7 @@ subset. Use the exhaustive comparison to measure missed cases.
 
 ## 7. Compare assembly evidence and inspect recovery
 
-Use `metauq audit-assemblies --manifest assemblies.tsv --output evidence.tsv`.
+Use `metaverity audit-assemblies --manifest assemblies.tsv --output evidence.tsv`.
 The manifest has one row per assembly and binner with these columns:
 
 ```tsv
@@ -174,7 +174,7 @@ To inspect execution failures:
 
 ```bash
 sacct -j "$JOB_IDS" -P --format=JobIDRaw,State,ReqMem,MaxRSS > accounting.psv
-metauq inspect-recovery --trace execution_trace.tsv --accounting accounting.psv --output recovery.json
+metaverity inspect-recovery --trace execution_trace.tsv --accounting accounting.psv --output recovery.json
 ```
 
 The command reports completed and cached tasks, reconciles failures with
@@ -258,7 +258,7 @@ contig FASTA. Use a different `--outdir` for each comparison arm.
 
 ### Bin existing contigs with QuickBin
 
-Supply a FASTA and one BAM of reads aligned to that assembly. MetaUQ compares
+Supply a FASTA and one BAM of reads aligned to that assembly. MetaVerity compares
 the BAM reference names and lengths with the FASTA before running QuickBin.
 Use a separate output directory for each assembly.
 
@@ -311,4 +311,4 @@ nextflow run ETao0202/MetaUQ -r main -profile apptainer \
 Look in `eukcc_run/euk_quality` for one `<mag>_eukcc.tsv` per genome.
 EukCC reports `NA` where it cannot estimate completeness or contamination.
 See the [EukCC documentation](https://eukcc.readthedocs.io/en/latest/)
-and [MetaUQ verification scope](verification.md).
+and [MetaVerity verification scope](verification.md).

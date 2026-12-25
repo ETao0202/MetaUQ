@@ -937,13 +937,13 @@ workflow AUTO_ANALYSIS {
     if (trim) {
         V1_FASTP_TRIM(rawShort)
         trimmedShort = V1_FASTP_TRIM.out.trimmed_reads
-        qcFiles = qcFiles.mix(V1_FASTP_TRIM.out.qc_reports.map { meta, report, html -> report })
+        qcFiles = qcFiles.mix(V1_FASTP_TRIM.out.qc_reports.map { meta, report -> report })
     }
     trimmedSe = inputs.short_se
     if (trim) {
         V1_FASTP_SE(inputs.short_se)
         trimmedSe = V1_FASTP_SE.out.trimmed_reads
-        qcFiles = qcFiles.mix(V1_FASTP_SE.out.qc_reports.map { meta, report, html -> report })
+        qcFiles = qcFiles.mix(V1_FASTP_SE.out.qc_reports.map { meta, report -> report })
     }
     if (fastQc || trim) {
         V1_MULTIQC(qcFiles.collect())

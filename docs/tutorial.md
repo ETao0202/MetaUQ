@@ -1,4 +1,4 @@
-# MetaUQ tutorial
+# MetaVerity tutorial
 
 Use the [from-scratch test guide](self-test.md#start-with-a-fresh-checkout)
 to try the current GitHub version. It includes commands for FASTQ directories,
@@ -85,14 +85,14 @@ The fixture uses bundled tables.
 
 ### Run a FASTQ or MAG directory
 
-In the current checkout, set `METAUQ_DB_ROOT` to your prepared
+In the current checkout, set `METAVERITY_DB_ROOT` to your prepared
 [database directory](auto.md#database-directory). Put paired files such as
-`S01_R1.fastq.gz` and `S01_R2.fastq.gz` together in `reads/`. MetaUQ pairs
+`S01_R1.fastq.gz` and `S01_R2.fastq.gz` together in `reads/`. MetaVerity pairs
 them by sample name.
 
 ```bash
-./scripts/metauq plan reads/
-./scripts/metauq run reads/ --outdir results
+./scripts/metaverity plan reads/
+./scripts/metaverity run reads/ --outdir results
 ```
 
 Replace `reads/` with `mags/` to start from one FASTA per existing MAG.
@@ -133,7 +133,7 @@ plus space for the FASTQs, reference genomes, and intermediate files.
 
 ```bash
 git clone --branch v1.1.1 https://github.com/ETao0202/MetaUQ.git metauq-source
-bash metauq-source/scripts/metauq_download_dbs.sh --db-dir ./metauq_dbs --tier core
+bash metauq-source/scripts/metaverity_download_dbs.sh --db-dir ./metauq_dbs --tier core
 ```
 
 The bootstrapper installs the Sylph GTDB-R220 sketch, geNomad and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MetaUQ V1 Lightweight Plug-and-Play CLI.
+"""MetaVerity CLI — input-driven, epistemically calibrated shotgun metagenomics.
 
 Zero-dependency pre-mapping and post-processing calibration layer designed to
 attach directly onto nf-core/mag, MetaFlowX, Aviary, or standalone Sylph/CheckM2/geNomad/DRAM outputs:
@@ -352,13 +352,13 @@ def cmd_auto(args: argparse.Namespace) -> None:
 def cmd_index(args: argparse.Namespace) -> None:
     payload = evaluate_cohort_index(Path(args.outdir))
     print(
-        f"Wrote MetaUQ unified result index ({len(payload['samples'])} samples) -> "
-        f"{Path(args.outdir) / 'INDEX.md'}"
+        f"Wrote MetaVerity unified result index ({len(payload['samples'])} samples) -> "
+        f"{Path(args.outdir) / 'cohort_summary.tsv'}"
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="metauq", description="MetaUQ Evidence-Calibrated Metagenomics CLI")
+    p = argparse.ArgumentParser(prog="metaverity", description="MetaVerity — Epistemically Calibrated Metagenomics CLI")
     sub = p.add_subparsers(dest="command", required=True)
 
     p1 = sub.add_parser("prune-decoys", help="Prune absent strain decoys using observable Sylph signals")

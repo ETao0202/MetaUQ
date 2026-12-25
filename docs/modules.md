@@ -62,7 +62,7 @@ below are the versions pinned by MetaUQ.
 | CheckM2 1.1.0 | Bacterial or archaeal MAG FASTAs and DIAMOND database | Estimated completeness and contamination per bin | Core MAG quality, with `--checkm2_db` |
 | GUNC 1.0.6 | MAG FASTAs and a GUNC database file | Chimerism metrics for bins whose genes suggest mixed taxonomic lineages | `--auto_analyses chimera` or `--enable_gunc`, with `--gunc_db` |
 | GTDB-Tk 2.4.0 | Bacterial or archaeal bins and a compatible GTDB reference package | Genome-level taxonomic assignments | `--auto_analyses taxonomy` or `--enable_gtdbtk`, with `--gtdbtk_db` |
-| skani 0.2.2 | MAGs selected using CheckM2 scores | Pairwise ANI and aligned fraction used by MetaUQ to cluster genomes and choose catalogue representatives | Core dereplication and catalogue generation |
+| skani 0.2.2 | MAGs selected using CheckM2 scores | Pairwise ANI and aligned fraction used by MetaVerity to cluster genomes and choose catalogue representatives | Core dereplication and catalogue generation |
 | Tiara 1.0.3 | Assembled contig FASTAs | Broad sequence classes, including bacterial, archaeal and eukaryotic categories | `--enable_euk` for contig screening |
 | EukCC 2.3.1 | Eukaryotic MAG FASTAs and an EukCC 2 database | Per-MAG completeness and contamination estimated using lineage-aware markers | [Assess eukaryotic MAG quality](usage.md#assess-eukaryotic-mag-quality-with-eukcc) |
 
@@ -110,7 +110,7 @@ See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
 | Macrel 1.5.0 | Assembled contigs | A table of candidate antimicrobial peptides | Peptide annotation |
 
 These summaries describe sequence matches, classifications and predictions.
-See [output files](output.md) for interpreting the published MetaUQ artefacts.
+See [output files](output.md) for interpreting the published MetaVerity artefacts.
 
 ## Tools outside the pinned workflow inventory
 
@@ -130,7 +130,7 @@ calls dbCAN, with gutSMASH available as a conditional executable.
 
 | Tool | Input | Output and purpose |
 | --- | --- | --- |
-| MetaUQ CLI | Sample sheets, normalized tables or supported workflow outputs | Input checks, reference comparisons and cohort evidence tables |
+| MetaVerity CLI | Sample sheets, normalized tables or supported workflow outputs | Input checks, reference comparisons and cohort evidence tables |
 | nf-schema | Workflow parameters and a schema | Parameter validation before running an analysis |
 | MetaQUAST | An assembly and reference genomes | Genome fraction and misassembly metrics |
 | AMBER | Predicted contig-to-bin assignments and gold-standard assignments | Reference-based binning accuracy, including base-pair F1 |

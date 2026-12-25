@@ -45,8 +45,7 @@ process V1_FASTQC {
     tuple val(meta), path(r1, stageAs: 'r1/*'), path(r2, stageAs: 'r2/*')
 
     output:
-    tuple val(meta), path("*_fastqc.zip"),  emit: zip
-    tuple val(meta), path("*_fastqc.html"), emit: html
+    tuple val(meta), path("*_fastqc.zip"), emit: zip
 
     script:
     """
@@ -60,12 +59,12 @@ process V1_FASTQC {
     link_mate "${r1}" '${meta.id}_R1'
     link_mate "${r2}" '${meta.id}_R2'
     fastqc --quiet --threads ${task.cpus} --outdir . reads_for_qc/*
+    rm -f *_fastqc.html
     """
 
     stub:
     """
     touch ${meta.id}_R1_fastqc.zip ${meta.id}_R2_fastqc.zip
-    touch ${meta.id}_R1_fastqc.html ${meta.id}_R2_fastqc.html
     """
 }
 
@@ -79,21 +78,21 @@ process V1_MULTIQC {
     path(qc_files)
 
     output:
-    path("multiqc_report.html"), emit: report
-    path("multiqc_data"),        emit: data
+    path("multiqc_data"), emit: data
 
     script:
     """
-    multiqc --force --title "MetaUQ v1.1.0 Cohort QC Report" --filename multiqc_report.html .
+    multiqc --force --title "MetaVerity Cohort QC" --filename multiqc_report .
     if [ -d multiqc_report_data ] && [ ! -d multiqc_data ]; then
         mv multiqc_report_data multiqc_data
     fi
+    rm -f multiqc_report.html *.html
     """
 
     stub:
     """
     mkdir -p multiqc_data
-    echo "<html><body>MultiQC stub</body></html>" > multiqc_report.html
+    printf 'sample\tstatus\n' > multiqc_data/multiqc_general_stats.txt
     """
 }
 

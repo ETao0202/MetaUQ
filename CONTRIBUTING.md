@@ -1,4 +1,4 @@
-# Contributing to MetaUQ
+# Contributing to MetaVerity
 
 ## Set up a development checkout
 

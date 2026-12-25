@@ -1,4 +1,4 @@
-# MetaUQ commands
+# MetaVerity commands
 
 | What you want | Start here |
 | --- | --- |
@@ -17,15 +17,15 @@ It selects Slurm when `sbatch` is available. The full database-backed workflow
 is intended for Linux x86-64. The public fixture also supports Mac with Docker.
 
 ```bash
-./scripts/metauq test
-./scripts/metauq plan reads/
-./scripts/metauq core reads/
-./scripts/metauq run reads/
+./scripts/metaverity test
+./scripts/metaverity plan reads/
+./scripts/metaverity core reads/
+./scripts/metaverity run reads/
 ```
 
-Use `METAUQ_RUNTIME` or `METAUQ_EXECUTOR` to make the choice explicit. For a
+Use `METAVERITY_RUNTIME` or `METAVERITY_EXECUTOR` to make the choice explicit. For a
 cluster that requires a local Nextflow configuration, set
-`METAUQ_SITE_CONFIG=/path/to/cluster.config` before running. Add `-resume` or
+`METAVERITY_SITE_CONFIG=/path/to/cluster.config` before running. Add `-resume` or
 `--outdir NAME` after the input when needed.
 
 | Where you run | Nextflow profile |
@@ -46,7 +46,7 @@ nextflow run ETao0202/MetaUQ -r main -latest -profile test,apptainer
 nextflow run ETao0202/MetaUQ -r main -latest -profile test,singularity
 ```
 
-The fixture uses bundled tables and downloads the MetaUQ image. The
+The fixture uses bundled tables and downloads the MetaVerity image. The
 [acceptance guide](self-test.md) covers expected outputs and real-read tests.
 To check changes in your current checkout, replace the repository and release
 arguments with `.`.
@@ -59,13 +59,13 @@ medium in that directory as `micom_medium.tsv`, with columns `reaction` and
 entries and where to provide your reference catalogue.
 
 ```bash
-export METAUQ_DB_ROOT=/path/to/metauq-databases
+export METAVERITY_DB_ROOT=/path/to/metauq-databases
 ```
 
 Then run the full automatic preset on your input.
 
 ```bash
-./scripts/metauq run reads/
+./scripts/metaverity run reads/
 ```
 
 The output defaults to `results_metauq/`. To set the profile yourself on
@@ -82,7 +82,7 @@ directory to reuse completed work.
 Preview the identified input types and planned analyses before launching:
 
 ```bash
-./scripts/metauq plan reads/
+./scripts/metaverity plan reads/
 ```
 
 The preview reads input metadata and prints a table in the terminal.
@@ -90,7 +90,7 @@ Database checks run when you launch the analysis.
 
 ## Stages in the full preset
 
-`./scripts/metauq run` selects `auto_full`. The workflow hands each stage's
+`./scripts/metaverity run` selects `auto_full`. The workflow hands each stage's
 files to the next stage using sample or MAG IDs. A single input can feed
 several analyses when the required data and databases are available.
 
@@ -126,17 +126,17 @@ reads/
 
 | Starting data | Command from the checkout |
 | --- | --- |
-| Directory of paired FASTQs | `./scripts/metauq run reads/` |
-| Selected pairs in a directory | `./scripts/metauq run 'reads/*_R{1,2}.fastq.gz'` |
-| One subdirectory per sample, with sample IDs in FASTQ names | `./scripts/metauq run 'reads/*/*_R{1,2}.fastq.gz'` |
-| One public paired sequencing run | `./scripts/metauq run DRR466876` |
-| PacBio HiFi reads | `./scripts/metauq run hifi.fastq.gz --read_type hifi` |
-| Oxford Nanopore reads | `./scripts/metauq run ont.fastq.gz --read_type ont` |
-| One contig FASTA and its matching BAM in a directory | `./scripts/metauq run assembly/` |
-| Explicit contig and BAM paths | `./scripts/metauq run contigs.fa --bam aligned.bam` |
-| One FASTA per existing MAG | `./scripts/metauq run mags/` |
-| Known fungal MAGs | `./scripts/metauq run fungal_mags/ --auto_domain fungi` |
-| A mixture of input types or nonstandard filenames | `./scripts/metauq run samples.csv` using the [sample sheet templates](auto.md#choose-the-input-you-have) |
+| Directory of paired FASTQs | `./scripts/metaverity run reads/` |
+| Selected pairs in a directory | `./scripts/metaverity run 'reads/*_R{1,2}.fastq.gz'` |
+| One subdirectory per sample, with sample IDs in FASTQ names | `./scripts/metaverity run 'reads/*/*_R{1,2}.fastq.gz'` |
+| One public paired sequencing run | `./scripts/metaverity run DRR466876` |
+| PacBio HiFi reads | `./scripts/metaverity run hifi.fastq.gz --read_type hifi` |
+| Oxford Nanopore reads | `./scripts/metaverity run ont.fastq.gz --read_type ont` |
+| One contig FASTA and its matching BAM in a directory | `./scripts/metaverity run assembly/` |
+| Explicit contig and BAM paths | `./scripts/metaverity run contigs.fa --bam aligned.bam` |
+| One FASTA per existing MAG | `./scripts/metaverity run mags/` |
+| Known fungal MAGs | `./scripts/metaverity run fungal_mags/ --auto_domain fungi` |
+| A mixture of input types or nonstandard filenames | `./scripts/metaverity run samples.csv` using the [sample sheet templates](auto.md#choose-the-input-you-have) |
 
 Replace `run` with `plan` to see the recognized samples and analysis routes.
 A directory matches files at its top level. Use a quoted pattern for
@@ -151,7 +151,7 @@ For several public paired runs, use the [Nextflow accession-list option](auto.md
 
 ## Choose what runs
 
-Use `./scripts/metauq core reads/` for recovery, genome quality and MAG
+Use `./scripts/metaverity core reads/` for recovery, genome quality and MAG
 abundance with fewer databases. See the [database layout](auto.md#database-directory)
 for CheckM2 and EukCC. Use `--auto_domain bacteria` for inputs of known bacterial origin.
 
@@ -167,7 +167,7 @@ comma-separated list for the analyses you want.
 | What you want | Argument |
 | --- | --- |
 | Gene annotation and bacterial GEMs | `--auto_analyses annotation,gem` |
-| Run COMEBin and Binette on the same short-read assembly | `./scripts/metauq run reads/ --enable_bin_refine` |
+| Run COMEBin and Binette on the same short-read assembly | `./scripts/metaverity run reads/ --enable_bin_refine` |
 | MAG taxonomy and chimerism | `--auto_analyses taxonomy,chimera` |
 | Eukaryotic binning and annotation | `--auto_analyses euk_binning,annotation` |
 | Add virome analysis | Include `virome` in `--auto_analyses` |
@@ -183,13 +183,13 @@ and other flags.
 
 ## Set ANI and aligned fraction
 
-MetaUQ uses skani for MAG similarity. Set either cutoff as a percentage with
+MetaVerity uses skani for MAG similarity. Set either cutoff as a percentage with
 `--derep_ani` or `--derep_af`. The defaults are 95 and 50, respectively.
 These examples use two different choices and output directories.
 
 ```bash
-./scripts/metauq run reads/ --derep_ani 99.9 --derep_af 80 --outdir catalogue-99.9
-./scripts/metauq core mags/ --derep_ani 99.2 --derep_af 70 --outdir catalogue-99.2
+./scripts/metaverity run reads/ --derep_ani 99.9 --derep_af 80 --outdir catalogue-99.9
+./scripts/metaverity core mags/ --derep_ani 99.2 --derep_af 70 --outdir catalogue-99.2
 ```
 
 An edge requires ANI at or above the chosen cutoff and sufficient AF on at
@@ -205,7 +205,7 @@ add the corresponding flags. The tool catalogue lists the database requirements.
 
 | Result | Tools | Entry point |
 | --- | --- | --- |
-| One assembly per group or cohort | MEGAHIT | Use `./scripts/metauq core grouped.csv --assembly_mode grouped` with a `group_id` column, or `./scripts/metauq core reads/ --assembly_mode coassembly` for one shared assembly. Each sample is mapped against its assembly. |
+| One assembly per group or cohort | MEGAHIT | Use `./scripts/metaverity core grouped.csv --assembly_mode grouped` with a `group_id` column, or `./scripts/metaverity core reads/ --assembly_mode coassembly` for one shared assembly. Each sample is mapped against its assembly. |
 | Refined MAGs from two binners | SemiBin2, COMEBin, Binette | `--enable_bin_refine` in the automatic or short-read stack, with the CheckM2 database |
 | Alternative long-read assemblies and polishing | myloasm, hifiasm-meta, Flye, metaMDBG, Racon | [Choose an assembler and polisher](auto.md#choose-a-long-read-assembler-and-polisher) |
 | Long-read assembly with paired short-read profiling and binning | Flye, Sylph, CoverM, SemiBin2 | [Combined short- and long-read inputs](usage.md#3-long-read-assembly-with-paired-short-read-evidence) |
@@ -234,16 +234,16 @@ nextflow run . --list_longread_presets
 
 The [short-read tutorial](tutorial.md#4-run-the-short-read-core) shows how to
 create `core.yml`. The [usage guide](usage.md) covers cohort manifests,
-paired short-plus-long input, individual `metauq` CLI commands and
+paired short-plus-long input, individual `metaverity` CLI commands and
 advanced reference options. After installing the Python package, run
-`metauq --help` or `metauq doctor --help`.
+`metaverity --help` or `metaverity doctor --help`.
 
 ## Prepare the released installation
 
 For the tagged release, download the setup script once.
 
 ```bash
-curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metauq_setup.sh
+curl -fsSLo metauq-setup.sh https://raw.githubusercontent.com/ETao0202/MetaUQ/setup-v1.1.1/scripts/metaverity_setup.sh
 ```
 
 | Setup action | Command |
