@@ -33,6 +33,23 @@ an account, partition or other submit options. The
 [environment guide](tutorial.md#1-identify-your-computer-or-cluster) covers
 runtime selection. Append `-resume` to retry in the same run directory.
 
+## Operational defaults & verified Step-2 / low-RAM behavior
+
+When running via `./scripts/metauq auto <INPUT> <OUTDIR>`:
+
+- **Automatic resource clamping (`auto_resources.config`)**: MetaUQ reads Slurm (`SLURM_CPUS_ON_NODE`, `SLURM_MEM_PER_NODE`) or host OS limits and caps concurrency (`eggNOG-mapper` `72 GiB`, `GTDB-Tk` `maxForks = 1`, `GUNC` `maxForks = 1`, `Bakta` `24 GiB`, `KofamScan`/`dbCAN` `24 GiB`, `CarveMe` `10 GiB`) so standard `16 CPU / 128 GiB` nodes complete without OOM kills or custom site configs.
+- **Auto executor inside Slurm allocations**: when `SLURM_JOB_ID` is already set, `--executor` defaults to `local` instead of submitting nested `sbatch` jobs.
+- **Automatic breakpoint resume**: re-running `./scripts/metauq auto <INPUT> <OUTDIR>` on an existing output directory automatically reuses cached Nextflow tasks (no `--resume` flag required).
+- **Direct Step-2 / pre-built MAG entry (`--from-step`)**: pass `--from-step step2` (or `annotation`, `taxonomy`, `pathways`, `pangenome`, `gem`) with either a flat MAG folder or `<root>/<sample>/*.fa` subfolders to skip binning, CheckM2, and `skani` dereplication (works even when `checkm2_db` is absent). Use `--from-step quality` / `mag_qc` when you want CheckM2/EukCC to run.
+- **Disambiguating bare FASTAs**: pass `--input-role genome`, `--input-role contigs`, or `--input-role bins` (or `--bam <file.bam>`). Passing a bare multi-contig FASTA without a role exits non-zero with explicit guidance.
+- **Low-RAM `GTDB-Tk` & local temp isolation**: hosts `<192 GiB` RAM automatically pass `--scratch_dir gtdbtk_scratch --pplacer_cpus 1` to `gtdbtk classify_wf` (keep `~100 GB` free scratch disk). `Bakta` (`--tmp-dir`) and `eggNOG-mapper` (`--temp_dir`) write temporary files inside the task work directory rather than `/tmp`.
+- **`MICOM`, `Panaroo`, and `HUMAnN` guards**:
+  - `V1_MICOM_COMMUNITY_FBA` mutates exchange bounds directly (avoiding Cobra's slow `com.medium` setter), maps `_e` → `_m` community IDs, runs parallel GLPK workers with `timeout=600`, and applies `-1.0` trace background supplementation on minimal media (`lp_fba_supplemented` in `micom_status.tsv`).
+  - `V1_PANAROO_PANGENOME` automatically passes `-f 0.85` for `>40` cross-species MAGs.
+  - `V1_HUMANN_PROFILE` requires `HUMAnN 3` ChocoPhlAn (`v201901_v31`); `HUMAnN 4` `SGB*_pangenome*.fna.gz` directories are detected during preflight and cleanly skipped with a warning so other branches continue.
+- **Valid `--analyses` values**: `all`, `none`, or comma-separated subset of `annotation`, `gem`, `community`, `virome`, `compare`, `taxonomy`, `chimera`, `euk_binning`, `forecast`, `pathways`, `strains`, `pangenome`, `singlem`, `humann`, `kraken2`, `audit`, `export`.
+- **GPU acceleration**: pass `--use-gpu` on CUDA nodes to run `COMEBin` (`eikematthias/comebin:1.0.4`) with `--nv`.
+
 ## Freeze the inputs and execute the core plan
 
 A saved plan records the exact input rows and core stages before submission. This route
