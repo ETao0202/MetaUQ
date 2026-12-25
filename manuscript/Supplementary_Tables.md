@@ -143,3 +143,24 @@
 | `v2_01_pe_e2e` | Raw paired-end FASTQ (`MockBac`, `domain=auto`) | `9/9` stage groups `valid_product` end-to-end |
 | `v2_01_pe_e2e` (auto-resume) | Re-run without `--resume` flag | `42/43` tasks `CACHED`, `1` `COMPLETED`, `exit 0` |
 | `v2_03_multi_cohort` | 6 mixed routes (`short_se`, `hifi`, `short`, `contigs_bam`, `bins_dir`, `contigs_only`) | Completed cleanly with exact 6-state provenance isolation |
+
+---
+
+## Supplementary Table S6D | Fresh Zero-Cache Comprehensive Feature Matrix (`fresh_all_523f8ba`, Jobs `9256473`, `9256474`, `9256593`, `9256594`, `9261158`, `9284467`)
+
+| Job ID | Test ID / Feature | Verified Outcome |
+|---|---|---|
+| `9256473` (`5h21m`, `0:0`) | `[T01]` / `[T01b]` Raw PE `9/9` + flagless auto-resume | `9/9` `valid_product`; `42 CACHED / 1 COMPLETED` |
+| `9256473` | `[T02]` ONT + Hybrid (`PyPOLCA`) + PE w/ bundled `default_micom_medium.tsv` | `SampleONT` & `MockBacDM` `9/9` `valid_product`; `SampleHybrid` `8/9` + `measured_zero` virome |
+| `9256473` | `[T03]` 6-route heterogeneous CSV | All 6 routes completed with exact 6-state isolation |
+| `9256474` (`5h26m`) | `[T04]`–`[T09]` `--from-step step2/taxonomy/pathways/pangenome/gem/quality` | All 6 intermediate profiles completed cleanly (`step2`–`gem` without `checkm2_db`; `quality` with `checkm2_db`) |
+| `9256474` | `[T10]` Third-party `nf-core/mag` directory ingestion | Completed cleanly (`INDEX.md` emitted) |
+| `9256593` (`21m46s`, `0:0`) | `[T14]`–`[T15]` `COMEBin 1.0.4 --use-gpu` (`NVIDIA A100-PCIE-40GB`) | `CUDA available: True`; `binning`/`quality`/`annotation` `valid_product` |
+| `9256594` (`2h26m`, `0:0`) | `[T16]` `Kraken2` (`75 GB` standard DB) | `exit 0`; `80 KB` report (`61.81%` classified, `57.61%` *Lactobacillales*) |
+| `9256594` | `[T19]` `SingleM` missing-DB isolation | `exit 0`; unaffected branches completed |
+| `9261158` (`2h`, `TIMEOUT`) | `[T20b]` Live ENA `ERR2027889` auto-fetch (`V1_SRA_FETCH`) | Download succeeded; chained into `FastQC` → `fastp` → `MEGAHIT` → `Sylph` (walltime ended in assembly) |
+| `9284467` (`2h11m`, `0:0`) | `[T11]` Missing-DB isolation (`gtdbtk_db` + `bakta_db`, `--input-role bins`) | `taxonomy`/`annotation` `missing_database`; `CheckM2`/`GUNC`/`CarveMe` `valid_product` |
+| `9284467` | `[T12]` `contigs+bam` direct entry | `7/9` `valid_product` (`CoverM` `missing_input`) |
+| `9284467` | `[T13]` Bare multi-contig FASTA ambiguity guard | `exit 1` with explicit `--input-role` / `--bam` / `--from-step` guidance |
+| `9284467` | `[T17b]` `HUMAnN 4` SGB ChocoPhlAn preflight check | Emitted `[DB VERSION]` warning and cleanly skipped `V1_HUMANN_PROFILE` (`exit 0`, zero crash) |
+| `9284467` | `[T18b]` `EukCC 2.3.1` (`YeastR64`) | `quality = valid_product (EukCC)` (`100.0%` completeness, `0.21%` contamination, *Saccharomycetaceae*) |
