@@ -589,32 +589,36 @@ def build_fig3_competitor_benchmark() -> None:
     ax = fig.add_subplot(gs[1, 0])
     panel_label(ax, "d")
     xs = np.arange(len(samples_p6))
-    arms = [("MetaVerity", mv_p6, GPN_BLUE), ("nf-core/mag 3.4.0", nfm_p6, GPN_BRICK)]
+    arms = [("MetaVerity", mv_p6, GPN_BLUE)]
     if tofu_p6 is not None and len(tofu_p6) > 0:
         arms.append(("TOFU-MAaPO 1.6.0", tofu_p6, GPN_TAN))
-    w = 0.72 / len(arms)
+    arms.append(("nf-core/mag 3.4.0", nfm_p6, GPN_BRICK))
+    w = 0.78 / len(arms)
     for idx, (lbl, df, col) in enumerate(arms):
         cnts = [int((df["sample"] == s).sum()) for s in samples_p6]
         off = (idx - (len(arms) - 1) / 2) * w
         bars = ax.bar(xs + off, cnts, width=w, color=col, edgecolor="white", lw=0.4, label=f"{lbl} ({sum(cnts)} total)")
         for b, v in zip(bars, cnts):
             ax.text(b.get_x() + b.get_width() / 2, v + 1.2, f"{v}", ha="center", va="bottom",
-                    fontsize=6.2, fontweight="bold" if lbl == "MetaVerity" else "normal", color=col)
+                    fontsize=5.3 if len(arms) > 2 else 6.2, fontweight="bold" if lbl == "MetaVerity" else "normal", color=col)
     ax.set_xticks(xs)
     ax.set_xticklabels([s.replace("ERR", "") for s in samples_p6], rotation=28, ha="right", fontsize=6.9)
     ax.set_ylim(0, 88)
     ax.set_ylabel("Recovered MAGs per sample")
     ax.set_xlabel("Real human gut PDAC sample (ERR ID)")
-    ax.set_title("Real gut PDAC-6 yield (6/6 won)", pad=34 if len(arms) > 2 else 22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=1 if len(arms) > 2 else 2, fontsize=6.2)
+    ax.set_title("Real gut PDAC-6 yield (5 win, 1 tie / 6)", pad=42 if len(arms) > 2 else 22)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=1 if len(arms) > 2 else 2, fontsize=6.1)
 
     # e: Real gut completeness vs contamination scatter
     ax = fig.add_subplot(gs[1, 1])
     panel_label(ax, "e", x=-0.20)
     ax.add_patch(Rectangle((90, 0), 11.2, 5.0, facecolor="#EEF4F9", edgecolor=GPN_BLUE, lw=0.75, ls="--", zorder=0))
-    ax.scatter(nfm_p6["completeness"], nfm_p6["contamination"], s=18, alpha=0.65, color=GPN_BRICK,
+    ax.scatter(nfm_p6["completeness"], nfm_p6["contamination"], s=16, alpha=0.62, color=GPN_BRICK,
                marker="^", edgecolors="none", label="nf-core/mag (n=102)", zorder=2)
-    ax.scatter(mv_p6["completeness"], mv_p6["contamination"], s=20, alpha=0.72, color=GPN_BLUE,
+    if tofu_p6 is not None and len(tofu_p6) > 0:
+        ax.scatter(tofu_p6["completeness"], tofu_p6["contamination"], s=16, alpha=0.64, color=GPN_TAN,
+                   marker="s", edgecolors="none", label="TOFU-MAaPO (n=122)", zorder=2.5)
+    ax.scatter(mv_p6["completeness"], mv_p6["contamination"], s=19, alpha=0.76, color=GPN_BLUE,
                edgecolors="none", label="MetaVerity (n=142)", zorder=3)
     ax.text(95.6, 5.3, "HQ zone\n(≥90 / ≤5%)", ha="center", va="bottom", fontsize=5.8, color=GPN_BLUE,
             bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88), zorder=5)
@@ -622,8 +626,8 @@ def build_fig3_competitor_benchmark() -> None:
     ax.set_ylim(-0.3, 10.6)
     ax.set_xlabel("CheckM2 completeness (%)")
     ax.set_ylabel("CheckM2 contamination (%)")
-    ax.set_title("PDAC-6 MAG quality distribution", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.2)
+    ax.set_title("PDAC-6 MAG quality distribution", pad=32 if (tofu_p6 is not None and len(tofu_p6) > 0) else 22)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.0, columnspacing=0.9)
 
     # f: Stacked HQ / MQ / LQ MAGs + honest trade-off summary
     ax = fig.add_subplot(gs[1, 2])
@@ -641,27 +645,28 @@ def build_fig3_competitor_benchmark() -> None:
     hqs = [t[0] for t in tiers]
     mqs = [t[1] for t in tiers]
     lqs = [t[2] for t in tiers]
-    ax.bar(xt, hqs, width=0.50, color=GPN_BLUE, label="HQ (≥90 / ≤5%)")
-    ax.bar(xt, mqs, width=0.50, bottom=hqs, color=GPN_TAN, alpha=0.88, label="MQ (≥50 / ≤10%)")
-    ax.bar(xt, lqs, width=0.50, bottom=np.array(hqs) + np.array(mqs), color=GPN_LGRAY, label="LQ")
+    ax.bar(xt, hqs, width=0.56, color=GPN_BLUE, label="HQ (≥90 / ≤5%)")
+    ax.bar(xt, mqs, width=0.56, bottom=hqs, color=GPN_TAN, alpha=0.88, label="MQ (≥50 / ≤10%)")
+    ax.bar(xt, lqs, width=0.56, bottom=np.array(hqs) + np.array(mqs), color=GPN_LGRAY, label="LQ")
     for i, (h, m, l) in enumerate(tiers):
-        ax.text(i, h / 2, f"{h} HQ", ha="center", va="center", fontsize=6.8, fontweight="bold", color="white")
-        ax.text(i, h + m / 2, f"{m} MQ", ha="center", va="center", fontsize=6.3, color=MOS_INK)
+        ax.text(i, h / 2, f"{h}\nHQ", ha="center", va="center", fontsize=6.4, fontweight="bold", color="white")
+        ax.text(i, h + m / 2, f"{m}\nMQ", ha="center", va="center", fontsize=5.9, color=MOS_INK)
         ax.text(i, h + m + l + 2.5, f"{h+m+l}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=MOS_INK)
     ax.set_xticks(xt)
-    ax.set_xticklabels(arm_labels, fontsize=7.5, fontweight="bold")
+    ax.set_xticklabels(arm_labels, fontsize=6.8, fontweight="bold")
     ax.set_ylim(0, 174)
     ax.set_ylabel("Total MAGs (PDAC-6)")
-    ax.set_title("HQ + MQ yield (+35.6% HQ)", pad=32)
+    ax.set_title("HQ + MQ yield (80 vs 74 vs 59 HQ)", pad=32)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.0, columnspacing=0.9)
 
     fig.text(
         0.5, -0.020,
         "Equal allocation (16 CPU / 128 GiB). Mori mock scored uniformly by CheckM2+GUNC+skani (n=36 MAGs/arm); "
         "ATLAS 2.18.2 default error_correction discarded 99.78% of DRR466894 reads and failed BBMerge.\n"
-        "PDAC-6: nf-core/mag 3.4.0 finished in 4h53m (9.2 GiB RSS, 72/102 GUNC pass, med N50 29.3 kb); "
-        "MetaVerity recovered 142 MAGs (80 HQ, 86/98 nrMAG GUNC pass, med N50 16.6 kb).",
-        ha="center", va="top", fontsize=6.3, color="#4A4F55", linespacing=1.35,
+        "PDAC-6: MetaVerity 142 MAGs (80 HQ, 86/98 nrMAG GUNC, med N50 16.6 kb); "
+        "TOFU-MAaPO 1.6.0 122 MAGs (74 HQ, 104/122 GUNC, med N50 27.1 kb; SemiBin2 output_bins rescued & ERR9190650 COMEBin run on A100); "
+        "nf-core/mag 3.4.0 102 MAGs (59 HQ, 72/102 GUNC, med N50 29.3 kb, 4h53m).",
+        ha="center", va="top", fontsize=6.2, color="#4A4F55", linespacing=1.35,
     )
 
     save_fig(fig, "Fig3_competitor_benchmark")
