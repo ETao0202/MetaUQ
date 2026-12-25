@@ -290,75 +290,85 @@ def build_fig1_architecture() -> None:
     _report_icon(ax, lx, 0.082, w=0.018, h=0.024)
     ax.text(lx + 0.024, 0.082, "read / taxon profile", va="center", fontsize=6.2, color=MOS_INK)
 
-    # === Panel B: MOSHPIT Fig. 1B — thick colored frames + crimson core circle + gray pills ===
+    # === Panel B: Complete MOSHPIT-style module atlas — ALL 110 processes / 39 registered steps / 20 CLI cmds ===
     axb = fig.add_subplot(gs[1])
     axb.set_xlim(0, 1)
     axb.set_ylim(0, 1)
     axb.axis("off")
-    _rbox(axb, 0.004, 0.03, 0.992, 0.94, fc="white", ec="#C0C0C0", lw=1.0, r=0.016, z=0)
-    axb.text(0.018, 0.935, "B", fontsize=12.5, fontweight="bold", color=MOS_INK, va="top", ha="left")
+    _rbox(axb, 0.004, 0.02, 0.992, 0.96, fc="white", ec="#C0C0C0", lw=1.0, r=0.016, z=0)
+    axb.text(0.016, 0.955, "B", fontsize=12.5, fontweight="bold", color=MOS_INK, va="top", ha="left")
+    axb.text(0.042, 0.952, "Complete MetaVerity Module Atlas — 110 Nextflow Processes · 39 Registered Steps · 20 CLI Subcommands (Zero HTML Outputs)",
+             fontsize=8.0, fontweight="bold", color=MOS_INK, va="top", ha="left")
 
-    def _pill(px, py, pw, ph, title, sub):
-        _rbox(axb, px, py, pw, ph, fc=MOS_PILL, ec="#B5B5B5", lw=0.75, r=0.012, z=3)
-        axb.text(px + pw / 2, py + ph * 0.64, title, ha="center", va="center", fontsize=7.2, color=MOS_INK, zorder=4)
-        axb.text(px + pw / 2, py + ph * 0.28, sub, ha="center", va="center", fontsize=5.8, style="italic", color="#444444", zorder=4)
+    def _tile(px, py, pw, ph, title, lines):
+        _rbox(axb, px, py, pw, ph, fc=MOS_PILL, ec="#BDBDBD", lw=0.65, r=0.009, z=3)
+        axb.text(px + pw / 2, py + ph - 0.010, title, ha="center", va="top",
+                 fontsize=5.8, fontweight="bold", color=MOS_INK, zorder=4)
+        axb.text(px + pw / 2, py + (ph - 0.034) / 2, lines, ha="center", va="center",
+                 fontsize=4.7, color="#333333", linespacing=1.25, zorder=4)
 
-    # Left Blue Frames
-    _rbox(axb, 0.042, 0.505, 0.205, 0.375, fc="white", ec=MOS_BLUE, lw=2.1, r=0.022, z=2)
-    _pill(0.056, 0.700, 0.084, 0.145, "fastp / QC", "PE, SE, Chopper")
-    _pill(0.149, 0.700, 0.084, 0.145, "hostile / mm2", "Host removal")
-    _pill(0.056, 0.532, 0.084, 0.145, "SRA / ENA", "Data fetch")
-    _pill(0.149, 0.532, 0.084, 0.145, "auto-discover", "Role + guard")
-    axb.text(0.1445, 0.455, "DATA ACQUISITION &\nPREPROCESSING", ha="center", va="center",
-             fontsize=7.3, fontweight="bold", color=MOS_BLUE)
+    # Col 1 (BLUE): Inputs/QC + Quality/Quant/Provenance
+    _rbox(axb, 0.020, 0.455, 0.215, 0.450, fc="white", ec=MOS_BLUE, lw=2.0, r=0.018, z=2)
+    _tile(0.030, 0.700, 0.195, 0.188, "Inputs & Entry Guards",
+          "PE / SE FASTQ · HiFi / ONT / Hybrid\nSRA/ENA · contigs+BAM · bins_dir\n--from-step step2 · multi-lib CSV\nBare FASTA ambiguity guard\nnf-core/mag · metaWRAP · TOFU")
+    _tile(0.030, 0.478, 0.195, 0.206, "QC, Trim & Dehost",
+          "FastQC (zip only) · fastp (JSON only)\nMultiQC (data TSV only, 0 HTML)\nChopper (long reads)\nHostile / minimap2 host removal\nauto_resources.config (RAM clamp)")
+    axb.text(0.1275, 0.425, "INPUTS & PREPROCESSING", ha="center", va="center", fontsize=6.5, fontweight="bold", color=MOS_BLUE)
 
-    _rbox(axb, 0.042, 0.145, 0.205, 0.205, fc="white", ec=MOS_BLUE, lw=2.1, r=0.022, z=2)
-    _pill(0.056, 0.175, 0.084, 0.145, "CheckM2", "Prok. MAG QC")
-    _pill(0.149, 0.175, 0.084, 0.145, "GUNC / EukCC", "Chimera / Fungi")
-    axb.text(0.1445, 0.095, "QUALITY CONTROL", ha="center", va="center",
-             fontsize=7.3, fontweight="bold", color=MOS_BLUE)
+    _rbox(axb, 0.020, 0.088, 0.215, 0.305, fc="white", ec=MOS_BLUE, lw=2.0, r=0.018, z=2)
+    _tile(0.030, 0.228, 0.195, 0.148, "Quality & Domain Gate",
+          "Tiara (prok/euk/organelle)\nCheckM2 (bacteria/archaea)\nGUNC (chimerism CSS ≤ 0.45)\nEukCC (fungi / eukaryote QC)")
+    _tile(0.030, 0.104, 0.195, 0.110, "Dereplication & Quant",
+          "skani ANI triangle + nrMAG derep\nCoverM matrix · 6-state index\ncohort_summary.tsv / index.json")
+    axb.text(0.1275, 0.056, "QUALITY, DEREP & QUANT", ha="center", va="center", fontsize=6.5, fontweight="bold", color=MOS_BLUE)
 
-    # Center Crimson Core Circle (exact MOSHPIT Fig. 1B centerpiece!)
-    core_cx, core_cy = 0.348, 0.500
-    axb.add_patch(Circle((core_cx, core_cy), 0.082, facecolor="white", edgecolor=MOS_RED, lw=2.6, zorder=2))
-    for dy, lbl in ((0.044, "plan.json & resume"), (0.000, "assembly & binning"), (-0.044, "annotate & model")):
-        _rbox(axb, core_cx - 0.060, core_cy + dy - 0.018, 0.120, 0.036, fc=MOS_PILL, ec="#B5B5B5", lw=0.75, r=0.010, z=3)
-        axb.text(core_cx, core_cy + dy, lbl, ha="center", va="center", fontsize=6.4, color=MOS_INK, zorder=5)
-    axb.text(core_cx, core_cy - 0.250, "CORE\nFUNCTIONALITY", ha="center", va="top",
-             fontsize=7.8, fontweight="bold", color=MOS_RED)
+    # Col 2 (CRIMSON CENTER): Core Assembly, Mapping, Binning & Orchestrator
+    _rbox(axb, 0.258, 0.105, 0.212, 0.780, fc="white", ec=MOS_RED, lw=2.4, r=0.032, z=2)
+    _tile(0.268, 0.720, 0.192, 0.148, "Orchestrator & Resume",
+          "plan.json · SHA-256 cache diff\nAuto-resume (no flag needed)\nMissing-DB clean isolation\nAuto Slurm/local + GPU (--use-gpu)")
+    _tile(0.268, 0.505, 0.192, 0.198, "Assembly, Polish & Map",
+          "Short: MEGAHIT · metaSPAdes\nLong: metaMDBG · Flye · hifiasm-meta\nMyloasm · Hybrid: Racon · PyPOLCA\nMap: strobealign · minimap2\nSAMtools · grouped/coassembly")
+    _tile(0.268, 0.275, 0.192, 0.212, "Multi-Binner Ensemble",
+          "SemiBin2 (short & long-read)\nMetaBAT2 · VAMB · COMEBin (GPU)\nQuickBin · LorBin · REMAG (euk)\nMulti-sample depth binning")
+    _tile(0.268, 0.125, 0.192, 0.132, "Refinement & Reassembly",
+          "Binette ensemble · DAS Tool\nSPAdes borderline bin reassembly\nBorderline read extraction")
+    axb.text(0.364, 0.062, "CORE ENGINE & ORCHESTRATOR", ha="center", va="center", fontsize=6.7, fontweight="bold", color=MOS_RED)
 
-    # Arrows left -> core -> right (middle arrow runs cleanly BELOW the top green label!)
-    _arr(axb, 0.254, 0.56, 0.270, 0.525, MOS_INK, lw=1.2)
-    _arr(axb, 0.254, 0.32, 0.272, 0.455, MOS_INK, lw=1.2)
-    _arr(axb, 0.434, 0.545, 0.458, 0.635, MOS_INK, lw=1.2)
-    _arr(axb, 0.434, 0.455, 0.458, 0.365, MOS_INK, lw=1.2)
-    axb.plot([0.438, 0.448, 0.448, 0.720], [0.500, 0.500, 0.462, 0.462], color=MOS_INK, lw=1.1, zorder=3)
-    _arr(axb, 0.706, 0.462, 0.724, 0.462, MOS_INK, lw=1.1)
+    # Col 3 (GREEN): Taxonomy/Annotation/Pangenome + Virome/Plasmids
+    _rbox(axb, 0.494, 0.460, 0.240, 0.445, fc="white", ec=MOS_GREEN, lw=2.0, r=0.018, z=2)
+    _tile(0.504, 0.708, 0.220, 0.180, "Taxonomic & Read Profiling",
+          "Sylph (GTDB-R220) · Kraken2 (75 GB)\nSingleM (+ appraise) · HUMAnN 3.9\n(HUMAnN 4 SGB auto-guard)\nGTDB-Tk R220 (--scratch_dir)")
+    _tile(0.504, 0.480, 0.220, 0.210, "Functional & Pangenome",
+          "Bakta · eggNOG-mapper\nKofamScan · run_dbcan (CAZy)\nMetaEuk (euk genes)\nPanaroo (adaptive -f 0.85)")
+    axb.text(0.614, 0.430, "TAXONOMY, ANNOTATION & PANGENOME", ha="center", va="center", fontsize=6.3, fontweight="bold", color=MOS_GREEN)
 
-    # Right Green Frames
-    _rbox(axb, 0.464, 0.565, 0.246, 0.335, fc="white", ec=MOS_GREEN, lw=2.1, r=0.022, z=2)
-    _pill(0.478, 0.738, 0.104, 0.135, "Sylph + Kraken2", "Read profiling")
-    _pill(0.592, 0.738, 0.104, 0.135, "skani + CoverM", "Derep & quant")
-    _pill(0.478, 0.588, 0.104, 0.135, "GTDB-Tk R220", "MAG taxonomy")
-    _pill(0.592, 0.588, 0.104, 0.135, "Panaroo / HUMAnN*", "Pangenome & path.")
-    axb.text(0.587, 0.520, "TAXONOMIC, FUNCTIONAL &\nCOMPARATIVE PROFILING", ha="center", va="center",
-             fontsize=6.7, fontweight="bold", color=MOS_GREEN)
+    _rbox(axb, 0.494, 0.088, 0.240, 0.305, fc="white", ec=MOS_GREEN, lw=2.0, r=0.018, z=2)
+    _tile(0.504, 0.225, 0.220, 0.150, "Virome & Plasmid Core",
+          "geNomad (virus & plasmid)\nCheckV (completeness/quality)\nvRhyme · PHAMB (VAMB+geNomad)\niPHoP* (host, ext. DB)")
+    _tile(0.504, 0.104, 0.220, 0.106, "Planned Gap (explicit)",
+          "Dedicated viral de novo assembler\nCross-sample vOTU dereplication")
+    axb.text(0.614, 0.056, "VIROME & PLASMID PROFILING", ha="center", va="center", fontsize=6.5, fontweight="bold", color=MOS_GREEN)
 
-    _rbox(axb, 0.464, 0.115, 0.246, 0.320, fc="white", ec=MOS_GREEN, lw=2.1, r=0.022, z=2)
-    _pill(0.478, 0.285, 0.104, 0.125, "geNomad", "Virus & plasmid")
-    _pill(0.592, 0.285, 0.104, 0.125, "CheckV", "Viral quality")
-    _pill(0.478, 0.140, 0.104, 0.125, "vRhyme + PHAMB", "Viral binning")
-    _pill(0.592, 0.140, 0.104, 0.125, "iPHoP* (ext.)", "Host prediction")
-    axb.text(0.587, 0.068, "VIROMICS & PLASMID PROFILING", ha="center", va="center",
-             fontsize=6.9, fontweight="bold", color=MOS_GREEN)
+    # Col 4 (GREEN): Epistemic Calibration + GEM/Export + Extended v1_stack
+    _rbox(axb, 0.758, 0.460, 0.222, 0.445, fc="white", ec=MOS_GREEN, lw=2.0, r=0.018, z=2)
+    _tile(0.768, 0.692, 0.202, 0.196, "4 Epistemic Calibration Gates",
+          "1. Decoy Pruner + Pruning Alert\n2. Pre-Assembly KO Forecast\n3. Replicon Stratification\n4. τ = 0.30 Fullness Gate")
+    _tile(0.768, 0.480, 0.202, 0.194, "Metabolic Modeling & Export",
+          "CarveMe (SBML GEMs)\nMICOM LP-FBA (bundled medium)\nmetaverity export (BIOM / R / Py)\ndoctor · status · install-path · 20 cmds")
+    axb.text(0.869, 0.430, "CALIBRATION, GEM & CLI", ha="center", va="center", fontsize=6.5, fontweight="bold", color=MOS_GREEN)
 
-    _rbox(axb, 0.732, 0.355, 0.236, 0.320, fc="white", ec=MOS_GREEN, lw=2.1, r=0.022, z=2)
-    _pill(0.746, 0.525, 0.100, 0.125, "CarveMe", "Single GEM SBML")
-    _pill(0.854, 0.525, 0.100, 0.125, "MICOM FBA", "Community growth")
-    _pill(0.746, 0.380, 0.100, 0.125, "Decoy pruner", "τ=0.30 calibration")
-    _pill(0.854, 0.380, 0.100, 0.125, "metaverity export", "BIOM / R / Python")
-    axb.text(0.850, 0.305, "CALIBRATION, METABOLIC\nMODELING & EXPORT", ha="center", va="center",
-             fontsize=6.9, fontweight="bold", color=MOS_GREEN)
+    _rbox(axb, 0.758, 0.088, 0.222, 0.305, fc="white", ec=MOS_GREEN, lw=2.0, r=0.018, z=2)
+    _tile(0.768, 0.104, 0.202, 0.272, "Extended v1_stack Modules",
+          "AMRFinderPlus · MOB-suite\nSpacePHARER · Macrel (AMPs)\nDRAM · MetaPhlAn 4\nPhaseFinder (invertons)\nMetaCHIP (HGT) · EukDetect\ninStrain / CoPTR (strains/growth)\ngutSMASH / antiSMASH (BGCs)")
+    axb.text(0.869, 0.056, "EXTENDED MODULES (v1_stack)", ha="center", va="center", fontsize=6.3, fontweight="bold", color=MOS_GREEN)
+
+    # Clean connecting arrows
+    _arr(axb, 0.237, 0.680, 0.256, 0.680, MOS_INK, lw=1.2)
+    _arr(axb, 0.237, 0.240, 0.256, 0.240, MOS_INK, lw=1.2)
+    _arr(axb, 0.472, 0.680, 0.492, 0.680, MOS_INK, lw=1.2)
+    _arr(axb, 0.472, 0.240, 0.492, 0.240, MOS_INK, lw=1.2)
+    _arr(axb, 0.736, 0.680, 0.756, 0.680, MOS_INK, lw=1.2)
+    _arr(axb, 0.736, 0.240, 0.756, 0.240, MOS_INK, lw=1.2)
 
     save_fig(fig, "Fig1_architecture_and_routes")
 
@@ -399,6 +409,7 @@ def build_fig2_mechanistic_calibration() -> None:
     ax.set_xticklabels(stages)
     ax.set_ylim(0, 62)
     ax.set_ylabel("Gene recovery rate (%)")
+    ax.set_title("Replicon recovery collapse (Phase 0)", fontsize=8.3, pad=6)
     ax.legend(loc="upper right")
 
     # b: clean GPN-Star-style boxplot + jitter + diamond means
@@ -427,6 +438,7 @@ def build_fig2_mechanistic_calibration() -> None:
     ax.set_yticklabels(["0.1×", "1×", "10×", "100×"])
     ax.set_ylim(-1.4, 2.5)
     ax.set_ylabel(r"Expected mean depth ($\log_{10}$)")
+    ax.set_title("Coverage cliff & KO forecasting (n = 330)", fontsize=8.3, pad=6)
 
     # c: Pareto frontier
     ax = axes[1, 0]
@@ -455,6 +467,7 @@ def build_fig2_mechanistic_calibration() -> None:
     ax.set_ylim(0.140, 0.199)
     ax.set_xlabel("Absent-module false positive rate (%)")
     ax.set_ylabel("Module fullness RMSE (n = 46,800)")
+    ax.set_title("Pathway fullness Pareto frontier (Zymo)", fontsize=8.3, pad=6)
     ax.legend(loc="lower right", fontsize=6.8)
 
     # d: CAMI II holdout rescue
@@ -479,7 +492,8 @@ def build_fig2_mechanistic_calibration() -> None:
     ax.set_ylim(0, 128)
     ax.set_ylabel("Holdout alert score (%)")
     ax.set_xlabel("CAMI II sample ID")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=6.4)
+    ax.set_title("CAMI II pruning alert rescue (8/8)", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=6.4)
 
     save_fig(fig, "Fig2_stage_collapse_and_uncertainty")
 
@@ -528,7 +542,8 @@ def build_fig3_competitor_benchmark() -> None:
     ax.set_xticklabels(["HQ rate\n(≥90/≤5%)", "GUNC pass\n(non-chim.)", "skani ≥85%\nRef/≥95% Q", "skani mean\npurity"])
     ax.set_ylim(68, 108)
     ax.set_ylabel("Percentage (n = 36 MAGs)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, fontsize=6.9)
+    ax.set_title("Mori 3-way MAG quality & purity", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, fontsize=6.9)
 
     # b: Horizontal GPN-Star Fig. 2d-style boxplots with diamond means
     ax = fig.add_subplot(gs[0, 1])
@@ -550,6 +565,7 @@ def build_fig3_competitor_benchmark() -> None:
     ax.set_yticklabels([pipe_labels[p] for p in pipe_order])
     ax.set_xlim(-0.04, 1.15)
     ax.set_xlabel("Per-bin GUNC clade separation score (CSS)")
+    ax.set_title("Per-bin chimerism distribution (n = 36)", fontsize=8.3, pad=6)
 
     # c: Authentic GPN-Star Fig. 2i thin-line radar profile (pure white interior!)
     ax_p = fig.add_subplot(gs[1, 0], projection="polar")
@@ -655,6 +671,7 @@ def build_fig4_resilience_and_parslet() -> None:
     ax.set_yticklabels([e[0] for e in entries], fontsize=7.0)
     ax.invert_yaxis()
     ax.set_xlabel(r"Wall-clock runtime (s, $\log_{10}$)")
+    ax.set_title("3-arm resilience runtime (ds1_mori)", fontsize=8.3, pad=6)
 
     # b: Resilience scorecard
     ax = fig.add_subplot(gs[0, 1])
@@ -672,7 +689,8 @@ def build_fig4_resilience_and_parslet() -> None:
     ax.set_xticklabels(metrics, fontsize=7.1)
     ax.set_ylim(0, 126)
     ax.set_ylabel("Resilience / reuse rate (%)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, fontsize=6.9)
+    ax.set_title("Guardrail, recovery & cache reuse", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, fontsize=6.9)
 
     # c: PDAC-49 pruning
     ax = fig.add_subplot(gs[1, 0])
@@ -696,7 +714,8 @@ def build_fig4_resilience_and_parslet() -> None:
     ax.set_xticklabels(cats)
     ax.set_ylim(0, 122)
     ax.set_ylabel("Scaled percentage (%)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=6.8)
+    ax.set_title("PDAC-49 spurious taxa pruning", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=6.8)
 
     # d: Minimal diverging dumbbell (Spain vs Germany)
     ax = fig.add_subplot(gs[1, 1])
@@ -729,7 +748,8 @@ def build_fig4_resilience_and_parslet() -> None:
     ax.set_yticklabels(top12["short_name"], fontsize=7.0, style="italic")
     ax.set_xlim(-0.56, 0.34)
     ax.set_xlabel("AUC shift (PC − CTR; * sign-concordant)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.02), ncol=2, fontsize=6.9)
+    ax.set_title("Top 12 Parslet biomarkers (Spain vs DE)", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.01), ncol=2, fontsize=6.9)
 
     save_fig(fig, "Fig4_engineering_resilience_ablation")
 
@@ -766,6 +786,7 @@ def build_fig5_pdac_clinical() -> None:
     ax.set_ylabel("CheckM2 contamination (%)")
     ax.set_xlim(48, 101.6)
     ax.set_ylim(-0.3, 10.6)
+    ax.set_title("PDAC-16 nrMAG quality & GUNC (n = 162)", fontsize=8.3, pad=6)
     ax.legend(loc="lower left", fontsize=6.7)
 
     # b: Per-sample MICOM bars
@@ -794,7 +815,8 @@ def build_fig5_pdac_clinical() -> None:
     ax.set_ylim(0, 94)
     ax.set_ylabel("MICOM modeled abundance (%)")
     ax.set_xlabel("Sample ERR ID (top = active GEM count)")
-    ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, fontsize=6.7)
+    ax.set_title("Per-sample MICOM coverage (16/16)", fontsize=8.3, pad=18)
+    ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, fontsize=6.7)
 
     # c: Top 10 nrMAGs diverging dumbbell
     ax = fig.add_subplot(gs[1, 0])
@@ -824,7 +846,8 @@ def build_fig5_pdac_clinical() -> None:
     ax.set_yticklabels(top_ab["label"], fontsize=6.8, style="italic")
     ax.set_xlim(-1.60, 0.44)
     ax.set_xlabel("Relative abundance Δ (PC − CTR, %)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.02), ncol=2, fontsize=6.8)
+    ax.set_title("Top 10 exploratory nrMAGs (21/21 concordant)", fontsize=8.3, pad=18)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.01), ncol=2, fontsize=6.8)
 
     # d: Top 10 MICOM fluxes lollipop
     ax = fig.add_subplot(gs[1, 1])
@@ -843,6 +866,7 @@ def build_fig5_pdac_clinical() -> None:
     ax.set_yticklabels(top_fl["reaction"], fontsize=7.0)
     ax.set_xlim(-1.38, 1.38)
     ax.set_xlabel("PC enrichment (−rank-biserial: +PC red / −CTR blue)")
+    ax.set_title("Top 10 exploratory MICOM fluxes (405/425 concordant)", fontsize=8.3, pad=6)
     fig.text(0.5, -0.01,
              "Exploratory Mann–Whitney U tests (n = 16 balanced; min BH-FDR = 0.328 nrMAG, 0.404 MICOM lp_fba_supplemented). "
              "All displayed features in c and d are sign-concordant across Spain and Germany.",

@@ -134,22 +134,22 @@ You can also fine-tune manually with:
 
 | Stage group | Tools included | External DB key | Status in `metaverity auto` |
 |---|---|---|---|
-| **QC & Fetch** | SRA Toolkit, FastQC, fastp, MultiQC, Chopper, Hostile / minimap2 | optional `host_index` | Implemented & tested |
+| **QC & Fetch** | SRA Toolkit, FastQC, fastp, MultiQC (data only, no HTML), Chopper, Hostile / minimap2 | optional `host_index` | Implemented & tested |
 | **Read Profiling** | Sylph, MetaVerity Hurdle Forecaster | `sylph_db` | Implemented & tested |
 | **Optional Read Plugins** | Kraken2 | `kraken2_db` | Implemented & tested (`75 GB` standard DB) |
 | | SingleM (+ `appraise`) | `singlem_db` | Implemented (isolation tested; no OSC DB) |
 | | HUMAnN (`3.9`) | `humann_db` (`v201901_v31`) | Implemented (HUMAnN 4 SGB auto-skipped) |
-| **Assembly & Mapping** | MEGAHIT, metaSPAdes, metaMDBG, Flye, hifiasm-meta (+ PyPOLCA), strobealign, minimap2, SAMtools | none | Implemented & tested |
-| **Binning & Refinement** | SemiBin2, MetaBAT2, VAMB, COMEBin (CPU / `--use-gpu`), QuickBin, Binette, DAS Tool, REMAG (euk) | `checkm2_db` (for Binette) | Implemented & tested |
+| **Assembly, Polishing & Mapping** | MEGAHIT, metaSPAdes, metaMDBG, Flye, hifiasm-meta, Myloasm, Racon, PyPOLCA, strobealign, minimap2, SAMtools | none | Implemented & tested |
+| **Binning, Reassembly & Refinement** | SemiBin2, MetaBAT2, VAMB, COMEBin (CPU / `--use-gpu`), QuickBin, LorBin, Binette, DAS Tool, REMAG (euk), SPAdes bin reassembly | `checkm2_db` (for Binette) | Implemented & tested |
 | **Quality, Derep & Taxonomy** | Tiara, CheckM2, GUNC, EukCC, skani, CoverM, GTDB-Tk (R220) | `checkm2_db`, `gunc_db`, `eukcc_db`, `gtdbtk_db` | Implemented & tested |
-| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaVerity Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Implemented & tested |
+| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaEuk, MetaVerity Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Implemented & tested |
 | **Metabolic Modeling** | CarveMe (SBML GEM), MICOM (community FBA) | bundled `default_micom_medium.tsv` (or custom `micom_medium.tsv`) | Implemented & tested |
 | **Virome & Plasmids** | geNomad, CheckV, vRhyme, PHAMB (VAMB + geNomad) | `genomad_db`, `checkv_db` | Implemented & tested |
 | | iPHoP (host prediction) | `iphop_db` | Implemented (`v1_reference_stack`; no OSC DB) |
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
-| **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `INDEX.md` / `cohort_index.json` / `cohort_summary.tsv`, `export_bundle` | none | Implemented & tested |
+| **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Implemented & tested |
 
-> Additional tools wired in `nextflow/workflows/v1_reference_stack.nf` (not yet part of default `metaverity auto`): `SpacePHARER`, `MOB-suite`, `AMRFinderPlus`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`.
+> Additional **10+ extended modules** wired in `nextflow/modules/pro_modules.nf` / `v1_reference_stack.nf` (not yet enabled by default in `metaverity auto`): `AMRFinderPlus`, `MOB-suite`, `SpacePHARER`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`, `MetaCHIP` (HGT), `inStrain` / `CoPTR` (strains/growth), `gutSMASH` / `antiSMASH` (BGCs), and `EukDetect` (eukaryote taxonomy).
 
 ---
 
