@@ -297,8 +297,8 @@ def build_fig1_architecture() -> None:
     axb.axis("off")
     _rbox(axb, 0.004, 0.02, 0.992, 0.96, fc="white", ec="#C0C0C0", lw=1.0, r=0.016, z=0)
     axb.text(0.016, 0.955, "B", fontsize=12.5, fontweight="bold", color=MOS_INK, va="top", ha="left")
-    axb.text(0.042, 0.952, "Complete MetaVerity Module Atlas — 110 Nextflow Processes · 39 Registered Steps · 20 CLI Subcommands (Zero HTML Outputs)",
-             fontsize=8.0, fontweight="bold", color=MOS_INK, va="top", ha="left")
+    axb.text(0.042, 0.952, "MetaVerity module architecture",
+             fontsize=8.6, fontweight="bold", color=MOS_INK, va="top", ha="left")
 
     def _tile(px, py, pw, ph, title, lines):
         _rbox(axb, px, py, pw, ph, fc=MOS_PILL, ec="#BDBDBD", lw=0.65, r=0.009, z=3)
