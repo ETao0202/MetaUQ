@@ -1,0 +1,3 @@
+pipeline	sample	n_bins	hq_bins	mq_bins	hq_plus_mq	mean_completeness	mean_contamination	gunc_evaluated	gunc_pass	gunc_pass_rate	truth_genomes_total	truth_recovered	truth_recovery_rate	mean_aligned_fraction	mean_exact_purity	recovered_ids
+nfcore_mag	DRR466876_Cell	18	17	1	18	99.413	1.313	18	15	0.8333	18	0	0.0	0.6225	0.665	
+nfcore_mag	DRR466894_DNA	18	17	1	18	98.103	1.063	18	13	0.7222	18	0	0.0	0.5687	0.6284	
