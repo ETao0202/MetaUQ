@@ -104,6 +104,16 @@ class TestPlanConsistency(unittest.TestCase):
         self.assertIn("annotate_dbcan", plan["selected_steps"])
         self.assert_skipped(plan, "annotate_eggnog", "annotate_kofam")
 
+    def test_correction_is_opt_in_and_the_plan_records_it(self):
+        self.assertFalse(self.plan()["execution"]["metaspades_only_assembler"])
+        with self.assertRaisesRegex(ValueError, "requires --sr-assembler"):
+            self.plan(metaspades_only_assembler=True)
+        cfg = self.plan(sr_assembler="metaspades", metaspades_only_assembler=True,
+                        use_gpu=True, bin_refiner="dastool")["execution"]
+        self.assertTrue(cfg["metaspades_only_assembler"])
+        self.assertTrue(cfg["use_gpu"])
+        self.assertEqual(cfg["bin_refiner"], "dastool")
+
     def test_conflicting_selections_do_not_write_a_plan(self):
         for options in ({"analyses": "unrecognized"}, {"analyses": "all,gem"}, {"analyses": "gem, GEM"},
                         {"plugins": "none,cazy"}, {"plugins": "unknown"}):

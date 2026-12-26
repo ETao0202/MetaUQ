@@ -352,8 +352,8 @@ process V1_SEMIBIN2_BIN {
     fi
     ${sb_env}
     eligible=\$(awk '/^>/{if (n>=1000) k++; n=0; next} {n+=length(\$0)} END{print k+(n>=1000)}' "${contigs}")
-    if (( eligible < 2 )); then
-        echo "SemiBin2 skipped: fewer than two eligible contigs" >&2
+    if (( eligible < 4 )); then
+        echo "SemiBin2 skipped: fewer than four eligible contigs" >&2
     elif ! SemiBin2 single_easy_bin \\
         -i ${contigs} -b ${bam} -o semibin2_out \\
         --threads ${task.cpus} --environment ${params.semibin_environment} > semibin2.log 2>&1; then

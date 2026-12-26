@@ -114,6 +114,7 @@ You can also fine-tune manually with:
   `annotation`, `gem`, `community`, `virome`, `compare`, `taxonomy`, `chimera`, `euk_binning`, `forecast`, `pathways`, `strains`, `pangenome`, `singlem`, `humann`, `kraken2`, `audit`, `export`
 - `--plugins <list>` — comma-separated subset of `cazy,eggnog,kofam` (or `none`)
 - `--threads <N>` / `--max-memory-gb <G>`
+- `--metaspades-only-assembler` explicitly skips read error correction for pre-corrected single assemblies. This option requires `--sr-assembler metaspades` and is recorded in `plan.json`.
 - `--sr-assembler megahit|metaspades` · `--bin-refiner binette|dastool` · `--assembly-mode single|grouped|coassembly`
 
 ---

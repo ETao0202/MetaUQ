@@ -339,6 +339,7 @@ def cmd_auto(args: argparse.Namespace) -> None:
             resume=args.resume,
             assembly_mode=args.assembly_mode,
             sr_assembler=args.sr_assembler,
+            metaspades_only_assembler=args.metaspades_only_assembler,
             bin_refiner=args.bin_refiner,
         )
     except FileNotFoundError as exc:
@@ -573,6 +574,8 @@ def build_parser() -> argparse.ArgumentParser:
     auto_p.add_argument("--work-dir", default=None)
     auto_p.add_argument("--assembly-mode", choices=["single", "grouped", "coassembly"], default="single")
     auto_p.add_argument("--sr-assembler", choices=["megahit", "metaspades"], default="megahit")
+    auto_p.add_argument("--metaspades-only-assembler", action="store_true",
+                        help="Skip metaSPAdes read correction for already corrected reads")
     auto_p.add_argument("--bin-refiner", choices=["binette", "dastool"], default="binette")
     auto_p.add_argument("--hash-inputs", action="store_true")
     auto_p.add_argument("--plan-only", action="store_true")

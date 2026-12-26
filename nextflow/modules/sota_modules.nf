@@ -17,9 +17,10 @@ process V1_METASPADES_ASSEMBLE {
     script:
     def mem_gb = Math.max(8, task.memory.toGiga() as int)
     // fastp emits Phred+33. On uniform-quality fixtures auto detection can fail.
+    def correction = params.metaspades_only_assembler.toString() == 'true' ? '--only-assembler' : ''
     def phred = (params.skip_qc.toString() == 'true' || params.skip_fastp.toString() == 'true') ? '' : '--phred-offset 33'
     """
-    spades.py --meta ${phred} -1 "${r1}" -2 "${r2}" -t ${task.cpus} -m ${mem_gb} -o spades_out
+    spades.py --meta ${correction} ${phred} -1 "${r1}" -2 "${r2}" -t ${task.cpus} -m ${mem_gb} -o spades_out
     awk -v min_len=${params.min_contig_len} '
         /^>/ { if (seq && length(seq) >= min_len) print header "\\n" seq; header=\$0; seq=""; next }
         { seq = seq \$0 }

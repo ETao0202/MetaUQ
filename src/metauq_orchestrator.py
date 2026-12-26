@@ -1148,8 +1148,15 @@ def build_auto_plan(
     runtime: str | None = None,
     stub_run: bool = False,
     site_config: str | None = None,
+    assembly_mode: str = "single",
+    sr_assembler: str = "megahit",
+    metaspades_only_assembler: bool = False,
+    bin_refiner: str = "binette",
+    use_gpu: bool = False,
 ) -> dict[str, Any]:
     """Build complete `OUTDIR/plan.json` and diff against any previous plan for incremental resume."""
+    if metaspades_only_assembler and (sr_assembler != "metaspades" or assembly_mode != "single"):
+        raise ValueError("--metaspades-only-assembler requires --sr-assembler metaspades and single assembly")
     norm_step = from_step.strip().lower()
     if norm_step not in FROM_STEP_PROFILES:
         raise ValueError(f"Unsupported --from-step '{from_step}'. Choose from: {', '.join(FROM_STEP_PROFILES)}.")
@@ -1247,6 +1254,11 @@ def build_auto_plan(
             "runtime": eff_runtime,
             "stub_run": stub_run,
             "from_step": norm_step,
+            "assembly_mode": assembly_mode,
+            "sr_assembler": sr_assembler,
+            "metaspades_only_assembler": metaspades_only_assembler,
+            "bin_refiner": bin_refiner,
+            "use_gpu": use_gpu,
             "analyses": eff_analyses,
             "plugins": eff_plugins,
             "enable_singlem": "singlem_profile" not in excluded_steps,
@@ -1397,6 +1409,7 @@ def launch_unified_auto(
     resume: bool | None = None,
     assembly_mode: str = "single",
     sr_assembler: str = "megahit",
+    metaspades_only_assembler: bool = False,
     bin_refiner: str = "binette",
 ) -> tuple[int, dict[str, Any]]:
     """Single-command auto launcher: plan -> Nextflow conditional run/resume -> 6-state index."""
@@ -1429,6 +1442,11 @@ def launch_unified_auto(
         runtime=eff_runtime,
         stub_run=stub_run,
         site_config=site_config,
+        assembly_mode=assembly_mode,
+        sr_assembler=sr_assembler,
+        metaspades_only_assembler=metaspades_only_assembler,
+        bin_refiner=bin_refiner,
+        use_gpu=use_gpu,
     )
     session_dir = outdir.resolve() / ".metauq"
     csv_path = write_normalized_samplesheet(plan, session_dir / "auto_inputs.csv")
@@ -1475,6 +1493,7 @@ def launch_unified_auto(
         "enable_export": exec_cfg["enable_export"],
         "assembly_mode": assembly_mode,
         "sr_assembler": sr_assembler,
+        "metaspades_only_assembler": metaspades_only_assembler,
         "bin_refiner": bin_refiner,
         "auto_domain": domain,
     }

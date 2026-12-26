@@ -77,6 +77,11 @@
       "default": "megahit",
       "description": "Short-read metagenomic assembler."
     },
+    "metaspades_only_assembler": {
+      "type": "boolean",
+      "default": false,
+      "description": "Explicitly omit metaSPAdes read error correction for already corrected inputs."
+    },
     "bin_refiner": {
       "type": "string",
       "enum": ["binette", "dastool"],
