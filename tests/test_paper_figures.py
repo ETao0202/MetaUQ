@@ -1,0 +1,88 @@
+"""Regression checks for the data joins and denominators used in the paper."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+import pandas as pd
+
+from scripts.analyze_pdac16_clinical import representative_rows
+
+EVIDENCE = Path(__file__).resolve().parents[1] / "benchmark" / "paper_evidence"
+
+
+def table(name):
+    return pd.read_csv(EVIDENCE / (name + ".tsv"), sep="\t")
+
+
+class RepresentativeQualityTests(unittest.TestCase):
+    def test_catalog_and_differential_annotations_match_representative_members(self):
+        members = table("pdac16_nrmag_clusters")
+        self.assertFalse(members.member_mag.duplicated().any())
+        self.assertTrue(members.groupby("cluster_id").member_mag.transform("size").eq(members.cluster_size).all())
+        reps = representative_rows(members.iloc[::-1]).set_index("representative_mag")
+        keys = ["cluster_id", "quality_score", "completeness", "contamination", "cluster_size"]
+        for name in ["pdac16_nrmag_catalog", "pdac16_nrmag_diff_abundance"]:
+            data = table(name).set_index("genome_id")
+            pd.testing.assert_frame_equal(reps[keys].sort_index(), data[keys].sort_index(), check_names=False)
+        self.assertEqual(len(reps), 162)
+        self.assertEqual(((reps.completeness >= 90) & (reps.contamination <= 5)).sum(), 93)
+
+    def test_bad_representative_membership_is_rejected(self):
+        members = table("pdac16_nrmag_clusters")
+        cluster = members[members.cluster_size.gt(1)].cluster_id.iloc[0]
+        group = members[members.cluster_id == cluster]
+        with self.assertRaises(ValueError):
+            representative_rows(group[group.member_mag != group.representative_mag])
+        with self.assertRaises(ValueError):
+            representative_rows(pd.concat([group, group]))
+
+
+@unittest.skipUnless(importlib.util.find_spec("matplotlib"), "optional plotting stack is absent")
+class BenchmarkFigureTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from scripts import make_paper_figures as figures
+        cls.f = figures
+        cls.mori, cls.pdac, cls.stats = figures.benchmark_data()
+
+    def test_mori_excludes_dereplicated_catalog(self):
+        for key, d in self.mori.items():
+            self.assertEqual(len(d), 36)
+            self.assertAlmostEqual(self.stats[key]["Reference"], d.skani_align_ref.mean())
+            self.assertAlmostEqual(self.stats[key]["GUNC"], 100 * d.gunc_pass.mean())
+
+    def test_zoom_only_changes_the_scatter(self):
+        for key, expected in {"metauq": (142, 80, 51, 11, 7), "tofu_maapo": (122, 74, 43, 5, 4),
+                              "nfcore_mag": (102, 59, 37, 6, 6)}.items():
+            d = self.pdac[key]
+            outside = self.f.outside_zoom(d)
+            self.assertEqual((len(d), *self.f.quality_tiers(d), len(outside)), expected)
+            self.assertEqual(self.f.quality_tiers(outside)[:2], (0, 0))
+        bounds = pd.DataFrame({"completeness": [48, 101.6, 40], "contamination": [10.6, 0, 12]})
+        self.assertEqual(len(self.f.outside_zoom(bounds)), 1)
+
+    def test_sample_scores_reproduce_shared_representative_scores(self):
+        original = table("metaverity_pdac16_gunc").set_index("genome")
+        scored = self.pdac["metauq"].set_index("bin_id")
+        shared = scored.join(original, how="inner", validate="one_to_one")
+        self.assertEqual((len(shared), shared.gunc_pass.sum(), scored.gunc_pass.sum()), (98, 86, 111))
+        self.assertTrue(shared["pass.GUNC"].eq(shared.gunc_pass).all())
+        self.assertTrue(shared.clade_separation_score.eq(shared.gunc_css).all())
+
+    def test_zoom_legend_tracks_selected_arms(self):
+        selection = {k: self.pdac[k] for k in ("metauq", "tofu_maapo", "nfcore_mag")}
+        legend = self.f.benchmark_legend(selection)
+        self.assertIn("17 bins lie outside panel e", legend)
+        self.assertIn("MetaVerity 111/142", legend)
+        selection.pop("metauq")
+        self.assertIn("10 bins lie outside panel e", self.f.benchmark_legend(selection))
+
+    def test_sample_bin_ids_and_flags_are_complete(self):
+        for d in self.pdac.values():
+            self.assertTrue(d.gunc_pass.notna().all())
+            self.assertEqual(sum(self.f.quality_tiers(d)), len(d))
+        mv = self.pdac["metauq"]
+        for bad in [pd.concat([mv, mv.head(1)]), mv.assign(gunc_pass=None),
+                    mv[mv["sample"] != self.f.PDAC_SAMPLES[0]]]:
+            with self.assertRaises(ValueError):
+                self.f.validate_bins(bad, "metaverity", self.f.PDAC_SAMPLES)

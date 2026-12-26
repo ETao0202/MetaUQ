@@ -75,18 +75,34 @@ def parse_gtdb_taxonomy(pdac_dir: Path) -> dict[str, dict[str, str]]:
     return tax_map
 
 
+def representative_rows(clusters: pd.DataFrame) -> pd.DataFrame:
+    """Select the quality of the representative itself, regardless of member order."""
+    keys = ["cluster_id", "representative_mag"]
+    if clusters[keys + ["member_mag"]].isna().any().any():
+        raise ValueError("Missing cluster, representative or member ID")
+    if clusters["member_mag"].duplicated().any():
+        raise ValueError("Duplicate member in the nrMAG cluster table")
+    reps = clusters[clusters["member_mag"] == clusters["representative_mag"]].copy()
+    if (reps["cluster_id"].duplicated().any() or reps["representative_mag"].duplicated().any()
+            or len(reps) != len(clusters[keys].drop_duplicates())):
+        raise ValueError("Expected exactly one representative member per cluster")
+    return reps.sort_values("cluster_id").reset_index(drop=True)
+
+
 def parse_nrmag_quality(pdac_dir: Path) -> pd.DataFrame:
     rows = []
     clust_p = pdac_dir / "v1_nrmag_catalog" / "nrmag_clusters.tsv"
     if not clust_p.exists():
         return pd.DataFrame()
     cdf = pd.read_csv(clust_p, sep="\t")
-    reps = cdf.drop_duplicates(subset=["representative_mag"]).copy()
+    reps = representative_rows(cdf)
 
     gunc_p = pdac_dir / "auto" / "chimera" / "gunc_max_css.tsv"
     gunc_map = {}
     if gunc_p.exists():
         gdf = pd.read_csv(gunc_p, sep="\t")
+        if gdf["genome"].duplicated().any() or not gdf["pass.GUNC"].isin([True, False]).all():
+            raise ValueError("Duplicate genome or invalid GUNC pass flag")
         for _, r in gdf.iterrows():
             gunc_map[str(r["genome"])] = (
                 float(r.get("clade_separation_score", np.nan)),
@@ -207,6 +223,9 @@ def main() -> None:
     # 1. nrMAG catalog + GTDB-Tk + GUNC summary
     nrmag_df = parse_nrmag_quality(pdac_dir)
     if not nrmag_df.empty:
+        # Preserve the member-level evidence needed to audit representative selection.
+        members = pdac_dir / "v1_nrmag_catalog" / "nrmag_clusters.tsv"
+        (out_dir / "pdac16_nrmag_clusters.tsv").write_text(members.read_text())
         nrmag_df.to_csv(out_dir / "pdac16_nrmag_catalog.tsv", sep="\t", index=False)
 
     # 2. Differential nrMAG abundance (CoverM)

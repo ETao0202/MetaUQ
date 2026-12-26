@@ -1,0 +1,7 @@
+cohort	pipeline	job_id	seconds	time_scope	job_maxrss_kib	job_state	source
+Mori	metauq	8977049	6463.276	First FastQC submission through last Binette completion	55959804	TIMEOUT	../09_mori_zymo_mock/.nextflow.log.3
+Mori	tofu_maapo	8976899	5303	Workflow timer	7844516	COMPLETED	../cmp_tofu_mori/walltime.txt
+Mori	metawrap	8976900	10552	Sum of two sample timers	37046604	COMPLETED	../cmp_mw_mori/walltime.txt
+Mori	nfcore_mag	9296186	3093	Workflow timer	6704568	COMPLETED	nfcore_mori/walltime.txt
+PDAC6	nfcore_mag	9296188	17590	Workflow timer	9637556	COMPLETED	nfcore_pdac6/walltime.txt
+PDAC6	tofu_maapo	9306949	3359	A100 rescue for ERR9190650 only	13729780	COMPLETED	sacct

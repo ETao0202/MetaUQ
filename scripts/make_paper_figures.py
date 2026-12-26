@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Generate publication-grade MetaVerity figures (Fig 1–6) from verified OSC evidence tables.
+"""Render MetaVerity figures from OSC evidence.
 
-Visual references (verbatim prompts in manuscript/figures/REFERENCE_PROMPTS.md):
-  - Fig 1: Cell Genomics 2026 MOSHPIT Fig. 1A+B
-  - Fig 2–5: Nature 2026 GPN-Star Fig. 2 & Nature Communications 2026 TOFU-MAaPO benchmarks
-  - Fig 6: MOSHPIT pastel palette across fresh zero-cache verification runs (T01–T19)
+See manuscript/figures/FIGURE_SOURCES.md for the gallery links and design notes.
 """
-
 from __future__ import annotations
 
 import argparse
@@ -15,7 +11,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
 from matplotlib.patches import Arc, Circle, Ellipse, FancyBboxPatch, Patch, Rectangle
 import numpy as np
 import pandas as pd
@@ -26,14 +21,10 @@ FIG_DIR = REPO_ROOT / "manuscript" / "figures"
 
 # Nature 2026 GPN-Star palette (extended with one clean teal for 4th pipeline arm)
 GPN_BLUE   = "#3E76AD"   # MetaVerity (primary)
-GPN_TEAL   = "#2B8A78"   # 4th arm / HQ highlight
+GPN_TEAL   = "#2B8A78"   # ATLAS
 GPN_TAN    = "#C9905B"   # TOFU-MAaPO
 GPN_PLUM   = "#9166AB"   # metaWRAP
-GPN_BRICK  = "#B84D4F"   # nf-core/mag / PC / threshold
-GPN_DGRAY  = "#7F848A"
-GPN_MGRAY  = "#B2B6BC"
-GPN_LGRAY  = "#D8DCE0"
-
+GPN_BRICK  = "#B84D4F"   # nf-core/mag
 # MOSHPIT linework & module-frame accents
 MOS_BLUE   = "#3E9FD6"
 MOS_AMBER  = "#DF9A2B"
@@ -43,25 +34,13 @@ MOS_PILL   = "#EDEDED"
 MOS_INK    = "#1A1A1A"
 MOS_GRAY   = "#70757A"
 
-# Verbatim MOSHPIT pastel palette
-MOS_MINT   = "#C6E7D3"
-MOS_CREAM  = "#F9ECDB"
-MOS_ROSE   = "#EDC2C3"
-MOS_SKY    = "#A1CFEB"
-
-STATE_STYLE = {
-    "valid_product":    (0, MOS_MINT,  "OK",    MOS_INK),
-    "measured_zero":    (1, MOS_CREAM, "0",     "#6E4B00"),
-    "valid_no_hit":     (2, "#EAEAEA", "n/a",   "#555555"),
-    "missing_input":    (3, MOS_SKY,   "no_in", "#1E4363"),
-    "missing_database": (4, "#DFD3EA", "no_db", "#4B2E66"),
-    "failed":           (5, MOS_ROSE,  "fail",  "#7F1D1D"),
-}
-STATE_ORDER = ("valid_product", "measured_zero", "valid_no_hit", "missing_input", "missing_database", "failed")
+INK = "#1A1A1A"
+GRAY = "#70757A"
 
 
 def setup_pub_style() -> None:
     plt.rcParams.update({
+        "svg.hashsalt": "metaverity",
         "font.family": "sans-serif",
         "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
         "font.size": 8.0,
@@ -69,11 +48,11 @@ def setup_pub_style() -> None:
         "axes.titleweight": "bold",
         "axes.titlepad": 7,
         "axes.labelsize": 8.0,
-        "axes.labelcolor": MOS_INK,
+        "axes.labelcolor": INK,
         "xtick.labelsize": 7.3,
         "ytick.labelsize": 7.3,
-        "xtick.color": MOS_INK,
-        "ytick.color": MOS_INK,
+        "xtick.color": INK,
+        "ytick.color": INK,
         "legend.fontsize": 7.0,
         "legend.frameon": False,
         "axes.spines.top": False,
@@ -93,21 +72,35 @@ def setup_pub_style() -> None:
     })
 
 
-def panel_label(ax, label: str, x: float = -0.16, y: float = 1.11) -> None:
-    ax.text(x, y, label, transform=ax.transAxes, fontsize=11.5, fontweight="bold",
-            va="top", ha="left", color=MOS_INK)
-
-
 def save_fig(fig, stem: str) -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf", "svg"):
-        fig.savefig(FIG_DIR / f"{stem}.{ext}", bbox_inches="tight", pad_inches=0.14, facecolor="white")
+        metadata = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}.get(ext)
+        fig.savefig(FIG_DIR / f"{stem}.{ext}", bbox_inches="tight", pad_inches=0.14,
+                    facecolor="white", metadata=metadata)
+    # Matplotlib wraps SVG path coordinates with trailing blanks.
+    svg = FIG_DIR / f"{stem}.svg"
+    svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
     plt.close(fig)
 
 
 # ---------------------------------------------------------------------------
-# MOSHPIT flat vector primitives (Fig 1)
-# ---------------------------------------------------------------------------
+STAGE_LABELS = {
+    "qc": "Read QC", "assembly": "Assembly", "binning": "Binning",
+    "quality": "Genome QC", "taxonomy": "Taxonomy", "abundance": "Abundance",
+    "annotation": "Annotation", "models": "Models", "virome": "Virome",
+}
+
+STATE_MARKS = {
+    "valid_product": ("o", "#25877B", "Product"),
+    "measured_zero": ("o", "#B87A24", "Measured zero"),
+    "valid_no_hit": ("_", "#838C96", "No hit"),
+    "missing_input": ("^", "#5279AC", "Missing input"),
+    "missing_database": ("D", "#875C9C", "Missing database"),
+    "failed": ("X", "#BD4845", "Failed"),
+}
+
+
 def _rbox(ax, x, y, w, h, fc="white", ec="#BDBDBD", lw=1.0, r=0.016, z=1):
     p = FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0.0,rounding_size={r}",
                        facecolor=fc, edgecolor=ec, linewidth=lw, zorder=z)
@@ -265,6 +258,8 @@ def build_fig1_architecture() -> None:
     _report_icon(ax, lx, 0.082, w=0.018, h=0.024)
     ax.text(lx + 0.024, 0.082, "read / taxon profile", va="center", fontsize=6.2, color=MOS_INK)
 
+    ax.text(0.966, 0.922, "* optional / external DB", ha="right", va="center", fontsize=6.6, color=MOS_GRAY)
+
     axb = fig.add_subplot(gs[1])
     axb.set_xlim(0, 1)
     axb.set_ylim(0, 1)
@@ -339,661 +334,639 @@ def build_fig1_architecture() -> None:
     save_fig(fig, "Fig1_architecture_and_routes")
 
 
-# ---------------------------------------------------------------------------
-# Fig 2: Mechanistic Calibration (replicon slope, raincloud, Pareto, CAMI II)
-# ---------------------------------------------------------------------------
 def build_fig2_mechanistic_calibration() -> None:
-    stage_df = pd.read_csv(EVIDENCE_DIR / "phase0_stage_specific_recovery.tsv", sep="\t")
-    grt = pd.read_csv(EVIDENCE_DIR / "phase0_genome_recovery_truth.tsv", sep="\t")
-    cv_df = pd.read_csv(EVIDENCE_DIR / "phase0_metarecbias_cv_metrics.tsv", sep="\t")
-    pareto_df = pd.read_csv(EVIDENCE_DIR / "zymo_pareto_frontier.tsv", sep="\t")
-    alert_df = pd.read_csv(EVIDENCE_DIR / "cami_pruning_alert_samples.tsv", sep="\t")
+    stage = pd.read_csv(EVIDENCE_DIR / "phase0_stage_specific_recovery.tsv", sep="\t").set_index("replicon_type")
+    truth = pd.read_csv(EVIDENCE_DIR / "phase0_genome_recovery_truth.tsv", sep="\t")
+    frontier = pd.read_csv(EVIDENCE_DIR / "zymo_pareto_frontier.tsv", sep="\t")
+    alerts = pd.read_csv(EVIDENCE_DIR / "cami_pruning_alert_samples.tsv", sep="\t")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.0))
-    fig.subplots_adjust(hspace=0.44, wspace=0.30)
+    coral, slate, ink = "#AD484D", "#69717B", "#202225"
+    with plt.rc_context({"axes.labelsize": 11.5, "xtick.labelsize": 10, "ytick.labelsize": 10,
+                         "legend.fontsize": 10, "axes.linewidth": 0.85, "font.size": 10,
+                         "xtick.major.width": 0.8, "ytick.major.width": 0.8}):
+        fig, axes = plt.subplots(2, 2, figsize=(8.2, 6.6))
+        fig.subplots_adjust(left=0.113, right=0.978, bottom=0.102, top=0.926, hspace=0.48, wspace=0.39)
+        for ax, letter in zip(axes.flat, "abcd"):
+            ax.text(-0.266, 1.12, letter, va="top", transform=ax.transAxes, fontsize=14, weight="bold")
 
-    # a: Stage-specific recovery decay curve (cleaner than raw bars!)
-    ax = axes[0, 0]
-    panel_label(ax, "a")
-    cols = ["assembly_rate", "binning_rate", "correct_host_rate"]
-    chr_row = stage_df[stage_df["replicon_type"] == "chromosome"].iloc[0]
-    pls_row = stage_df[stage_df["replicon_type"] == "plasmid"].iloc[0]
-    cv = [float(chr_row[c]) * 100 for c in cols]
-    pv = [float(pls_row[c]) * 100 for c in cols]
-    x = np.array([0, 1, 2])
-    ax.plot(x, cv, "-o", color=GPN_BLUE, lw=2.2, ms=7.5, label=f"Chromosome (n = {int(chr_row['n_genes']):,})")
-    ax.plot(x, pv, "-s", color=GPN_BRICK, lw=2.2, ms=7.0, label=f"Plasmid (n = {int(pls_row['n_genes']):,})")
-    ax.fill_between(x, pv, cv, color=GPN_BRICK, alpha=0.09)
-    for xi, c, p in zip(x, cv, pv):
-        ax.text(xi, c + 2.0, f"{c:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=GPN_BLUE)
-        ax.text(xi, p - 2.6, f"{p:.1f}%", ha="center", va="top", fontsize=7.2, fontweight="bold", color=GPN_BRICK)
-    ax.annotate("−77.6% rel. loss\npost-assembly", xy=(1.5, 25.0), xytext=(1.5, 19.5),
-                ha="center", va="top", fontsize=6.8, fontweight="bold", color=GPN_BRICK)
-    ax.set_xticks(x)
-    ax.set_xticklabels(["Assembly\ncontigs", "Genome\nbinning", "Correct host\nlinkage"])
-    ax.set_xlim(-0.25, 2.25)
-    ax.set_ylim(0, 62)
-    ax.set_ylabel("Gene recovery rate (%)")
-    ax.set_title("Replicon recovery decay (Phase 0)")
-    ax.legend(loc="upper right")
+        ax = axes[0, 0]
+        cols = ["assembly_rate", "binning_rate", "correct_host_rate"]
+        for replicon, color, marker in [("chromosome", slate, "o"), ("plasmid", coral, "s")]:
+            rates = 100 * stage.loc[replicon, cols].to_numpy(float)
+            ax.plot(range(3), rates, marker=marker, color=color, ms=6, lw=1.8,
+                    markeredgecolor="white", markeredgewidth=0.65)
+            ax.text(2.12, rates[-1], replicon.capitalize(), ha="left", va="center", color=color, fontsize=10.5)
+        ax.set_xticks(range(3), ["Assembly", "Binning", "Host link"])
+        ax.set_xlim(-0.22, 3.37)
+        ax.set_ylim(0, 56)
+        ax.set_ylabel("Gene recovery (%)")
 
-    # b: Half-violin raincloud + box + diamond mean
-    ax = axes[0, 1]
-    panel_label(ax, "b")
-    mis_d = np.log10(np.clip(grt[grt["mag_recovered"] == 0]["expected_mean_depth_x"], 0.05, None)).values
-    rec_d = np.log10(np.clip(grt[grt["mag_recovered"] == 1]["expected_mean_depth_x"], 0.05, None)).values
-    rng = np.random.default_rng(42)
-    for pos, vals, col in ((0, mis_d, GPN_DGRAY), (1, rec_d, GPN_BLUE)):
-        vp = ax.violinplot([vals], positions=[pos], widths=0.56, showmedians=False, showextrema=False)
-        for body in vp["bodies"]:
-            m = np.mean(body.get_paths()[0].vertices[:, 0])
-            body.get_paths()[0].vertices[:, 0] = np.clip(body.get_paths()[0].vertices[:, 0], m, np.inf)
-            body.set_facecolor(col)
-            body.set_alpha(0.32)
-            body.set_edgecolor(col)
-            body.set_linewidth(0.8)
-        ax.scatter(pos - 0.14 + rng.normal(0, 0.032, len(vals)), vals, s=11, alpha=0.52, color=col, edgecolors="none", zorder=2)
-        q1, med, q3 = np.percentile(vals, [25, 50, 75])
-        ax.plot([pos, pos], [q1, q3], color=MOS_INK, lw=2.2, zorder=4)
-        ax.scatter([pos], [med], marker="D", s=34, facecolor="white", edgecolor=MOS_INK, lw=1.0, zorder=5)
-    loco = cv_df[cv_df["split_type"] == "Leave-One-community_id-Out"].set_index("model")
-    ax.text(0.03, 0.96,
-            f"LOCO CV (n = 330, 10 comms)\nCheckM2:  AUROC {loco.loc['TruthMatched_CheckM2','auroc']:.3f} · Brier {loco.loc['TruthMatched_CheckM2','brier_score']:.3f}\n"
-            f"LightGBM: AUROC {loco.loc['Oracle_LightGBM','auroc']:.3f} · Brier {loco.loc['Oracle_LightGBM','brier_score']:.3f}",
-            transform=ax.transAxes, va="top", ha="left", fontsize=6.6, color="#333333")
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels([f"Missed\n(n = {len(mis_d)})", f"Recovered\n(n = {len(rec_d)})"])
-    ax.set_yticks([-1, 0, 1, 2])
-    ax.set_yticklabels(["0.1×", "1×", "10×", "100×"])
-    ax.set_xlim(-0.45, 1.45)
-    ax.set_ylim(-1.4, 2.55)
-    ax.set_ylabel(r"Expected mean depth ($\log_{10}$)")
-    ax.set_title("Coverage cliff & KO forecasting")
+        ax = axes[0, 1]
+        depth = truth["expected_mean_depth_x"]
+        if not (np.isfinite(depth) & (depth > 0)).all() or not truth["mag_recovered"].isin([0, 1]).all():
+            raise ValueError("Expected positive finite depths and binary recovery status")
+        log_depth = np.log10(depth)
+        rng = np.random.default_rng(42)
+        for i, color in enumerate((slate, coral)):
+            vals = log_depth[truth["mag_recovered"] == i].to_numpy()
+            body = ax.violinplot([vals], positions=[i], widths=0.78, showextrema=False)["bodies"][0]
+            body.set(facecolor=color, edgecolor=color, linewidth=1.0, alpha=0.23)
+            ax.scatter(i + rng.uniform(-0.14, 0.14, len(vals)), vals, color=color, alpha=0.54,
+                       s=10, linewidths=0, zorder=2)
+            q1, med, q3 = np.percentile(vals, [25, 50, 75])
+            ax.vlines(i, q1, q3, color=ink, lw=2.4, zorder=3)
+            ax.plot(i, med, "D", mfc="white", mec=ink, mew=1.1, ms=5.7, zorder=4)
+        ax.set_xticks([0, 1], ["Missed", "Recovered"])
+        ax.set_xlim(-0.54, 1.54)
+        ax.set_yticks([-1, 0, 1, 2], ["0.1", "1", "10", "100"])
+        ax.set_ylim(log_depth.min() - 0.18, log_depth.max() + 0.18)
+        ax.set_ylabel("Expected mean depth (×)")
 
-    # c: Zymo Pareto frontier
-    ax = axes[1, 0]
-    panel_label(ax, "c")
-    ax.axvspan(-4, 5, color="#ECF3F9", zorder=0, label="FP ≤ 5% target")
-    tau_rows = pareto_df[pareto_df["method"].str.startswith("metauq_fp_gated")].sort_values("absent_fp_rate")
-    ax.plot(tau_rows["absent_fp_rate"] * 100, tau_rows["rmse"], "-o", color=GPN_BLUE, lw=1.8, ms=4.5, label="MetaVerity frontier")
-    t03 = tau_rows[tau_rows["tau"] == 0.30].iloc[0]
-    ax.scatter([t03["absent_fp_rate"] * 100], [t03["rmse"]], s=85, color=GPN_TAN, zorder=6, edgecolor=MOS_INK, lw=0.9)
-    ax.annotate(f"Default τ = 0.30\nRMSE {t03['rmse']:.4f} · FP {t03['absent_fp_rate']*100:.2f}%",
-                xy=(t03["absent_fp_rate"] * 100, t03["rmse"]), xytext=(19, 0.162),
-                arrowprops=dict(arrowstyle="->", color=MOS_INK, lw=0.8), fontsize=6.9, fontweight="bold", color=MOS_INK)
-    for key, (lbl, col, mk, (dx, dy)) in {
-        "raw": ("Raw", GPN_DGRAY, "s", (4, 0.002)),
-        "inverse_completeness": ("1/Comp.", GPN_BLUE, "^", (4, 0.001)),
-        "eisenhofer": ("Eisenhofer", GPN_PLUM, "D", (3, -0.003)),
-        "metapoap_binomial_k3": ("MetaPOAP (k=3)", GPN_BRICK, "X", (-3, 0.003)),
-    }.items():
-        row = pareto_df[pareto_df["method"] == key].iloc[0]
-        xv, yv = float(row["absent_fp_rate"]) * 100, float(row["rmse"])
-        ax.scatter([xv], [yv], s=52, color=col, marker=mk, zorder=5, edgecolor="white", lw=0.5)
-        ax.text(xv + dx, yv + dy, f"{lbl} ({yv:.3f}, {xv:.1f}%)", fontsize=6.5, color=col,
-                ha="right" if dx < 0 else "left", va="center", fontweight="bold")
-    ax.set_xlim(-4, 106)
-    ax.set_ylim(0.140, 0.199)
-    ax.set_xlabel("Absent-module false positive rate (%)")
-    ax.set_ylabel("Module fullness RMSE (n = 46,800)")
-    ax.set_title("Pathway fullness Pareto frontier (Zymo)")
-    ax.legend(loc="lower right", fontsize=6.8)
+        ax = axes[1, 0]
+        sweep = frontier[frontier["method"].str.startswith("metauq_fp_gated")].sort_values("absent_fp_rate")
+        default = sweep[sweep["tau"] == 0.30].iloc[0]
+        # A log(1+x) axis separates the low-FP thresholds and retains the zero-FP baselines.
+        ax.set_xscale("function", functions=(np.log1p, np.expm1))
+        ax.set_xlim(-0.20, 127)
+        ax.set_xticks([0, 1, 5, 25, 100], ["0", "1", "5", "25", "100"])
+        ax.set_ylim(0.141, 0.198)
+        ax.set_yticks([0.15, 0.16, 0.17, 0.18, 0.19])
+        ax.axvspan(0, 5, color="#F7EDEC", lw=0, zorder=0)
+        ax.plot(sweep["absent_fp_rate"] * 100, sweep["rmse"], "o-", lw=1.6, ms=4.7, color=coral)
+        at = (default["absent_fp_rate"] * 100, default["rmse"])
+        ax.plot(*at, "o", ms=7.1, mfc=coral, mec="white", mew=0.9)
+        ax.annotate(f"τ = {default['tau']:.2f}", at, xytext=(3.0, 0.161), fontsize=10.5, color=coral,
+                    arrowprops=dict(arrowstyle="-", lw=0.85, color=coral, shrinkB=5))
+        baselines = [
+            ("raw", "Raw", "s", 7, 0),
+            ("inverse_completeness", "1 / completeness", "^", 7, 0),
+            ("metapoap_binomial_k3", "MetaPOAP", "X", -7, -1),
+            ("eisenhofer", "Eisenhofer", "D", 0, 10),
+        ]
+        for key, name, marker, dx, dy in baselines:
+            row = frontier[frontier["method"] == key].iloc[0]
+            pt = (row["absent_fp_rate"] * 100, row["rmse"])
+            ax.plot(*pt, marker=marker, color=slate, ms=6.2, mec="white", mew=0.65)
+            ax.annotate(name, pt, xytext=(dx, dy), textcoords="offset points", va="center",
+                        ha="left" if dx > 0 else "right" if dx < 0 else "center", color=ink)
+        ax.set_ylabel("Module fullness RMSE")
+        ax.set_xlabel("False positive rate (%)")
 
-    # d: CAMI II lollipop rescue
-    ax = axes[1, 1]
-    panel_label(ax, "d")
-    x_pos = np.arange(len(alert_df))
-    prec = alert_df["precision"].values * 100
-    rec = alert_df["recall"].values * 100
-    mouse = alert_df["environment"].values == "mouse"
-    sx = int(mouse.sum()) - 0.5
-    ax.axvline(sx, color="#D0D4D9", ls="--", lw=0.8)
-    for i, (pr, rc, m) in enumerate(zip(prec, rec, mouse)):
-        col = GPN_BLUE if m else GPN_PLUM
-        ax.plot([i - 0.14, i - 0.14], [0, pr], color=col, lw=2.0, zorder=2)
-        ax.scatter([i - 0.14], [pr], s=42, color=col, zorder=3, label="Precision (Mouse / Marine)" if i == 0 else "")
-        ax.text(i - 0.14, pr + 2.5, f"{pr:.0f}", ha="center", va="bottom", fontsize=6.2, color=col, fontweight="bold")
-        ax.plot([i + 0.14, i + 0.14], [0, rc], color=GPN_TAN, lw=2.0, zorder=2)
-        ax.scatter([i + 0.14], [rc], s=42, marker="s", color=GPN_TAN, zorder=3, label="Recall (100% all)" if i == 0 else "")
-    ax.text((sx - 0.5) / 2, 118, f"Mouse\nmean {prec[mouse].mean():.1f}%", ha="center", fontsize=6.7, color=GPN_BLUE, fontweight="bold")
-    ax.text((sx + len(alert_df) - 0.5) / 2, 118, f"Marine\nmean {prec[~mouse].mean():.1f}%", ha="center", fontsize=6.7, color=GPN_PLUM, fontweight="bold")
-    ax.set_xticks(x_pos)
-    ax.set_xticklabels([f"S{r['sample'].split('_')[-1]}" for _, r in alert_df.iterrows()])
-    ax.set_ylim(0, 136)
-    ax.set_ylabel("Holdout alert score (%)")
-    ax.set_xlabel("CAMI II sample ID")
-    ax.set_title("CAMI II pruning alert rescue (8/8)", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.6)
-
-    save_fig(fig, "Fig2_stage_collapse_and_uncertainty")
+        ax = axes[1, 1]
+        alerts = alerts.sort_values(["environment", "sample"], ascending=[False, True])
+        x = np.arange(len(alerts))
+        prec, rec = (alerts[col].to_numpy() * 100 for col in ["precision", "recall"])
+        ax.vlines(x, prec, rec, color="#B4B6B9", lw=1.35)
+        ax.scatter(x, rec, s=64, facecolor="white", edgecolor=slate, lw=1.25, label="Recall", zorder=3)
+        ax.scatter(x, prec, s=21, color=coral, linewidths=0, label="Precision", zorder=4)
+        nm = int((alerts["environment"] == "mouse").sum())
+        ax.axvline(nm - 0.5, lw=0.75, ls="--", color="#BABDC0")
+        ax.set_xticks(x, [s.split("_")[-1] for s in alerts["sample"]])
+        ax.set_xlim(-0.6, len(x) - 0.4)
+        ax.set_ylim(min(prec.min(), rec.min()) // 10 * 10 - 1, 104)
+        ax.set_yticks(range(60, 101, 10))
+        ax.set_ylabel("CAMI II alert score (%)")
+        for mid, group in [((nm - 1) / 2, "Mouse"), ((nm + len(x) - 1) / 2, "Marine")]:
+            ax.text(mid, -0.145, group, ha="center", va="top", transform=ax.get_xaxis_transform(), fontsize=11)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), borderaxespad=0, ncol=2,
+                  columnspacing=1.4, handlelength=1.0, handletextpad=0.4)
+        save_fig(fig, "Fig2_stage_collapse_and_uncertainty")
 
 
 # ---------------------------------------------------------------------------
-# Fig 3: 4-Way Mori Mock + Real Human Gut PDAC-6 (vs nf-core/mag, TOFU, metaWRAP!)
-# ---------------------------------------------------------------------------
-def build_fig3_competitor_benchmark() -> None:
-    comb4 = pd.read_csv(EVIDENCE_DIR / "mori_4way_combined_metrics.tsv", sep="\t")
-    bins4 = pd.read_csv(EVIDENCE_DIR / "mori_4way_per_bin.tsv", sep="\t")
-    samp = bins4[bins4["sample"].isin(["DRR466876_Cell", "DRR466894_DNA"])].copy()
-    sub_comb = comb4[comb4["sample"].isin(["DRR466876_Cell", "DRR466894_DNA"])]
+# Fig 3: use per-sample bins throughout, never the pooled Mori catalog.
+MORI_SAMPLES = ("DRR466876_Cell", "DRR466894_DNA")
+PDAC_SAMPLES = ("ERR9295257", "ERR9295268", "ERR9295240", "ERR9295235", "ERR9190650", "ERR9190638")
+BENCHMARK_ARMS = {
+    "metauq": ("MetaVerity", "metaverity", GPN_BLUE, "o"),
+    "tofu_maapo": ("TOFU-MAaPO 1.6.0", "tofu", GPN_TAN, "s"),
+    "metawrap": ("metaWRAP 1.3.2", "metawrap", GPN_PLUM, "D"),
+    "nfcore_mag": ("nf-core/mag 3.4.0", "nfcore_mag", GPN_BRICK, "^"),
+    "atlas": ("ATLAS 2.18.2", "atlas", GPN_TEAL, "v"),
+}
+COMP_LIMITS = (48, 101.6)
+CONT_LIMITS = (-0.3, 10.6)
 
-    mv_p6 = pd.read_csv(EVIDENCE_DIR / "metaverity_pdac6_per_bin.tsv", sep="\t")
-    nfm_p6 = pd.read_csv(EVIDENCE_DIR / "nfcore_mag_pdac6_per_bin.tsv", sep="\t")
-    tofu_p6_path = EVIDENCE_DIR / "tofu_pdac6_per_bin.tsv"
-    tofu_p6 = pd.read_csv(tofu_p6_path, sep="\t") if tofu_p6_path.exists() else None
 
-    pipe_order = ["metauq", "tofu_maapo", "metawrap", "nfcore_mag"]
-    pipe_labels = {
-        "metauq": "MetaVerity",
-        "tofu_maapo": "TOFU-MAaPO 1.6.0",
-        "metawrap": "metaWRAP 1.3.2",
-        "nfcore_mag": "nf-core/mag 3.4.0",
-    }
-    pipe_colors = {
-        "metauq": GPN_BLUE,
-        "tofu_maapo": GPN_TAN,
-        "metawrap": GPN_PLUM,
-        "nfcore_mag": GPN_BRICK,
-    }
+def quality_tiers(df):
+    hq = (df.completeness >= 90) & (df.contamination <= 5)
+    mq = ~hq & (df.completeness >= 50) & (df.contamination <= 10)
+    return int(hq.sum()), int(mq.sum()), int((~hq & ~mq).sum())
 
-    fig = plt.figure(figsize=(13.2, 8.9))
-    gs = fig.add_gridspec(2, 3, hspace=0.46, wspace=0.38, width_ratios=[1.15, 1.0, 0.95])
 
-    # --- ROW 1: Mori 18-genome ground-truth mock (4 pipelines, n=36 MAGs each) ---
-    # a: 4-way quality & purity grouped bars
-    ax = fig.add_subplot(gs[0, 0])
-    panel_label(ax, "a")
-    stats = {}
-    for p in pipe_order:
-        sc = sub_comb[sub_comb["pipeline"] == p]
-        sb = samp[samp["pipeline"] == p]
-        stats[p] = {
-            "HQ rate": 100.0 * sc["hq_bins"].sum() / sc["n_bins"].sum(),
-            "GUNC pass": 100.0 * sc["gunc_pass"].sum() / sc["gunc_evaluated"].sum(),
-            "skani ≥85%": 100.0 * sc["skani_rec_99_85_95"].sum() / 36.0,
-            "Purity": sb["skani_align_query"].mean(),
-            "N50": sb["contig_n50"].median() / 1e3,
+def outside_zoom(df):
+    visible = df.completeness.between(*COMP_LIMITS) & df.contamination.between(*CONT_LIMITS)
+    return df.loc[~visible]
+
+
+def validate_bins(df, pipeline, samples):
+    if (set(df["sample"]) != set(samples) or set(df.pipeline) != {pipeline}
+            or df.bin_id.isna().any() or df.duplicated(["sample", "bin_id"]).any()):
+        raise ValueError(f"{pipeline} has missing, duplicate or mismatched sample/bin IDs")
+    if not (df.completeness.between(0, 100).all() and df.contamination.ge(0).all()
+            and df.contig_n50.gt(0).all() and df.gunc_css.between(0, 1).all()
+            and pd.api.types.is_bool_dtype(df.gunc_pass) and df.gunc_pass.notna().all()):
+        raise ValueError(f"{pipeline} has invalid CheckM2 or GUNC data")
+
+
+def benchmark_data():
+    summary = pd.read_csv(EVIDENCE_DIR / "mori_4way_combined_metrics.tsv", sep="\t")
+    bins = pd.read_csv(EVIDENCE_DIR / "mori_4way_per_bin.tsv", sep="\t")
+    mori, pdac, stats = {}, {}, {}
+    for key, (_, stem, _, _) in BENCHMARK_ARMS.items():
+        path = EVIDENCE_DIR / f"{stem}_pdac6_per_bin.tsv"
+        if path.exists() or key in ("metauq", "nfcore_mag", "tofu_maapo"):
+            df = pd.read_csv(path, sep="\t").rename(columns={"bin": "bin_id"})
+            validate_bins(df, "metaverity" if key == "metauq" else key, PDAC_SAMPLES)
+            pdac[key] = df
+
+        if key == "atlas":
+            continue
+        d = bins[(bins.pipeline == key) & bins["sample"].isin(MORI_SAMPLES)]
+        validate_bins(d, key, MORI_SAMPLES)
+        sc = summary[(summary.pipeline == key) & summary["sample"].isin(MORI_SAMPLES)]
+        if len(sc) != len(MORI_SAMPLES) or set(sc["sample"]) != set(MORI_SAMPLES):
+            raise ValueError(f"Missing or duplicate Mori summary rows for {key}")
+        for r in sc.itertuples():
+            sub = d[d["sample"] == r.sample]
+            hits = sub[(sub.skani_ani >= 99) & (sub.skani_align_ref >= 85) & (sub.skani_align_query >= 95)]
+            observed = (len(sub), *quality_tiers(sub)[:2], len(sub), sub.gunc_pass.sum(), hits.skani_ref.nunique())
+            expected = (r.n_bins, r.hq_bins, r.mq_bins, r.gunc_evaluated, r.gunc_pass, r.skani_rec_99_85_95)
+            if observed != expected or sub.skani_ref.isna().any():
+                raise ValueError(f"Conflicting Mori scores for {key}, {r.sample}")
+        mori[key] = d
+        stats[key] = {
+            "HQ": 100 * quality_tiers(d)[0] / len(d),
+            "GUNC": 100 * d.gunc_pass.mean(),
+            "skani": 100 * sc.skani_rec_99_85_95.sum() / sc.truth_genomes_total.sum(),
+            "Query": d.skani_align_query.mean(),
+            "N50": d.contig_n50.median() / 1000,
+            "Reference": d.skani_align_ref.mean(),
         }
-    metrics = ["HQ rate", "GUNC pass", "skani ≥85%", "Purity"]
-    x = np.arange(len(metrics))
-    bw = 0.20
-    for idx, p in enumerate(pipe_order):
-        vals = [stats[p][m] for m in metrics]
-        bars = ax.bar(x + (idx - 1.5) * bw, vals, width=bw, color=pipe_colors[p],
-                      edgecolor="white", lw=0.4, label=pipe_labels[p])
-        for b, v in zip(bars, vals):
-            if p in ("metauq", "nfcore_mag") or v < 85:
-                ax.text(b.get_x() + b.get_width() / 2, v + 0.7, f"{v:.1f}",
-                        ha="center", va="bottom", fontsize=5.1, fontweight="bold" if p == "metauq" else "normal",
-                        color=pipe_colors[p] if p == "metauq" else "#444444")
-    ax.set_xticks(x)
-    ax.set_xticklabels(["HQ\n(≥90/≤5%)", "GUNC\nnon-chim.", "skani ≥85%\nRef/≥95% Q", "Mean\npurity"])
-    ax.set_ylim(66, 108)
-    ax.set_ylabel("Percentage (n = 36 MAGs)")
-    ax.set_title("Mori 4-way accuracy (16 CPU / 128 GiB)", pad=32)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.3, columnspacing=1.2)
+    return mori, pdac, stats
 
-    # b: Horizontal GPN-Star diamond-mean GUNC CSS boxplots
-    ax = fig.add_subplot(gs[0, 1])
-    panel_label(ax, "b", x=-0.26)
-    pos = np.arange(len(pipe_order))[::-1]
-    css_list = [samp[samp["pipeline"] == p]["gunc_css"].astype(float).values for p in pipe_order]
-    bp = ax.boxplot(css_list, positions=pos, vert=False, widths=0.48, patch_artist=True,
-                    showfliers=True, flierprops=dict(marker="d", ms=3.0, markerfacecolor="#333333", markeredgecolor="none"),
-                    boxprops=dict(lw=0.75, color="#333333"), whiskerprops=dict(lw=0.75, color="#333333"),
-                    capprops=dict(lw=0.75, color="#333333"), medianprops=dict(lw=1.1, color=MOS_INK))
-    for patch, p in zip(bp["boxes"], pipe_order):
-        patch.set_facecolor(pipe_colors[p])
-        patch.set_alpha(0.86)
-    for y0, vals, p in zip(pos, css_list, pipe_order):
-        nfail = int((vals > 0.45).sum())
-        ax.scatter([np.mean(vals)], [y0], marker="D", s=22, facecolor="white", edgecolor=MOS_INK, lw=0.85, zorder=5)
-        ax.text(1.03, y0, f"{nfail}/36 fail", va="center", ha="left", fontsize=6.1,
-                fontweight="bold" if p == "metauq" else "normal",
-                color=GPN_BLUE if p == "metauq" else "#444444")
-    ax.axvline(0.45, color=GPN_BRICK, ls="--", lw=0.95)
-    ax.set_yticks(pos)
-    ax.set_yticklabels(["MetaVerity", "TOFU-MAaPO", "metaWRAP", "nf-core/mag"], fontsize=7.1)
-    ax.set_xlim(-0.04, 1.32)
-    ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax.set_xlabel("Per-bin GUNC CSS (limit 0.45)")
-    ax.set_title("Chimera score (4× fewer vs nf-core)", pad=14)
 
-    # c: 4-way normalized polar radar profile (pure white interior)
-    ax_p = fig.add_subplot(gs[0, 2], projection="polar")
-    ax_p.text(-0.22, 1.13, "c", transform=ax_p.transAxes, fontsize=11.5, fontweight="bold", color=MOS_INK)
-    axes_lbl = ["HQ\nrate", "GUNC\npass", "skani\n≥85%", "Purity", "Contig\nN50", "Scope"]
-    max_n50 = max(stats[p]["N50"] for p in pipe_order)
-    scope_n = {"metauq": 100.0, "tofu_maapo": 15.0, "metawrap": 8.0, "nfcore_mag": 35.0}
-    angles = np.linspace(0, 2 * np.pi, len(axes_lbl), endpoint=False).tolist() + [0.0]
-    ax_p.set_theta_offset(np.pi / 2)
-    ax_p.set_theta_direction(-1)
-    ax_p.set_xticks(angles[:-1])
-    ax_p.set_xticklabels(axes_lbl, fontsize=6.6, color=MOS_INK)
-    ax_p.tick_params(axis="x", pad=8)
-    ax_p.set_rlim(0, 108)
-    ax_p.set_yticks([50, 100])
-    ax_p.set_yticklabels(["50", "100"], fontsize=5.6, color=GPN_DGRAY)
-    ax_p.grid(color="#DCDCDC", lw=0.6)
-    ax_p.spines["polar"].set_color("#DCDCDC")
-    for p in pipe_order:
-        s = stats[p]
-        vals = [s["HQ rate"], s["GUNC pass"], s["skani ≥85%"], s["Purity"], s["N50"] / max_n50 * 100.0, scope_n[p]]
-        ax_p.plot(angles, vals + vals[:1], color=pipe_colors[p], lw=1.7 if p == "metauq" else 1.25, label=pipe_labels[p])
-    ax_p.set_title("Normalized 4-way profile", fontsize=8.8, fontweight="bold", pad=22)
+def benchmark_legend(pdac):
+    """Keep the scope of the enlarged scatter explicit when new arms are added."""
+    omitted = {k: outside_zoom(d) for k, d in pdac.items()}
+    total = sum(map(len, omitted.values()))
+    low = sum(quality_tiers(d)[2] for d in omitted.values())
+    details = ", ".join(f"{BENCHMARK_ARMS[k][0].split()[0]} {len(d)}" for k, d in omitted.items())
+    passes = ", ".join(f"{BENCHMARK_ARMS[k][0].split()[0]} {d.gunc_pass.sum()}/{len(d)}"
+                       for k, d in pdac.items())
+    limits = f"{COMP_LIMITS[0]}–{COMP_LIMITS[1]}% completeness and {CONT_LIMITS[0]}–{CONT_LIMITS[1]}% contamination"
+    return f"""# Figure 3. Recovery and quality of genome bins
 
-    # --- ROW 2: Real Human Gut Cohort (PDAC-6, matching TOFU-MAaPO protocol!) ---
-    samples_p6 = ["ERR9295257", "ERR9295268", "ERR9295240", "ERR9295235", "ERR9190650", "ERR9190638"]
+**a–c, Mori.** Each of two mock samples contributes 18 reference genomes. The pooled catalog is excluded. **a**, Percentage of references recovered at ≥99% skani ANI, ≥85% reference alignment and ≥95% query alignment. Each reference counts once per sample. **b**, Individual GUNC scores. Boxes span the interquartile range, lines mark medians, diamonds mark means and whiskers extend to the last observation within 1.5 interquartile ranges. The dashed line marks 0.45. The reported pass flag determines status. **c**, Rings mark 25%, 50%, 75% and 100%. HQ and GUNC show the fractions of high-quality and passing bins. Recovery uses panel a. Reference and Query are mean aligned fractions across bins. Median N50 is relative to the largest median.
 
-    # d: Per-sample real human gut MAG yield
-    ax = fig.add_subplot(gs[1, 0])
-    panel_label(ax, "d")
-    xs = np.arange(len(samples_p6))
-    arms = [("MetaVerity", mv_p6, GPN_BLUE)]
-    if tofu_p6 is not None and len(tofu_p6) > 0:
-        arms.append(("TOFU-MAaPO 1.6.0", tofu_p6, GPN_TAN))
-    arms.append(("nf-core/mag 3.4.0", nfm_p6, GPN_BRICK))
-    w = 0.78 / len(arms)
-    for idx, (lbl, df, col) in enumerate(arms):
-        cnts = [int((df["sample"] == s).sum()) for s in samples_p6]
-        off = (idx - (len(arms) - 1) / 2) * w
-        bars = ax.bar(xs + off, cnts, width=w, color=col, edgecolor="white", lw=0.4, label=f"{lbl} ({sum(cnts)} total)")
-        for b, v in zip(bars, cnts):
-            ax.text(b.get_x() + b.get_width() / 2, v + 1.2, f"{v}", ha="center", va="bottom",
-                    fontsize=5.3 if len(arms) > 2 else 6.2, fontweight="bold" if lbl == "MetaVerity" else "normal", color=col)
-    ax.set_xticks(xs)
-    ax.set_xticklabels([s.replace("ERR", "") for s in samples_p6], rotation=28, ha="right", fontsize=6.9)
-    ax.set_ylim(0, 88)
-    ax.set_ylabel("Recovered MAGs per sample")
-    ax.set_xlabel("Real human gut PDAC sample (ERR ID)")
-    ax.set_title("Real gut PDAC-6 yield (5 win, 1 tie / 6)", pad=42 if len(arms) > 2 else 22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=1 if len(arms) > 2 else 2, fontsize=6.1)
+**d–f, PDAC-6.** **d**, Each group gives the number of bins before dereplication. The final four digits identify {", ".join(PDAC_SAMPLES)} in order. **e**, CheckM2 estimates, enlarged to {limits}. The shaded region marks the HQ thresholds. **{total} bins lie outside panel e ({details}).** Of these, {low} are low quality. All bins contribute to panels d and f. **f**, Bar segments show mutually exclusive tiers. HQ requires ≥90% completeness and ≤5% contamination. MQ requires ≥50% completeness and ≤10% contamination after excluding HQ. LQ comprises the remainder. Diamonds count bins that pass GUNC across all tiers ({passes}). The 86/98 result for a subset of the PDAC-16 representative catalog uses a different denominator and is excluded.
 
-    # e: Real gut completeness vs contamination scatter
-    ax = fig.add_subplot(gs[1, 1])
-    panel_label(ax, "e", x=-0.20)
-    ax.add_patch(Rectangle((90, 0), 11.2, 5.0, facecolor="#EEF4F9", edgecolor=GPN_BLUE, lw=0.75, ls="--", zorder=0))
-    ax.scatter(nfm_p6["completeness"], nfm_p6["contamination"], s=16, alpha=0.62, color=GPN_BRICK,
-               marker="^", edgecolors="none", label="nf-core/mag (n=102)", zorder=2)
-    if tofu_p6 is not None and len(tofu_p6) > 0:
-        ax.scatter(tofu_p6["completeness"], tofu_p6["contamination"], s=16, alpha=0.64, color=GPN_TAN,
-                   marker="s", edgecolors="none", label="TOFU-MAaPO (n=122)", zorder=2.5)
-    ax.scatter(mv_p6["completeness"], mv_p6["contamination"], s=19, alpha=0.76, color=GPN_BLUE,
-               edgecolors="none", label="MetaVerity (n=142)", zorder=3)
-    ax.text(95.6, 5.3, "HQ zone\n(≥90 / ≤5%)", ha="center", va="bottom", fontsize=5.8, color=GPN_BLUE,
-            bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88), zorder=5)
-    ax.set_xlim(48, 101.6)
-    ax.set_ylim(-0.3, 10.6)
-    ax.set_xlabel("CheckM2 completeness (%)")
-    ax.set_ylabel("CheckM2 contamination (%)")
-    ax.set_title("PDAC-6 MAG quality distribution", pad=32 if (tofu_p6 is not None and len(tofu_p6) > 0) else 22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.0, columnspacing=0.9)
+**Run scope.** TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. TOFU and nf-core/mag had higher median N50 on PDAC-6 and shorter recorded Mori runtimes than MetaVerity. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
+"""
 
-    # f: Stacked HQ / MQ / LQ MAGs + honest trade-off summary
-    ax = fig.add_subplot(gs[1, 2])
-    panel_label(ax, "f", x=-0.20)
 
-    def _tiers(df):
-        hq = int(((df["completeness"] >= 90) & (df["contamination"] <= 5)).sum())
-        mq = int(((df["completeness"] >= 50) & (df["contamination"] <= 10) & ~((df["completeness"] >= 90) & (df["contamination"] <= 5))).sum())
-        lq = len(df) - hq - mq
-        return hq, mq, lq
+def build_fig3_competitor_benchmark() -> None:
+    """Mori on the left and the six clinical samples on the right."""
+    mori, pdac, stats = benchmark_data()
 
-    arm_labels = [a[0].replace(" 3.4.0", "").replace(" 1.6.0", "") for a in arms]
-    tiers = [_tiers(a[1]) for a in arms]
-    xt = np.arange(len(arms))
-    hqs = [t[0] for t in tiers]
-    mqs = [t[1] for t in tiers]
-    lqs = [t[2] for t in tiers]
-    ax.bar(xt, hqs, width=0.56, color=GPN_BLUE, label="HQ (≥90 / ≤5%)")
-    ax.bar(xt, mqs, width=0.56, bottom=hqs, color=GPN_TAN, alpha=0.88, label="MQ (≥50 / ≤10%)")
-    ax.bar(xt, lqs, width=0.56, bottom=np.array(hqs) + np.array(mqs), color=GPN_LGRAY, label="LQ")
-    for i, (h, m, l) in enumerate(tiers):
-        ax.text(i, h / 2, f"{h}\nHQ", ha="center", va="center", fontsize=6.4, fontweight="bold", color="white")
-        ax.text(i, h + m / 2, f"{m}\nMQ", ha="center", va="center", fontsize=5.9, color=MOS_INK)
-        ax.text(i, h + m + l + 2.5, f"{h+m+l}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=MOS_INK)
-    ax.set_xticks(xt)
-    ax.set_xticklabels(arm_labels, fontsize=6.8, fontweight="bold")
-    ax.set_ylim(0, 174)
-    ax.set_ylabel("Total MAGs (PDAC-6)")
-    ax.set_title("HQ + MQ yield (80 vs 74 vs 59 HQ)", pad=32)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.0, columnspacing=0.9)
+    def short(k):
+        return BENCHMARK_ARMS[k][0].split()[0].replace("TOFU-MAaPO", "TOFU")
 
-    fig.text(
-        0.5, -0.020,
-        "Equal allocation (16 CPU / 128 GiB). Mori mock scored uniformly by CheckM2+GUNC+skani (n=36 MAGs/arm); "
-        "ATLAS 2.18.2 default error_correction discarded 99.78% of DRR466894 reads and failed BBMerge.\n"
-        "PDAC-6: MetaVerity 142 MAGs (80 HQ, 86/98 nrMAG GUNC, med N50 16.6 kb); "
-        "TOFU-MAaPO 1.6.0 122 MAGs (74 HQ, 104/122 GUNC, med N50 27.1 kb; SemiBin2 output_bins rescued & ERR9190650 COMEBin run on A100); "
-        "nf-core/mag 3.4.0 102 MAGs (59 HQ, 72/102 GUNC, med N50 29.3 kb, 4h53m).",
-        ha="center", va="top", fontsize=6.2, color="#4A4F55", linespacing=1.35,
-    )
+    def color(k):
+        return BENCHMARK_ARMS[k][2]
+
+    fig = plt.figure(figsize=(8.15, 9.1))
+    left, right = .158, .608
+    wide, high = .333, .208
+    y_top, y_mid, y_bot = .693, .395, .094
+    keys = list(dict.fromkeys([*mori, *pdac]))
+    handles = [plt.Line2D([], [], linestyle="", color=color(k),
+                         marker=BENCHMARK_ARMS[k][3], ms=6.8, label=short(k)) for k in keys]
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(.5, .982), ncol=len(keys),
+               fontsize=10.5, columnspacing=1.55, handletextpad=.35, handlelength=1)
+    for x, title in ((.315, "Mori"), (.777, "PDAC-6")):
+        fig.text(x, .931, title, fontsize=12, weight="bold", va="center", ha="center")
+    for i, y in enumerate((y_top, y_mid, y_bot)):
+        for j, x in enumerate((.02, .51)):
+            fig.text(x, y + high + .006, "abcdef"[3*j+i], va="center", fontsize=14, weight="bold")
+
+    def axes(x, y):
+        ax = fig.add_axes([x, y, wide, high])
+        ax.tick_params(labelsize=10)
+        ax.xaxis.label.set_size(11)
+        ax.yaxis.label.set_size(11)
+        return ax
+
+    a = axes(left, y_top)
+    pos = np.arange(len(mori))[::-1]
+    recovered = [stats[k]["skani"] for k in mori]
+    bars = a.barh(pos, recovered, height=.64, color=[color(k) for k in mori])
+    a.bar_label(bars, labels=[f"{v:.1f}" for v in recovered], fontsize=10, padding=4)
+    a.set(yticks=pos, yticklabels=[short(k) for k in mori], xlim=(0, 108),
+          xticks=[0, 25, 50, 75, 100], xlabel="Reference genomes recovered (%)")
+    a.tick_params(axis="y", length=0, pad=6)
+
+    b = axes(left, y_mid)
+    css = [d.gunc_css.to_numpy() for d in mori.values()]
+    bp = b.boxplot(css, positions=pos, orientation="horizontal", widths=.53, patch_artist=True,
+                   showfliers=False, medianprops=dict(lw=1.2, color=INK))
+    rng = np.random.default_rng(129)
+    for y, patch, k, values in zip(pos, bp["boxes"], mori, css):
+        patch.set_facecolor(matplotlib.colors.to_rgba(color(k), .5))
+        patch.set_linewidth(.8)
+        b.scatter(values, y + rng.uniform(-.2, .2, len(values)), color=color(k), s=9, zorder=1, alpha=.65, lw=0)
+        b.scatter(values.mean(), y, marker="D", s=27, facecolor="white", edgecolor=INK, lw=.85, zorder=4)
+    b.set(yticks=pos, yticklabels=[short(k) for k in mori], xlim=(-.025, 1.025),
+          xticks=[0, .25, .5, .75, 1], xlabel="GUNC clade separation score")
+    b.tick_params(axis="y", length=0, pad=6)
+    b.axvline(.45, color="#8F9499", ls="--", lw=.95, zorder=0)
+
+    # An unfilled profile with a common 0–100 scale. N50 alone is relative.
+    c = fig.add_axes([left-.012, y_bot-.028, wide, high+.024], projection="polar")
+    labels = ["HQ", "GUNC", "Recovery", "Query", "N50", "Reference"]
+    angles = np.linspace(0, 2 * np.pi, len(labels), endpoint=False)
+    c.set_theta_offset(np.pi / 2)
+    c.set_theta_direction(-1)
+    c.set_xticks(angles, labels, fontsize=10)
+    for t, theta in zip(c.get_xticklabels(), angles):
+        if abs(np.sin(theta)) > .1:
+            t.set_ha("left" if np.sin(theta) > 0 else "right")
+    c.tick_params(axis="x", pad=5)
+    c.set_rlim(0, 103)
+    c.set_yticks([25, 50, 75, 100], ["", "50", "", ""], fontsize=9.5, color="#64686D")
+    c.set_rlabel_position(10)
+    c.grid(color="#CCD0D4", lw=.7)
+    c.spines["polar"].set_visible(False)
+    max_n50 = max(s["N50"] for s in stats.values())
+    for k, s in reversed(stats.items()):
+        vals = [s["HQ"], s["GUNC"], s["skani"], s["Query"], 100 * s["N50"] / max_n50, s["Reference"]]
+        c.plot(np.r_[angles, 0], vals + vals[:1], color=color(k), lw=1.4,
+               marker=BENCHMARK_ARMS[k][3], ms=4, mfc="white", mew=.95)
+
+    d = axes(right, y_top)
+    xs = np.arange(len(PDAC_SAMPLES))
+    width = .82 / len(pdac)
+    for i, (k, data) in enumerate(pdac.items()):
+        counts = data["sample"].value_counts().loc[list(PDAC_SAMPLES)]
+        offset = (i - (len(pdac) - 1) / 2) * width
+        d.bar(xs + offset, counts, width=width, color=color(k), edgecolor="white", lw=.35)
+    d.set(xticks=xs, xticklabels=[s[-4:] for s in PDAC_SAMPLES],
+          xlabel="Sample (last four digits)", ylabel="Recovered bins")
+    d.set_ylim(0, np.ceil(d.get_ylim()[1] / 10) * 10)
+    d.tick_params(axis="x", length=0, pad=6)
+    d.margins(x=.03)
+
+    e = axes(right, y_mid)
+    e.add_patch(Rectangle((90, 0), 10, 5, facecolor="#EEF3F8", edgecolor="none", zorder=0))
+    e.plot([90, 90, 100], [0, 5, 5], ls="--", lw=.95, color=GPN_BLUE, zorder=1)
+    for k, data in reversed(pdac.items()):
+        e.scatter(data.completeness, data.contamination, s=19, alpha=.64, color=color(k),
+                  marker=BENCHMARK_ARMS[k][3], edgecolors="none")
+    e.set(xlim=COMP_LIMITS, ylim=CONT_LIMITS, xticks=range(50, 101, 10), yticks=range(0, 11, 2),
+          xlabel="Completeness (%)", ylabel="Contamination (%)")
+
+    f = axes(right, y_bot)
+    tiers = np.array([quality_tiers(data) for data in pdac.values()])
+    xt = np.arange(len(pdac))
+    cols = ["#355E87", "#95BDDA", "#DADDE0"]
+    for j, (tier, col) in enumerate(zip(["HQ", "MQ", "LQ"], cols)):
+        f.bar(xt, tiers[:, j], bottom=tiers[:, :j].sum(axis=1), width=.59, color=col, label=tier)
+    passed = [data.gunc_pass.sum() for data in pdac.values()]
+    f.scatter(xt, passed, s=28, marker="D", edgecolor="white", lw=.65, color=INK, label="GUNC pass", zorder=3)
+    f.set(xticks=xt, xticklabels=[short(k) for k in pdac], ylabel="Recovered bins")
+    f.set_ylim(0, np.ceil(f.get_ylim()[1] / 10) * 10)
+    if len(pdac) > 3:
+        plt.setp(f.get_xticklabels(), ha="right", rotation=30, rotation_mode="anchor")
+    f.tick_params(axis="x", length=0, pad=6)
+    f.legend(loc="lower center", bbox_to_anchor=(.51, 1.005), ncol=4, columnspacing=.8,
+             fontsize=9.8, handlelength=.9, handletextpad=.4, borderaxespad=0)
 
     save_fig(fig, "Fig3_competitor_benchmark")
+    (FIG_DIR / "Fig3_legend.md").write_text(benchmark_legend(pdac))
 
 
 # ---------------------------------------------------------------------------
 # Fig 4: 3-Arm Engineering Resilience & PDAC-49 Decoy Pruning
 # ---------------------------------------------------------------------------
 def build_fig4_resilience_and_parslet() -> None:
-    parslet_sum = pd.read_csv(EVIDENCE_DIR / "pdac49_parslet_summary.tsv", sep="\t")
-    top20 = pd.read_csv(EVIDENCE_DIR / "pdac49_parslet_top20.tsv", sep="\t")
+    runs = pd.read_csv(EVIDENCE_DIR / "resilience_3arm_runs.tsv", sep="\t")
+    runs = runs[(runs["dataset"] == "ds1_mori") & (runs["kind"] == "REAL")].copy()
+    runs["case"] = runs["case_id"].str.split("_").str[0]
+    runs = runs[runs["case"].isin(["H1", "S1", "F1", "F2"])].set_index(["case", "arm"])
+    if not runs.index.is_unique:
+        raise ValueError("Multiple runs for the same Mori case and arm")
+    summary = pd.read_csv(EVIDENCE_DIR / "pdac49_parslet_summary.tsv", sep="\t").set_index("pipeline_arm")
+    paired = pd.read_csv(EVIDENCE_DIR / "pdac49_parslet_top20.tsv", sep="\t").nlargest(12, "parslet_score")
 
-    fig = plt.figure(figsize=(11.4, 7.7))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.15], hspace=0.46, wspace=0.46)
+    blue, red, ink = "#457BA9", "#AE5556", "#202225"
+    colors = {"Arm_A": "#CCD7DF", "Arm_B": "#83A9C8", "Arm_C": blue}
+    with plt.rc_context({"axes.labelsize": 11.5, "xtick.labelsize": 10, "ytick.labelsize": 10,
+                         "legend.fontsize": 10, "axes.linewidth": 0.85, "font.size": 10,
+                         "xtick.major.width": 0.8, "ytick.major.width": 0.8}):
+        fig = plt.figure(figsize=(8.2, 7.0))
+        a = fig.add_axes([0.136, 0.607, 0.329, 0.301])
+        b = fig.add_axes([0.652, 0.607, 0.331, 0.301])
+        c = fig.add_axes([0.136, 0.096, 0.302, 0.368])
+        d = fig.add_axes([0.682, 0.096, 0.301, 0.368])
+        for letter, x, y in [("a", 0.017, 0.967), ("b", 0.511, 0.967),
+                             ("c", 0.017, 0.527), ("d", 0.511, 0.527)]:
+            fig.text(x, y, letter, fontsize=14, weight="bold", va="top")
 
-    ax = fig.add_subplot(gs[0, 0])
-    panel_label(ax, "a", x=-0.22)
-    entries = [
-        ("H1: Arm A (cold)",     1698.0, GPN_LGRAY, "21 done"),
-        ("H1: Arm B (cold)",     1885.0, GPN_MGRAY, "24 done"),
-        ("H1: Arm C (cached)",      9.0, GPN_BLUE,  "24 cached · 209×"),
-        ("F1: Arm A (OOM)",       179.0, GPN_LGRAY, "FAIL"),
-        ("F1: Arm B (OOM)",       178.0, GPN_MGRAY, "FAIL"),
-        ("F1: Arm C (OOM)",       182.0, GPN_BLUE,  "PASS · 17 cached"),
-        ("F2: Arm B (cold)",     1885.0, GPN_MGRAY, "24 done"),
-        ("F2: Arm C (DB-swap)",    40.0, GPN_BLUE,  "13 cached · 47.1×"),
-    ]
-    ys = [0, 1, 2, 3.6, 4.6, 5.6, 7.2, 8.2]
-    for y, (lbl, val, col, tag) in zip(ys, entries):
-        ax.barh(y, val, height=0.62, color=col)
-        ax.text(val * 1.18, y, f"{val:.0f}s  {tag}", va="center", ha="left", fontsize=6.4,
-                fontweight="bold" if col == GPN_BLUE else "normal",
-                color=GPN_BLUE if col == GPN_BLUE else MOS_INK)
-    ax.set_xscale("log")
-    ax.set_xlim(1, 75000)
-    ax.set_yticks(ys)
-    ax.set_yticklabels([e[0] for e in entries], fontsize=7.0)
-    ax.invert_yaxis()
-    ax.set_xlabel(r"Wall-clock runtime (s, $\log_{10}$)")
-    ax.set_title("3-arm resilience runtime (ds1_mori)")
+        # F2 has no Arm A or B timing in the evidence table.
+        centers, names = [], []
+        row = 0
+        for case, title in [("H1", "Baseline"), ("F1", "OOM"), ("F2", "DB swap")]:
+            first = row
+            for arm, color in colors.items():
+                if (case, arm) not in runs.index:
+                    continue
+                sec = runs.loc[(case, arm), "wall_seconds"]
+                a.barh(row, sec, color=color, height=0.76)
+                a.text(sec * 1.14, row, f"{sec:,.0f}", color=ink, va="center", ha="left", fontsize=9.6)
+                row += 1
+            centers.append((first + row - 1) / 2)
+            names.append(title)
+            row += 0.60
+        a.set_yticks(centers, names)
+        a.set_ylim(row - 0.88, -0.72)
+        a.set_xscale("log")
+        a.set_xlim(1, 10500)
+        a.set_xticks([1, 10, 100, 1000, 10000], ["1", "10", "100", "1,000", "10,000"])
+        a.minorticks_off()
+        a.tick_params(axis="y", length=0, pad=6)
+        a.set_xlabel("Elapsed time (s, log scale)")
+        a.legend(handles=[Patch(facecolor=col, label=name.replace("_", " ")) for name, col in colors.items()],
+                 loc="lower center", bbox_to_anchor=(0.5, 1.02), borderaxespad=0, ncol=3,
+                 columnspacing=0.9, handlelength=1.0, handletextpad=0.35)
 
-    ax = fig.add_subplot(gs[0, 1])
-    panel_label(ax, "b", x=-0.16)
-    metrics = ["S1 schema\nguard", "F1 OOM-137\nrecovery", "H1 re-run\nreuse", "F2 DB-swap\nreuse"]
-    xp = np.arange(len(metrics))
-    bw = 0.25
-    ax.bar(xp - bw, [0, 0, 0, 0], width=bw, color=GPN_LGRAY, label="Arm A")
-    ax.bar(xp, [100, 0, 0, 0], width=bw, color=GPN_PLUM, label="Arm B")
-    bc = ax.bar(xp + bw, [100, 100, 100, 13.0 / 24.0 * 100.0], width=bw, color=GPN_BLUE, label="Arm C (MetaVerity)")
-    for b in bc:
-        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 2.5, f"{b.get_height():.0f}%",
-                ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=GPN_BLUE)
-    ax.set_xticks(xp)
-    ax.set_xticklabels(metrics, fontsize=7.1)
-    ax.set_ylim(0, 126)
-    ax.set_ylabel("Resilience / reuse rate (%)")
-    ax.set_title("Guardrail, recovery & cache reuse", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=3, fontsize=6.9)
+        # Qualitative single-run outcomes and measured cache fractions have distinct units.
+        b.set_xlim(-0.5, 2.5)
+        b.set_ylim(3.5, -0.5)
+        b.set_xticks(np.arange(3), [arm.replace("_", " ") for arm in colors])
+        b.xaxis.tick_top()
+        b.set_yticks(np.arange(4), ["Guard", "Recovery", "Baseline\nreuse", "DB swap\nreuse"])
+        b.tick_params(length=0, pad=6)
+        b.spines[:].set_visible(False)
+        for edge in (-0.5, 1.5, 3.5):
+            b.axhline(edge, color="#ADB7BE", lw=0.7, clip_on=False)
+        for i, case in enumerate(["S1", "F1", "H1", "F2"]):
+            for j, arm in enumerate(colors):
+                if (case, arm) not in runs.index:
+                    b.text(j, i, "—", ha="center", va="center", color="#777777")
+                    continue
+                run = runs.loc[(case, arm)]
+                if case in ("S1", "F1"):
+                    if case == "S1":
+                        ok = run["exit_code"] != 0 and run["downstream_launched"] == 0
+                    else:
+                        ok = run["exit_code"] == 0 and run["tasks_failed"] > 0
+                    b.text(j, i, "Pass" if ok else "Fail", ha="center", va="center",
+                           fontsize=10.8, color=blue if ok else red)
+                else:
+                    cached = run["tasks_cached"]
+                    total = cached + run["tasks_completed"]
+                    b.text(j, i, f"{cached}/{total}", ha="center", va="center", fontsize=10.8, color=ink)
 
-    ax = fig.add_subplot(gs[1, 0])
-    panel_label(ax, "c", x=-0.22)
-    raw_row = parslet_sum[parslet_sum["pipeline_arm"] == "raw_uncalibrated_sylph"].iloc[0]
-    prn_row = parslet_sum[parslet_sum["pipeline_arm"] == "metauq_decoy_pruned_parslet"].iloc[0]
-    cats = ["Detected\n(/ 2,000)", "Prev. ≥15%\n(/ 500)", "DE external\nAUROC"]
-    rv = [raw_row["total_species_detected"] / 2000 * 100, raw_row["spain_prevalent_species_ge15pct"] / 500 * 100, raw_row["germany_external_auroc"] * 100]
-    pv = [prn_row["total_species_detected"] / 2000 * 100, prn_row["spain_prevalent_species_ge15pct"] / 500 * 100, prn_row["germany_external_auroc"] * 100]
-    rl = [f"{int(raw_row['total_species_detected']):,}", f"{int(raw_row['spain_prevalent_species_ge15pct'])}", f"{raw_row['germany_external_auroc']:.3f}"]
-    pl = [f"{int(prn_row['total_species_detected']):,}\n(−37%)", f"{int(prn_row['spain_prevalent_species_ge15pct'])}\n(−44%)", f"{prn_row['germany_external_auroc']:.3f}\n(tied)"]
-    xc = np.arange(len(cats))
-    w = 0.34
-    br = ax.bar(xc - w / 2, rv, width=w, color=GPN_LGRAY, label="Raw Sylph")
-    bp = ax.bar(xc + w / 2, pv, width=w, color=GPN_BLUE, label="MetaVerity decoy-pruned")
-    for b, lbl in zip(br, rl):
-        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 2.0, lbl, ha="center", va="bottom", fontsize=6.7, color=MOS_INK)
-    for b, lbl in zip(bp, pl):
-        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 2.0, lbl, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=GPN_BLUE)
-    ax.set_xticks(xc)
-    ax.set_xticklabels(cats)
-    ax.set_ylim(0, 122)
-    ax.set_ylabel("Scaled percentage (%)")
-    ax.set_title("PDAC-49 spurious taxa pruning", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=2, fontsize=6.8)
+        # Spain-prevalent species are a subset of the detected species.
+        arms = ["raw_uncalibrated_sylph", "metauq_decoy_pruned_parslet"]
+        total = summary.loc[arms, "total_species_detected"].to_numpy()
+        common = summary.loc[arms, "spain_prevalent_species_ge15pct"].to_numpy()
+        x = np.arange(len(arms))
+        c.bar(x, total, width=0.59, color="#C3D5E4", label="Detected")
+        c.bar(x, common, width=0.59, color=blue, label="Prevalent")
+        for i, (n, k) in enumerate(zip(total, common)):
+            c.text(i, n + total.max() * 0.025, f"{n:,}", va="bottom", ha="center")
+            c.text(i, k / 2, f"{k:,}", va="center", ha="center", color="white")
+        c.set_xlim(-0.64, 1.64)
+        c.set_ylim(0, 1.15 * total.max())
+        c.set_xticks(x, ["Raw", "Pruned"])
+        c.yaxis.set_major_formatter("{x:,.0f}")
+        c.set_ylabel("Species count")
+        c.legend(loc="lower center", bbox_to_anchor=(0.5, 1.025), borderaxespad=0,
+                 handlelength=1.0, handletextpad=0.4, ncol=2, columnspacing=1.15)
 
-    ax = fig.add_subplot(gs[1, 1])
-    panel_label(ax, "d", x=-0.38)
-    top12 = top20.head(12).copy()
+        def short_name(label):
+            words = label.split()[1:]
+            if words[0] == "MAG:":
+                words = words[1:]
+            first, second = words[:2]
+            if second == "bacterium":
+                return first + " MAG" if "MAG:" in label else first + " " + words[2]
+            return f"{first[0]}. {second}"
 
-    def _clean_sp(s: str) -> str:
-        toks = str(s).split()
-        for i, t in enumerate(toks):
-            if i == 0 and ("." in t or "_" in t):
-                continue
-            if t == "MAG:":
-                continue
-            if i + 1 < len(toks):
-                return f"{t} {toks[i+1]}"
-        return s[:24]
-
-    top12["short_name"] = [_clean_sp(x) for x in top12["contig_label"]]
-    top12 = top12.iloc[::-1].reset_index(drop=True)
-    yy = np.arange(len(top12))
-    ax.axvline(0, color="#888888", lw=0.7)
-    for idx, row in top12.iterrows():
-        ax.plot([row["es_auc_delta"], row["de_auc_delta"]], [idx, idx], color="#D6D6D6", lw=1.5, zorder=1)
-        if int(row["sign_concordant"]) == 1:
-            ax.text(max(row["es_auc_delta"], row["de_auc_delta"], 0.0) + 0.025, idx, "*",
-                    va="center", ha="left", fontsize=9.0, fontweight="bold", color=GPN_BRICK)
-    ax.scatter(top12["es_auc_delta"], yy, s=38, color=GPN_BLUE, label="Spain (n = 38)", zorder=3)
-    ax.scatter(top12["de_auc_delta"], yy, s=38, color=GPN_TAN, label="Germany (n = 11)", zorder=3)
-    ax.set_yticks(yy)
-    ax.set_yticklabels(top12["short_name"], fontsize=7.0, style="italic")
-    ax.set_xlim(-0.56, 0.34)
-    ax.set_xlabel("AUC shift (PC − CTR; * sign-concordant)")
-    ax.set_title("Top 12 Parslet biomarkers (Spain vs DE)", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.005), ncol=2, fontsize=6.9)
-
-    save_fig(fig, "Fig4_engineering_resilience_ablation")
+        y = np.arange(len(paired))
+        es, de = paired["es_auc_delta"].to_numpy(), paired["de_auc_delta"].to_numpy()
+        d.axvline(0, ls="--", color="#828A90", lw=0.8, zorder=0)
+        for i, (s, g) in enumerate(zip(es, de)):
+            d.plot([s, g], [i - 0.16, i + 0.16], color="#BAC2CA", lw=1.1, zorder=1)
+        d.scatter(es, y - 0.16, s=24, marker="o", linewidth=0, color=blue, label="Spain", zorder=2)
+        d.scatter(de, y + 0.16, s=24, marker="s", linewidth=0, color="#6B9E73", label="Germany", zorder=2)
+        d.set_yticks(y, [short_name(name) for name in paired["contig_label"]], fontstyle="italic", fontsize=9.8)
+        d.tick_params(axis="y", length=0, pad=5)
+        for tick in d.get_yticklabels():
+            if not tick.get_text()[1:].startswith(". "):
+                tick.set_fontstyle("normal")
+        d.set_ylim(len(paired) - 0.43, -0.65)
+        d.set_xlim(-0.55, 0.30)
+        d.set_xticks([-0.5, -0.25, 0, 0.25], ["−0.5", "−0.25", "0", "0.25"])
+        d.set_xlabel("AUROC − 0.5")
+        d.legend(loc="lower center", bbox_to_anchor=(0.5, 1.025), ncol=2,
+                 borderaxespad=0, columnspacing=1.15, handlelength=0.9, handletextpad=0.4)
+        save_fig(fig, "Fig4_engineering_resilience_ablation")
 
 
 # ---------------------------------------------------------------------------
 # Fig 5: Balanced PDAC-16 Multi-Omic & Community Metabolic Modeling
 # ---------------------------------------------------------------------------
 def build_fig5_pdac_clinical() -> None:
+    """PDAC-16 representatives, modeled coverage and exploratory cohort effects."""
     cat = pd.read_csv(EVIDENCE_DIR / "pdac16_nrmag_catalog.tsv", sep="\t")
     samp = pd.read_csv(EVIDENCE_DIR / "pdac16_sample_summary.tsv", sep="\t")
     diff_ab = pd.read_csv(EVIDENCE_DIR / "pdac16_nrmag_diff_abundance.tsv", sep="\t")
     diff_fl = pd.read_csv(EVIDENCE_DIR / "pdac16_micom_flux_diff.tsv", sep="\t")
+    teal, amber, gray = "#067589", "#D37B24", "#A3A9AD"
+    fig = plt.figure(figsize=(7.8, 6.35))
+    a = fig.add_axes([.095, .594, .361, .324])
+    b = fig.add_axes([.603, .594, .363, .324])
+    c = fig.add_axes([.204, .088, .252, .324])
+    d = fig.add_axes([.603, .088, .363, .324])
 
-    fig = plt.figure(figsize=(11.8, 8.2))
-    gs = fig.add_gridspec(2, 2, hspace=0.46, wspace=0.48)
+    for ax, letter, x in zip((a, b, c, d), "abcd", [.006, .508, .006, .508]):
+        fig.text(x, ax.get_position().y1 + .034, letter, va="center",
+                 fontsize=14, fontweight="bold", color=INK)
+        ax.tick_params(labelsize=10)
+        ax.xaxis.label.set_size(11)
+        ax.yaxis.label.set_size(11)
 
-    ax = fig.add_subplot(gs[0, 0])
-    panel_label(ax, "a", x=-0.16)
-    ax.add_patch(Rectangle((90, 0), 11.2, 5.0, facecolor="#EEF4F9", edgecolor=GPN_BLUE, lw=0.75, ls="--", zorder=0))
-    gpass = cat["gunc_pass"] == True
-    ax.scatter(cat.loc[gpass, "completeness"], cat.loc[gpass, "contamination"],
-               s=22, alpha=0.80, color=GPN_BLUE, edgecolors="none", zorder=3,
-               label=f"GUNC pass ({gpass.sum()}/{len(cat)}, {gpass.mean()*100:.1f}%)")
-    ax.scatter(cat.loc[~gpass, "completeness"], cat.loc[~gpass, "contamination"],
-               s=26, alpha=0.86, marker="x", color=GPN_BRICK, lw=0.95, zorder=4,
-               label=f"GUNC flagged ({(~gpass).sum()}/{len(cat)})")
-    hq_n = int(((cat["completeness"] >= 90) & (cat["contamination"] <= 5)).sum())
-    ax.text(95.6, 5.3, f"HQ: {hq_n}/{len(cat)} ({hq_n/len(cat)*100:.1f}%)", ha="center", fontsize=6.6, fontweight="bold", color=GPN_BLUE)
-    ax.text(0.03, 0.96,
-            f"162 nrMAGs (252 bins) · 17,544 Panaroo\nMedian {cat['completeness'].median():.1f}% comp. / {cat['contamination'].median():.2f}% cont.",
-            transform=ax.transAxes, va="top", ha="left", fontsize=6.4, color="#333333",
-            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#E0E0E0", lw=0.5, alpha=0.92), zorder=5)
-    ax.set_xlabel("CheckM2 completeness (%)")
-    ax.set_ylabel("CheckM2 contamination (%)")
-    ax.set_xlim(48, 101.6)
-    ax.set_ylim(-0.3, 10.8)
-    ax.set_title("PDAC-16 nrMAG quality & GUNC (n = 162)")
-    ax.legend(loc="lower left", fontsize=6.5, frameon=True, facecolor="white",
-              edgecolor="#E0E0E0", framealpha=0.92, borderpad=0.35)
+    def key(ax, items, x=.5):
+        ax.legend(handles=items, loc="center", bbox_to_anchor=(x, 1.105),
+                  ncol=len(items), fontsize=10, columnspacing=1.15, handlelength=1.1,
+                  handletextpad=.35, borderaxespad=0)
 
-    ax = fig.add_subplot(gs[0, 1])
-    panel_label(ax, "b", x=-0.16)
-    samp_s = samp.sort_values(["cohort", "group", "micom_modeled_abundance_pct"], ascending=[False, True, False]).reset_index(drop=True)
-    x = np.arange(len(samp_s))
-    ax.bar(x, samp_s["micom_modeled_abundance_pct"],
-           color=[GPN_BRICK if g == "PC" else GPN_BLUE for g in samp_s["group"]], width=0.72)
-    med_cov = samp_s["micom_modeled_abundance_pct"].median()
-    ax.axhline(med_cov, color=MOS_INK, ls="--", lw=0.8)
-    ax.axvline(11.5, color="#CCCCCC", ls=":", lw=0.9)
-    ax.text(5.5, 84, "Spain (n = 12)", ha="center", fontsize=6.9, color="#444444")
-    ax.text(13.5, 84, "Germany\n(n = 4)", ha="center", fontsize=6.7, color="#444444")
-    for i, r in samp_s.iterrows():
-        ax.text(i, r["micom_modeled_abundance_pct"] + 1.5, f"{int(r['micom_models_active'])}",
-                ha="center", va="bottom", fontsize=5.6, color=MOS_INK, zorder=5,
-                bbox=dict(boxstyle="square,pad=0.14", fc="white", ec="none", alpha=0.96))
-    handles = [
-        Patch(facecolor=GPN_BRICK, label="PC (n = 8)"),
-        Patch(facecolor=GPN_BLUE, label="CTR (n = 8)"),
-        plt.Line2D([0], [0], color=MOS_INK, ls="--", lw=0.8, label=f"Median {med_cov:.1f}%"),
-    ]
-    ax.set_xticks(x)
-    ax.set_xticklabels([s.replace("ERR", "") for s in samp_s["sample_id"]], rotation=50, ha="right", fontsize=6.2)
-    ax.set_ylim(0, 94)
-    ax.set_ylabel("MICOM modeled abundance (%)")
-    ax.set_xlabel("Sample ERR ID (top = active GEM count)")
-    ax.set_title("Per-sample MICOM coverage (16/16)", pad=22)
-    ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.005), ncol=3, fontsize=6.7)
+    if not pd.api.types.is_bool_dtype(cat.gunc_pass) or cat.gunc_pass.isna().any():
+        raise ValueError("Missing or malformed GUNC flag in representative catalog")
+    passed = cat.gunc_pass
+    a.add_patch(Rectangle((90, 0), 10, 5, facecolor="#E3F2F3", edgecolor="none"))
+    a.plot([90, 90, 100], [0, 5, 5], ls="--", lw=1, color=teal, zorder=1)
+    good = a.scatter(cat.completeness[passed], cat.contamination[passed],
+                     s=23, color=teal, alpha=.68, lw=0, label="GUNC pass")
+    flagged = a.scatter(cat.completeness[~passed], cat.contamination[~passed],
+                        s=27, color=amber, marker="x", lw=1.25, label="Flagged")
+    key(a, [good, flagged])
+    a.set(xlim=(min(48, cat.completeness.min() - 2), 102),
+          ylim=(-.45, max(10.5, cat.contamination.max() + .5)),
+          xlabel="Completeness (%)", ylabel="Contamination (%)")
+    a.set_xticks(np.arange(50, 101, 10))
+    a.set_yticks(np.arange(0, 11, 2))
 
-    ax = fig.add_subplot(gs[1, 0])
-    panel_label(ax, "c", x=-0.46)
-    top_ab = diff_ab.head(10).copy()
+    groups = [("CTR", "Control", amber), ("PC", "PDAC", teal)]
+    cohorts = ["Spain", "Germany"]
+    markers = []
+    for j, (group, label, color) in enumerate(groups):
+        for i, cohort in enumerate(cohorts):
+            sub = samp.loc[samp.group.eq(group) & samp.cohort.eq(cohort)]
+            valid = sub.micom_models_active.gt(0) & sub.micom_modeled_abundance_pct.notna()
+            values = np.sort(sub.loc[valid, "micom_modeled_abundance_pct"])
+            pos = 2.5 * i + j
+            # Offset close observations horizontally to preserve each measured value.
+            offsets = []
+            for k, value in enumerate(values):
+                occupied = {offsets[h] for h in range(k) if value - values[h] < 2.2}
+                offsets.append(next((j for j in [0., -.19, .19, -.38, .38] if j not in occupied), 0.))
+            offsets = np.array(offsets) - np.mean(offsets) if offsets else np.array([])
+            if len(values):
+                b.hlines(np.median(values), pos - .32, pos + .32, lw=1.7, color=INK)
+            mark = b.scatter(pos + offsets, values, s=47, color=color, edgecolors="white",
+                             lw=.65, label=label, zorder=3)
+            if i == 0:
+                markers.append(mark)
+            if not valid.all():
+                b.text(pos, .03, f"{(~valid).sum()} NA", transform=b.get_xaxis_transform(),
+                       color=GRAY, ha="center", fontsize=10)
+    key(b, markers)
+    b.set(xticks=[.5, 3.0], xticklabels=cohorts, xlim=(-.75, 4.25), ylim=(36, 80),
+          yticks=[40, 50, 60, 70, 80], ylabel="MICOM coverage (%)")
+    b.tick_params(axis="x", length=0, pad=6, labelsize=11)
 
-    def _lbl_sp(r):
-        sp = str(r["species"]) if pd.notna(r["species"]) and str(r["species"]).strip() else (
-            f"{r['genus']} sp." if pd.notna(r["genus"]) and str(r["genus"]).strip() else str(r["genome_id"])
-        )
-        if len(sp) > 28:
-            parts = sp.split()
-            if len(parts) >= 2:
-                return f"{parts[0][0]}. {' '.join(parts[1:])}"
-        return sp
+    def species(row):
+        if pd.isna(row.species):
+            return f"{row.genus} sp." if pd.notna(row.genus) else row.genome_id
+        genus, _, name = row.species.partition(" ")
+        if not name or not genus.isalpha():
+            return row.species
+        return f"{genus[0]}. {name}"
 
-    top_ab["label"] = [_lbl_sp(r) for _, r in top_ab.iterrows()]
-    top_ab = top_ab.iloc[::-1].reset_index(drop=True)
-    y = np.arange(len(top_ab))
-    ax.axvline(0, color="#888888", lw=0.7)
-    for idx, r in top_ab.iterrows():
-        ax.plot([r["es_delta"], r["de_delta"]], [idx, idx], color="#D6D6D6", lw=1.4, zorder=1)
-        ax.text(0.05, idx, f"p={r['mwu_p']:.3f}", va="center", ha="left", fontsize=6.1, color="#555555")
-    ax.scatter(top_ab["es_delta"], y, s=38, color=GPN_BLUE, label="Spain (6 vs 6)", zorder=3)
-    ax.scatter(top_ab["de_delta"], y, s=38, color=GPN_TAN, label="Germany (2 vs 2)", zorder=3)
-    ax.set_yticks(y)
-    ax.set_yticklabels(top_ab["label"], fontsize=6.8, style="italic")
-    ax.set_xlim(-1.60, 0.44)
-    ax.set_xlabel("Relative abundance Δ (PC − CTR, %)")
-    ax.set_title("Top 10 exploratory nrMAGs (21/21 concordant)", pad=22)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.005), ncol=2, fontsize=6.8)
+    top = diff_ab.nsmallest(7, "mwu_p")
+    y = np.arange(len(top))[::-1]
+    c.hlines(y, top.es_delta, top.de_delta, color=gray, lw=1.2, zorder=1)
+    es = c.scatter(top.es_delta, y, color=teal, s=34, label=cohorts[0])
+    de = c.scatter(top.de_delta, y, color=amber, s=34, label=cohorts[1])
+    key(c, [es, de], x=.35)
+    c.set(ylim=(-.62, len(y)-.38), yticks=y, xlim=(-1.56, .045), xticks=[-1.5, -1, -.5, 0],
+          xlabel="Δ abundance (pp)")
+    c.set_yticklabels([species(r) for r in top.itertuples()], fontstyle="italic")
+    c.spines["left"].set_visible(False)
+    c.tick_params(axis="y", length=0, pad=5)
+    c.axvline(0, color=gray, lw=.8)
 
-    ax = fig.add_subplot(gs[1, 1])
-    panel_label(ax, "d", x=-0.28)
-    top_fl = diff_fl.head(10).copy().iloc[::-1].reset_index(drop=True)
-    yf = np.arange(len(top_fl))
-    pc_eff = -top_fl["rank_biserial"].values
-    ax.axvline(0, color="#888888", lw=0.7)
-    for idx, (val, r) in enumerate(zip(pc_eff, top_fl.itertuples())):
-        col = GPN_BRICK if val > 0 else GPN_BLUE
-        ax.plot([0, val], [idx, idx], color=col, lw=1.5, zorder=2)
-        ax.scatter([val], [idx], s=36, color=col, zorder=3)
-        ax.text(val + (0.045 if val >= 0 else -0.045), idx, f"p={r.mwu_p:.4f}",
-                va="center", ha="left" if val >= 0 else "right", fontsize=6.0, color="#555555")
-    ax.set_yticks(yf)
-    ax.set_yticklabels(top_fl["reaction"], fontsize=7.0)
-    ax.set_xlim(-1.38, 1.38)
-    ax.set_xlabel("PC enrichment (−rank-biserial: +PC red / −CTR blue)")
-    ax.set_title("Top 10 exploratory MICOM fluxes (405/425 concordant)")
-    fig.text(0.5, -0.01,
-             "Exploratory Mann–Whitney U tests (n = 16 balanced; min BH-FDR = 0.328 nrMAG, 0.404 MICOM lp_fba_supplemented). "
-             "All displayed features in c and d are sign-concordant across Spain and Germany.",
-             ha="center", va="top", fontsize=6.5, color="#555555")
-
+    nominal = diff_fl.loc[diff_fl.mwu_p < .05]
+    concordant = nominal.sign_concordant_es_de.eq(1)
+    lim = np.arcsinh(nominal[["es_delta", "de_delta"]].abs().max().max()) * 1.07
+    ticks = [-1000, -10, 0, 10, 1000]
+    d.axvline(0, color=gray, lw=.8)
+    d.axhline(0, color=gray, lw=.8)
+    points = []
+    for mask, color, label in [(concordant, teal, "Concordant"), (~concordant, amber, "Discordant")]:
+        points.append(d.scatter(np.arcsinh(nominal.es_delta[mask]), np.arcsinh(nominal.de_delta[mask]),
+                                s=22, lw=0, color=color, label=label, alpha=.63))
+    d.set(xlim=(-lim, lim), ylim=(-lim, lim), xlabel="Δ flux in Spain", ylabel="Δ flux in Germany")
+    for set_ticks in (d.set_xticks, d.set_yticks):
+        set_ticks(np.arcsinh(ticks), ["−1k", "−10", "0", "10", "1k"])
+    key(d, points)
     save_fig(fig, "Fig5_pdac16_multiomic_clinical")
 
 
 # ---------------------------------------------------------------------------
-# Fig 6: Fresh Zero-Cache Verification Matrix (T01–T19 + summary strip)
-# ---------------------------------------------------------------------------
+# Fig 6: OSC verification
 def build_fig6_fresh_verification() -> None:
-    fdir = EVIDENCE_DIR / "routes_fresh"
-    stage_cols = ["qc", "assembly", "binning", "quality", "taxonomy", "abundance", "annotation", "models", "virome"]
-    stage_names = ["QC", "Assembly", "Binning", "Quality", "Taxonomy", "Abundance", "Annotation", "Models/GEM", "Virome"]
-    nice = {
-        "t01_pe_e2e": "T01 PE e2e",
-        "t02_ont_hybrid_defaultmed": "T02 ONT/Hyb/Med",
-        "t03_multi_cohort": "T03 6-route CSV",
-        "t04_step2_mags": "T04 Step-2 MAGs",
-        "t05_from_taxonomy": "T05 from tax.",
-        "t06_from_pathways": "T06 from path.",
-        "t07_from_pangenome": "T07 from pangen.",
-        "t08_from_gem": "T08 from GEM",
-        "t09_from_quality": "T09 from qual.",
-        "t10_nfcore_import": "T10 nf-core/mag",
-        "t11_missing_db_iso": "T11 miss-DB iso",
-        "t12_contigs_bam": "T12 contigs+BAM",
-        "t15_comebin_gpu": "T15 A100 GPU",
-        "t16_kraken2": "T16 Kraken2 75G",
-        "t17b_humann4_guard": "T17b HUMAnN4",
-        "t18b_euk_yeast": "T18b EukCC",
-        "t19_singlem_absent": "T19 SingleM abs.",
+    """One mark per input and stage, grouped by test in original TSV order."""
+    tests = {
+        "t01_pe_e2e": "Paired reads",
+        "t02_ont_hybrid_defaultmed": "Default medium",
+        "t03_multi_cohort": "Mixed inputs",
+        "t04_step2_mags": "Existing MAGs",
+        "t05_from_taxonomy": "Taxonomy",
+        "t06_from_pathways": "Pathways",
+        "t07_from_pangenome": "Pangenome",
+        "t08_from_gem": "Metabolic models",
+        "t09_from_quality": "Genome QC",
+        "t10_nfcore_import": "nf-core/mag",
+        "t11_missing_db_iso": "Missing databases",
+        "t12_contigs_bam": "Contigs + BAM",
+        "t15_comebin_gpu": "COMEBin (GPU)",
+        "t16_kraken2": "Kraken2",
+        "t17b_humann4_guard": "HUMAnN 4",
+        "t18b_euk_yeast": "EukCC",
+        "t19_singlem_absent": "SingleM absent",
     }
-    rows = []
-    for tsv in sorted(fdir.glob("*_cohort_summary.tsv")):
-        key = tsv.name.replace("_cohort_summary.tsv", "")
-        df = pd.read_csv(tsv, sep="\t")
-        for _, r in df.iterrows():
-            rows.append((f"{nice.get(key, key)}: {r['sample_id']} ({r['source']})", [str(r[c]) for c in stage_cols]))
+    folder = EVIDENCE_DIR / "routes_fresh"
+    groups, separators = [], []
+    marks = {state: [] for state in STATE_MARKS}
+    xs = 157 + 40 * np.arange(len(STAGE_LABELS))
+    y = 0
+    for path in sorted(folder.glob("*_cohort_summary.tsv")):
+        key = path.name.removesuffix("_cohort_summary.tsv")
+        code = key.split("_", 1)[0].capitalize()
+        table = pd.read_csv(path, sep="\t")
+        if table.empty:
+            raise ValueError(f"Empty test in {path}")
+        if code in {"T04", "T10", "T15"}:
+            separators.append(y + 5)
+            y += 10
+        # At most three symbols abreast. T03 preserves its six inputs in two lines.
+        n_lines = (len(table) + 2) // 3
+        groups.append((y + 11 + 5.5 * (n_lines - 1), code, tests.get(key, key)))
+        for i, row in table.iterrows():
+            line, slot = divmod(i, 3)
+            width = min(3, len(table) - 3 * line)
+            dx = (slot - (width - 1) / 2) * 10.4
+            for x, stage in zip(xs, STAGE_LABELS):
+                state = row[stage]
+                if state not in marks:
+                    raise ValueError(f"Unknown {stage} state {state!r} in {path}")
+                marks[state].append((x + dx, y + 11 + 11 * line))
+        y += 22 + 11 * (n_lines - 1)
+    if not groups:
+        raise ValueError(f"No stage summaries in {folder}")
 
-    fig = plt.figure(figsize=(11.8, 8.6))
-    gs = fig.add_gridspec(2, 1, height_ratios=[4.0, 0.85], hspace=0.28)
-
-    ax = fig.add_subplot(gs[0])
-    panel_label(ax, "a", x=-0.25, y=1.05)
-    cmap = ListedColormap([STATE_STYLE[k][1] for k in STATE_ORDER])
-    mat = np.array([[STATE_STYLE.get(v, (2,))[0] for v in vals] for _, vals in rows], dtype=float)
-    ax.imshow(mat, cmap=cmap, aspect="auto", vmin=0, vmax=5, interpolation="nearest")
-    for i, (_, vals) in enumerate(rows):
-        for j, v in enumerate(vals):
-            _, _, txt, tcol = STATE_STYLE.get(v, (2, "", v, MOS_INK))
-            ax.text(j, i, txt, ha="center", va="center", fontsize=6.0, color=tcol)
-    ax.set_xticks(np.arange(len(stage_names)))
-    ax.set_xticklabels(stage_names, fontsize=7.8)
-    ax.set_yticks(np.arange(len(rows)))
-    ax.set_yticklabels([r[0] for r in rows], fontsize=6.3)
-    ax.set_xticks(np.arange(-0.5, len(stage_names), 1), minor=True)
-    ax.set_yticks(np.arange(-0.5, len(rows), 1), minor=True)
-    ax.grid(which="minor", color="white", lw=1.0)
-    ax.tick_params(which="minor", length=0)
-    for sp in ax.spines.values():
-        sp.set_visible(False)
-    ax.set_title(f"Zero-cache OSC verification matrix ({len(rows)} sample-route rows, T01–T19)")
-    ax.legend(handles=[Patch(facecolor=STATE_STYLE[k][1], edgecolor="#CCCCCC", lw=0.4, label=k) for k in STATE_ORDER],
-              loc="upper center", bbox_to_anchor=(0.5, -0.055), ncol=6, fontsize=7.1)
-
-    ax2 = fig.add_subplot(gs[1])
-    ax2.set_xlim(0, 1)
-    ax2.set_ylim(0, 1)
-    ax2.axis("off")
-    ax2.text(-0.018, 1.08, "b", transform=ax2.transAxes, fontsize=11.5, fontweight="bold", color=MOS_INK)
-    ax2.text(0.008, 1.08, "Additional verified guardrails, GPU, plugins & online fetch", transform=ax2.transAxes,
-             fontsize=8.6, fontweight="bold", color=MOS_INK, va="top")
-    badges = [
-        ("T01b Resume",   "42 CACHED / 1 DONE", MOS_MINT,  MOS_GREEN),
-        ("T13 Guard",     "Bare FASTA exit 1",  MOS_CREAM, MOS_AMBER),
-        ("T14/15 GPU",    "A100 · COMEBin OK",  MOS_SKY,   MOS_BLUE),
-        ("T16 Kraken2",   "61.8% classified",   "#E3EEF6", GPN_BLUE),
-        ("T17b HUMAnN4",  "Clean skip (exit 0)","#EAE3F1", GPN_PLUM),
-        ("T18b EukCC",    "100.0% / 0.21%",     MOS_MINT,  MOS_GREEN),
-        ("T20b ENA",      "ERR2027889 live",    "#D3EBE7", GPN_TEAL),
-    ]
-    cw = 0.132
-    gap = (0.98 - len(badges) * cw) / (len(badges) - 1)
-    for i, (t, b, fc, ec) in enumerate(badges):
-        x0 = 0.01 + i * (cw + gap)
-        _rbox(ax2, x0, 0.14, cw, 0.62, fc=fc, ec=ec, lw=1.1, r=0.018, z=2)
-        ax2.text(x0 + cw / 2, 0.54, t, ha="center", va="center", fontsize=6.5, fontweight="bold", color=MOS_INK, zorder=3)
-        ax2.text(x0 + cw / 2, 0.32, b, ha="center", va="center", fontsize=5.8, color="#333333", zorder=3)
-
+    width, height = 503, y + 112
+    fig = plt.figure(figsize=(width / 72, height / 72))
+    ax = fig.add_axes((0, 0, 1, 1), xlim=(0, width), ylim=(y + 56, -56))
+    ax.axis("off")
+    ink = "#202931"
+    for x, title in zip(xs, STAGE_LABELS.values()):
+        ax.text(x, -6, title, fontsize=11, ha="left", va="center", rotation=48,
+                rotation_mode="anchor", color=ink)
+    for mid, code, title in groups:
+        ax.text(0, mid, code, fontsize=10.3, color="#65717C", va="center")
+        ax.text(32, mid, title, fontsize=11.3, color=ink, va="center")
+    ax.hlines([0, *separators, y], 0, xs[-1] + 19, color="#C7CFD4", lw=0.65)
+    for state, points in marks.items():
+        marker, color, title = STATE_MARKS[state]
+        x, z = np.array(points).reshape(-1, 2).T
+        ax.plot(x, z, linestyle="none", marker=marker, markersize=8.2,
+                markerfacecolor="white" if state == "measured_zero" else color,
+                markeredgecolor=color, markeredgewidth=1.7 if state in {"measured_zero", "valid_no_hit"} else 0.3,
+                label=f"{title} ({len(points)})")
+    ax.legend(loc="center", bbox_to_anchor=((xs[-1] + 19) / 2, y + 29),
+              bbox_transform=ax.transData, ncol=3, frameon=False, fontsize=10.8,
+              handletextpad=0.55, handlelength=1, columnspacing=2.5, labelspacing=0.65)
     save_fig(fig, "Fig6_fresh_feature_verification")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build MetaVerity publication figures (1-6).")
-    parser.add_argument("--figures", nargs="+", default=["1", "2", "3", "4", "5", "6"])
+    parser.add_argument("--figures", nargs="+", choices=list("123456"), default=list("123456"))
     args = parser.parse_args()
     setup_pub_style()
     builders = {
