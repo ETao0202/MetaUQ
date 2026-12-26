@@ -34,23 +34,24 @@ Two samples contribute 18 reference genomes apiece. The pooled nrMAG catalog is 
 | MetaVerity | 142 | 80 | 51 | 11 | 16.605 | 111/142 (78.2%) | — | — |
 | TOFU-MAaPO 1.6.0 | 122 | 74 | 43 | 5 | 27.134 | 104/122 (85.2%) | — | — |
 | nf-core/mag 3.4.0 | 102 | 59 | 37 | 6 | 29.275 | 72/102 (70.6%) | 293.2 | 9.19 |
+| ATLAS 2.18.2 | 163 | 33 | 52 | 78 | 16.685 | 121/163 (74.2%) | 100.3 | 40.59 |
 
-| Sample | MetaVerity | TOFU-MAaPO 1.6.0 | nf-core/mag 3.4.0 |
-| --- | ---: | ---: | ---: |
-| ERR9295257 | 11 | 8 | 9 |
-| ERR9295268 | 9 | 6 | 7 |
-| ERR9295240 | 7 | 5 | 6 |
-| ERR9295235 | 6 | 6 | 4 |
-| ERR9190650 | 74 | 66 | 53 |
-| ERR9190638 | 35 | 31 | 23 |
-| Outside Fig. 3e | 7 | 4 | 6 |
+| Sample | MetaVerity | TOFU-MAaPO 1.6.0 | nf-core/mag 3.4.0 | ATLAS 2.18.2 |
+| --- | ---: | ---: | ---: | ---: |
+| ERR9295257 | 11 | 8 | 9 | 14 |
+| ERR9295268 | 9 | 6 | 7 | 8 |
+| ERR9295240 | 7 | 5 | 6 | 8 |
+| ERR9295235 | 6 | 6 | 4 | 5 |
+| ERR9190650 | 74 | 66 | 53 | 87 |
+| ERR9190638 | 35 | 31 | 23 | 41 |
+| Outside previous zoom | 7 | 4 | 6 | 77 |
 
-The zoom spans 48–101.6% completeness and −0.3–10.6% contamination. Off-scale bins contribute to all summary statistics. A dash in the resource table means no comparable six-sample measurement is available.
+The old zoom spanned 48–101.6% completeness and −0.3–10.6% contamination. Fig. 3e now displays the complete range. The vertical axis uses log(1 + contamination percentage). A dash in the resource table means no comparable six-sample measurement is available.
 
 - MetaVerity bins come from the six corresponding samples of the 16-sample run. The CheckM2 task hashes identify the exact FASTAs. All original IDs, completeness, contamination and N50 values were checked before scoring. GUNC 1.0.6 with proGenomes 2.1 scored the sample bins in job 9321718. The older 86/98 is for representatives from the PDAC-16 catalog with IDs from these six samples. It is excluded from the sample-bin comparison.
 - TOFU job 9296187 timed out at 6 h. Resumed mapping task e9/8f4023 staged ERR9295235 contigs with ERR9295240 reads, then failed to open the expected ERR9295235 read file. The assembly subworkflow uses unscoped Groovy variables. The staged mismatch is verified, but its exact cause was not independently isolated. The rescue used the compressed SemiBin2 output from output_bins instead of the empty output_recluster_bins export, retaining the five-binner comparison. A100 job 9306949 for ERR9190650 took 55 min 59 s and peaked at 13.09 GiB. This is one rescue job only.
 - All TOFU and nf-core/mag PDAC-6 CheckM2 and GUNC rows matched the original scoring reports. Both pipelines have a higher median N50 than MetaVerity. The nf-core/mag workflow timer excludes the subsequent uniform scoring step.
-- ATLAS job 9321710 stopped at MetaBAT2 after all six samples lost all reads at quality filtering. The separate retry 9321800 disabled end quality trimming for all samples and retained 96,949,368 of 110,309,140 reads entering BBDuk. Both configurations disabled pre-assembly correction and read merging. The endpoint is native sample-level MetaBAT2 bins. A verified six-sample score is pending.
+- ATLAS job 9321710 stopped at MetaBAT2 after all six samples lost all reads at quality filtering. The separate retry 9321800 disabled end quality trimming for all samples and retained 96,949,368 of 110,309,140 reads entering BBDuk. Both configurations disabled pre-assembly correction and read merging. The [retention table](atlas_pdac6_retention.tsv) records both attempts. All 163 native sample-level MetaBAT2 bins were evaluated by CheckM2 and GUNC in job 9321814. The timer covers only the successful retry to the binning endpoint. The 77 bins outside the previous zoom include 61 below 48% completeness and 16 above 10.6% contamination. ATLAS returned more bins than MetaVerity but fewer HQ bins. Its unrefined output differs from a quality-filtered endpoint.
 - metaWRAP job array 9321705 uses the native 50/10 refinement output, so its initial selection differs from the other pipelines. Each array task requests 16 threads and 128 GiB. A verified six-sample score is pending.
 - No metaFun installation was found in the checked offline competitor and container directories. No metaFun software was downloaded.
 

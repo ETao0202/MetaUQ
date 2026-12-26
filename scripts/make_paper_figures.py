@@ -507,7 +507,7 @@ def benchmark_data():
 
 
 def benchmark_legend(pdac):
-    """Keep the scope of the enlarged scatter explicit when new arms are added."""
+    """Document the full scatter and quantify exclusions in the previous zoom."""
     omitted = {k: outside_zoom(d) for k, d in pdac.items()}
     total = sum(map(len, omitted.values()))
     low = sum(quality_tiers(d)[2] for d in omitted.values())
@@ -519,9 +519,9 @@ def benchmark_legend(pdac):
 
 **a–c, Mori.** Each of two mock samples contributes 18 reference genomes. The pooled catalog is excluded. **a**, Percentage of references recovered at ≥99% skani ANI, ≥85% reference alignment and ≥95% query alignment. Each reference counts once per sample. **b**, Individual GUNC scores. Boxes span the interquartile range, lines mark medians, diamonds mark means and whiskers extend to the last observation within 1.5 interquartile ranges. The dashed line marks 0.45. The reported pass flag determines status. **c**, Rings mark 25%, 50%, 75% and 100%. HQ and GUNC show the fractions of high-quality and passing bins. Recovery uses panel a. Reference and Query are mean aligned fractions across bins. Median N50 is relative to the largest median.
 
-**d–f, PDAC-6.** **d**, Each group gives the number of bins before dereplication. The final four digits identify {", ".join(PDAC_SAMPLES)} in order. **e**, CheckM2 estimates, enlarged to {limits}. The shaded region marks the HQ thresholds. **{total} bins lie outside panel e ({details}).** Of these, {low} are low quality. All bins contribute to panels d and f. **f**, Bar segments show mutually exclusive tiers. HQ requires ≥90% completeness and ≤5% contamination. MQ requires ≥50% completeness and ≤10% contamination after excluding HQ. LQ comprises the remainder. Diamonds count bins that pass GUNC across all tiers ({passes}). The 86/98 result for a subset of the PDAC-16 representative catalog uses a different denominator and is excluded.
+**d–f, PDAC-6.** **d**, Each group gives the number of bins before dereplication. The final four digits identify {", ".join(PDAC_SAMPLES)} in order. **e**, All {sum(map(len, pdac.values()))} CheckM2 results are plotted. The contamination axis uses log(1 + percentage), with ticks in original units. Shading marks the HQ thresholds. The previous zoom covered {limits}. **{total} bins lie outside the previous zoom ({details}).** Of these, {low} are low quality. All bins contribute to panels d–f. **f**, Bar segments show mutually exclusive tiers. HQ requires ≥90% completeness and ≤5% contamination. MQ requires ≥50% completeness and ≤10% contamination after excluding HQ. LQ comprises the remainder. Diamonds count bins that pass GUNC across all tiers ({passes}). The 86/98 result for a subset of the PDAC-16 representative catalog uses a different denominator and is excluded.
 
-**Run scope.** TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. TOFU and nf-core/mag had higher median N50 on PDAC-6 and shorter recorded Mori runtimes than MetaVerity. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
+**Run scope.** ATLAS was rerun without end quality trimming after filtering removed all reads. Its sample-level MetaBAT2 output precedes refinement. TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. TOFU and nf-core/mag had higher median N50 on PDAC-6 and shorter recorded Mori runtimes than MetaVerity. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
 """
 
 
@@ -622,8 +622,13 @@ def build_fig3_competitor_benchmark() -> None:
     for k, data in reversed(pdac.items()):
         e.scatter(data.completeness, data.contamination, s=19, alpha=.64, color=color(k),
                   marker=BENCHMARK_ARMS[k][3], edgecolors="none")
-    e.set(xlim=COMP_LIMITS, ylim=CONT_LIMITS, xticks=range(50, 101, 10), yticks=range(0, 11, 2),
-          xlabel="Completeness (%)", ylabel="Contamination (%)")
+    # Keep all bins visible even when a method produces many low-quality bins.
+    e.set_yscale("function", functions=(np.log1p, np.expm1))
+    upper = max(data.contamination.max() for data in pdac.values())
+    e.set(xlim=(-2, 102), ylim=(-.13, np.expm1(np.log1p(upper) + .15)),
+          xticks=[0, 25, 50, 75, 100], xlabel="Completeness (%)", ylabel="Contamination (%)")
+    ticks = [v for v in (0, 1, 2, 5, 10, 25, 50, 100, 200, 500, 1000) if v <= upper]
+    e.set_yticks(ticks, [str(v) for v in ticks])
 
     f = axes(right, y_bot)
     tiers = np.array([quality_tiers(data) for data in pdac.values()])

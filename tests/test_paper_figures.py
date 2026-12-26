@@ -51,15 +51,25 @@ class BenchmarkFigureTests(unittest.TestCase):
             self.assertAlmostEqual(self.stats[key]["Reference"], d.skani_align_ref.mean())
             self.assertAlmostEqual(self.stats[key]["GUNC"], 100 * d.gunc_pass.mean())
 
-    def test_zoom_only_changes_the_scatter(self):
+    def test_previous_zoom_counts_by_pipeline(self):
         for key, expected in {"metauq": (142, 80, 51, 11, 7), "tofu_maapo": (122, 74, 43, 5, 4),
-                              "nfcore_mag": (102, 59, 37, 6, 6)}.items():
+                              "nfcore_mag": (102, 59, 37, 6, 6), "atlas": (163, 33, 52, 78, 77)}.items():
             d = self.pdac[key]
             outside = self.f.outside_zoom(d)
             self.assertEqual((len(d), *self.f.quality_tiers(d), len(outside)), expected)
             self.assertEqual(self.f.quality_tiers(outside)[:2], (0, 0))
         bounds = pd.DataFrame({"completeness": [48, 101.6, 40], "contamination": [10.6, 0, 12]})
         self.assertEqual(len(self.f.outside_zoom(bounds)), 1)
+
+    def test_atlas_sample_counts_match_completed_binning(self):
+        qc = table("atlas_pdac6_retention")
+        first = qc[qc.job_id.eq(9321710)].set_index("sample")
+        retry = qc[qc.job_id.eq(9321800)].set_index("sample")
+        self.assertTrue(first.BBDuk_output.eq(0).all())
+        self.assertTrue(first.BBDuk_input.eq(retry.BBDuk_input).all())
+        bins = self.pdac["atlas"]
+        self.assertTrue(retry.bin_fastas.eq(bins["sample"].value_counts()).all())
+        self.assertEqual(bins.gunc_pass.sum(), 121)
 
     def test_sample_scores_reproduce_shared_representative_scores(self):
         original = table("metaverity_pdac16_gunc").set_index("genome")
@@ -72,10 +82,10 @@ class BenchmarkFigureTests(unittest.TestCase):
     def test_zoom_legend_tracks_selected_arms(self):
         selection = {k: self.pdac[k] for k in ("metauq", "tofu_maapo", "nfcore_mag")}
         legend = self.f.benchmark_legend(selection)
-        self.assertIn("17 bins lie outside panel e", legend)
+        self.assertIn("17 bins lie outside the previous zoom", legend)
         self.assertIn("MetaVerity 111/142", legend)
         selection.pop("metauq")
-        self.assertIn("10 bins lie outside panel e", self.f.benchmark_legend(selection))
+        self.assertIn("10 bins lie outside the previous zoom", self.f.benchmark_legend(selection))
 
     def test_sample_bin_ids_and_flags_are_complete(self):
         for d in self.pdac.values():
