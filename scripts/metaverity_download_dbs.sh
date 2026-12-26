@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# MetaUQ v1.2.0 — Automated Reference Database Bootstrapper
+# MetaVerity — Automated Reference Database Bootstrapper
 # Downloads and verifies core, clinical, and full metagenomics databases.
 #
 # Usage:
-#   bash scripts/metauq_download_dbs.sh --db-dir /path/to/metauq_dbs --tier core
-#   bash scripts/metauq_download_dbs.sh --db-dir /path/to/metauq_dbs --tier full
+#   bash scripts/metaverity_download_dbs.sh --db-dir /path/to/metauq_dbs --tier core
+#   bash scripts/metaverity_download_dbs.sh --db-dir /path/to/metauq_dbs --tier full
 
 set -Eeuo pipefail
 
@@ -58,6 +58,14 @@ run_with_container() {
     echo "No usable container runtime found for: $*" >&2
     return 1
   fi
+}
+
+has_singlem_package() {
+  local marker
+  for marker in "${DB_DIR}/singlem_db/CONTENTS.json" "${DB_DIR}/singlem_db"/*/CONTENTS.json; do
+    [[ -s "$marker" ]] && return 0
+  done
+  return 1
 }
 
 # 0. Bundled default MICOM medium TSV
@@ -116,10 +124,10 @@ if [[ "${TIER}" == "clinical" || "${TIER}" == "full" || "${TIER}" == "all" ]]; t
     run_with_container "quay.io/biocontainers/checkv:1.1.1--pyh106432d_1" \
       checkv download_database "${DB_DIR}/checkv_db" || true
   fi
-  if [[ ! -d "${DB_DIR}/gunc_db" ]]; then
+  if [[ ! -s "${DB_DIR}/gunc_db/gunc_db_progenomes2.1.dmnd" ]]; then
     mkdir -p "${DB_DIR}/gunc_db"
     run_with_container "quay.io/biocontainers/gunc:1.0.6--pyhdfd78af_0" \
-      gunc download_db "${DB_DIR}/gunc_db" || true
+      gunc download_db "${DB_DIR}/gunc_db"
   fi
 fi
 
@@ -130,35 +138,40 @@ if [[ "${TIER}" == "full" || "${TIER}" == "all" ]]; then
     echo "[Full] Downloading GTDB-Tk R220 reference package (~110 GB)..."
     mkdir -p "${DB_DIR}/gtdbtk_db"
     curl -fsSL --retry 3 "https://data.gtdb.ecogenomic.org/releases/release220/220.0/auxillary_files/gtdbtk_package/full_package/gtdbtk_r220_data.tar.gz" \
-      | tar -xz -C "${DB_DIR}/gtdbtk_db" --strip-components=1 || true
+      | tar -xz -C "${DB_DIR}/gtdbtk_db" --strip-components=1
   fi
   if [[ ! -f "${DB_DIR}/bakta_db/version.json" ]]; then
     run_with_container "quay.io/biocontainers/bakta:1.12.2--pyhdfd78af_0" \
-      bakta_db download --output "${DB_DIR}/bakta_db" --type light || true
+      bakta_db download --output "${DB_DIR}/bakta_db" --type light
   fi
   if [[ ! -f "${DB_DIR}/eggnog_db/eggnog.db" ]]; then
     mkdir -p "${DB_DIR}/eggnog_db"
     run_with_container "quay.io/biocontainers/eggnog-mapper:2.1.13--pyhdfd78af_2" \
-      download_eggnog_data.py -y --data_dir "${DB_DIR}/eggnog_db" || true
+      download_eggnog_data.py -y --data_dir "${DB_DIR}/eggnog_db"
   fi
   if [[ ! -f "${DB_DIR}/dbcan_db/CAZy.dmnd" ]]; then
     run_with_container "quay.io/biocontainers/dbcan:4.1.4--pyhdfd78af_0" \
-      dbcan_build --cpus 4 --db-dir "${DB_DIR}/dbcan_db" --clean || true
+      dbcan_build --cpus 4 --db-dir "${DB_DIR}/dbcan_db" --clean
   fi
-  if [[ ! -f "${DB_DIR}/kofam_db/ko_list" ]]; then
+  if [[ ! -s "${DB_DIR}/kofam_db/ko_list" || ! -d "${DB_DIR}/kofam_db/profiles" ]]; then
     mkdir -p "${DB_DIR}/kofam_db"
-    curl -fsSL --retry 3 -o "${DB_DIR}/kofam_db/ko_list.gz" "https://www.genome.jp/ftp/db/kofam/ko_list.gz" && gunzip -f "${DB_DIR}/kofam_db/ko_list.gz" || true
-    curl -fsSL --retry 3 "https://www.genome.jp/ftp/db/kofam/profiles.tar.gz" | tar -xz -C "${DB_DIR}/kofam_db" || true
+    curl -fsSL --retry 3 -o "${DB_DIR}/kofam_db/ko_list.gz" "https://www.genome.jp/ftp/db/kofam/ko_list.gz"
+    gunzip -f "${DB_DIR}/kofam_db/ko_list.gz"
+    curl -fsSL --retry 3 "https://www.genome.jp/ftp/db/kofam/profiles.tar.gz" | tar -xz -C "${DB_DIR}/kofam_db"
   fi
-  if [[ ! -d "${DB_DIR}/singlem_db" ]]; then
+  if ! has_singlem_package; then
     run_with_container "quay.io/biocontainers/singlem:0.21.4--pyhdfd78af_2" \
-      singlem data --output-directory "${DB_DIR}/singlem_db" || true
+      singlem data --output-directory "${DB_DIR}/singlem_db"
+    if ! has_singlem_package; then
+      echo "SingleM did not produce a metapackage under ${DB_DIR}/singlem_db" >&2
+      exit 1
+    fi
   fi
   if [[ ! -f "${DB_DIR}/eukcc_db/db_base/db_info.json" ]]; then
     mkdir -p "${DB_DIR}/eukcc_db"
     curl -fsSL --retry 3 "https://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/eukcc2_db_ver_1.2.tar.gz" \
-      | tar -xz -C "${DB_DIR}/eukcc_db" --strip-components=1 || true
+      | tar -xz -C "${DB_DIR}/eukcc_db" --strip-components=1
   fi
 fi
 
-echo "[MetaUQ DB Setup] Done. Export METAUQ_DB_ROOT='${DB_DIR}' and run './scripts/metauq run <input>'."
+echo "[MetaUQ DB Setup] Downloads finished. Check readiness with ./scripts/metaverity doctor. Export METAVERITY_DB_ROOT='${DB_DIR}' and run './scripts/metaverity run <input>'."

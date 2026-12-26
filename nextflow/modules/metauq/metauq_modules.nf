@@ -1,6 +1,12 @@
 // Atomic MetaUQ v1.1.0 DSL2 Modules (Preflight Guard + Native nf-core/mag Ingest + 5 Calibration/Audit Commands)
 // Portable across Docker, Apptainer/Singularity, Conda, and OSC Micromamba.
 
+// Resolve inside the task after its PATH is set. Older pinned images only
+// install metauq. A failing subcommand must never be retried via the alias.
+def metaverityCli() {
+    return '"$(command -v metaverity || command -v metauq || echo metaverity)"'
+}
+
 process METAUQ_PREFLIGHT_GUARD {
     tag "preflight_guard"
     label 'process_single'
@@ -24,7 +30,7 @@ process METAUQ_PREFLIGHT_GUARD {
     if [ -s "${samplesheet_file}" ] && [ "\$(tr -d '[:space:]' < "${samplesheet_file}" | wc -c)" -gt 0 ]; then
         SS_ARG="--samplesheet ${samplesheet_file}"
     fi
-    metauq preflight-guard \\
+    ${metaverityCli()} preflight-guard \\
         --manifest ${manifest_file} \\
         \${SS_ARG} \\
         --output-dir .
@@ -56,7 +62,7 @@ process METAUQ_INGEST_NFCORE_MAG {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq ingest-nfcore-mag --nfcore-dir ${nfcore_dir} --output-dir ingested
+    ${metaverityCli()} ingest-nfcore-mag --nfcore-dir ${nfcore_dir} --output-dir ingested
     """
 
     stub:
@@ -82,7 +88,7 @@ process METAUQ_PRUNE_DECOYS {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq prune-decoys \\
+    ${metaverityCli()} prune-decoys \\
         --sylph-profile ${sylph_profile} \\
         --candidates ${candidate_list} \\
         --min-adjusted-ani ${params.prune_min_ani} \\
@@ -114,7 +120,7 @@ process METAUQ_FORECAST_RECOVERY {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq forecast-recovery \\
+    ${metaverityCli()} forecast-recovery \\
         --sylph-profile ${sylph_profile} \\
         --output ${meta.id}_ko_recovery_forecast.tsv
     """
@@ -143,7 +149,7 @@ process METAUQ_CALIBRATE_REPLICON {
     def feat_arg = feature_table.name != 'NO_FEATURES' ? "--feature-table ${feature_table}" : ""
     """
     ${p0_env}
-    metauq calibrate-replicon \\
+    ${metaverityCli()} calibrate-replicon \\
         --input ${contig_table} \\
         --out-contigs ${meta.id}_replicon_contigs.tsv \\
         --out-summary ${meta.id}_replicon_summary.tsv \\
@@ -175,7 +181,7 @@ process METAUQ_CALIBRATE_PATHWAYS {
     def focus_arg = params.focus_modules ? "--focus-modules '${params.focus_modules}'" : ""
     """
     ${p0_env}
-    metauq calibrate-pathways \\
+    ${metaverityCli()} calibrate-pathways \\
         --input ${pathway_table} \\
         --output ${meta.id}_calibrated_pathways.tsv \\
         --tau ${params.pathway_tau} \\
@@ -205,7 +211,7 @@ process METAUQ_VERIFY_STAGE {
     def req_arg = required_cols ? "--required-cols '${required_cols}'" : ""
     """
     ${p0_env}
-    metauq verify-stage --stage '${stage}' --path '${target_file}' --kind '${kind}' \\
+    ${metaverityCli()} verify-stage --stage '${stage}' --path '${target_file}' --kind '${kind}' \\
         ${req_arg} --min-records ${min_records} \\
         --input-sources '${input_sources}' \\
         --tool-version '${tool_version}' \\
@@ -236,7 +242,7 @@ process METAUQ_VERIFY_REFERENCE_MAP {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq verify-stage --stage '${arm}_competitive_map' --path '${profile}' --kind tsv \\
+    ${metaverityCli()} verify-stage --stage '${arm}_competitive_map' --path '${profile}' --kind tsv \\
         --required-cols Genome --min-records 0 --input-sources '${receipt_sources}' \\
         --tool-version 'quay.io/biocontainers/coverm:0.7.0--hb4818e0_2' --db-version '${db_version}' \\
         --receipt '${meta.id}_${arm}_map.verified.json'
@@ -266,7 +272,7 @@ process METAUQ_PLAN_REFERENCE_REVIEW {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq plan-reference-review --limit ${limit} --threshold ${threshold} \\
+    ${metaverityCli()} plan-reference-review --limit ${limit} --threshold ${threshold} \\
         --output reference_review_plan.tsv --json reference_review_plan.json -- ./*_pruned_references.tsv
     """
 
@@ -274,7 +280,7 @@ process METAUQ_PLAN_REFERENCE_REVIEW {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq plan-reference-review --limit ${limit} --threshold ${threshold} \\
+    ${metaverityCli()} plan-reference-review --limit ${limit} --threshold ${threshold} \\
         --output reference_review_plan.tsv --json reference_review_plan.json -- ./*_pruned_references.tsv
     """
 }
@@ -300,7 +306,7 @@ process METAUQ_COMPARE_REFERENCES {
     def truth_arg = truth.name == 'NO_FEATURES' ? '' : "--truth '${truth}'"
     """
     ${p0_env}
-    metauq compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
+    ${metaverityCli()} compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
         --candidates '${candidates}' --full '${full_profile}' --pruned '${pruned_profile}' \\
         --summary ${meta.id}_reference_comparison.tsv --details ${meta.id}_reference_comparison_detail.tsv \\
         --json ${meta.id}_reference_comparison.json ${truth_arg}
@@ -310,7 +316,7 @@ process METAUQ_COMPARE_REFERENCES {
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
     """
     ${p0_env}
-    metauq compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
+    ${metaverityCli()} compare-references --sample-id '${meta.id}' --reference-version '${db_version}' \\
         --candidates '${candidates}' --full '${full_profile}' --pruned '${pruned_profile}' \\
         --summary ${meta.id}_reference_comparison.tsv --details ${meta.id}_reference_comparison_detail.tsv \\
         --json ${meta.id}_reference_comparison.json
@@ -343,7 +349,7 @@ process METAUQ_AUDIT {
     ${p0_env}
     mkdir -p staged_inputs
     cp -L ${stage_files} staged_inputs/
-    metauq audit \\
+    ${metaverityCli()} audit \\
         --input-dir staged_inputs \\
         --output-dir . \\
         --fp-budget ${params.fp_budget} \\
@@ -357,7 +363,7 @@ process METAUQ_AUDIT {
     stub:
     """
     mkdir -p exports
-    echo '{"meta":{"metauq_version":"1.2.0","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
+    echo '{"meta":{"metauq_version":"${workflow.manifest.version}","n_samples":2,"guardrail_status":"PASSED","n_stage_receipts":0},"sample_readiness":[{"sample_id":"ERR9190637","terminal_state":"SUCCESS"},{"sample_id":"ERR9190638","terminal_state":"SUCCESS"}]}' > cohort_evidence_ledger.json
     printf 'sample_id\\tterminal_state\\tassembly_grade\\nERR9190637\\tSUCCESS\\tA\\nERR9190638\\tSUCCESS\\tA\\n' > cohort_evidence_summary.tsv
     """
 }

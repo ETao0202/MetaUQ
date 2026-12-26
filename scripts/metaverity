@@ -134,6 +134,9 @@ fi
 if [[ $action == auto || $action == index || $action == tune || $action == export ]]; then
     command -v python3 >/dev/null 2>&1 || fail 'python3 is missing.'
     export PYTHONPATH="${repo}${PYTHONPATH:+:${PYTHONPATH}}"
+    if [[ ( $action == index || $action == export ) && ${1:-} == -* ]]; then
+        exec python3 -B -m src.metauq_cli "$action" "$@"
+    fi
     if [[ $action == auto ]]; then
         [[ $# -ge 1 && -n ${1:-} ]] || fail "Supply INPUT [OUTDIR] after auto."
         exec python3 -B -m src.metauq_cli auto "$@"
@@ -151,7 +154,7 @@ if [[ $action == auto || $action == index || $action == tune || $action == expor
             fqs=()
             while IFS= read -r fq; do
                 [[ -n $fq ]] && fqs+=("$fq")
-            done < <(find "$target" -maxdepth 3 -type f \( -name '*.fq' -o -name '*.fq.gz' -o -name '*.fastq' -o -name '*.fastq.gz' \) | sort)
+            done < <(find -L "$target" -maxdepth 3 -type f \( -name '*.fq' -o -name '*.fq.gz' -o -name '*.fastq' -o -name '*.fastq.gz' \) | sort)
             [[ ${#fqs[@]} -gt 0 ]] || fail "No FASTQ files found under $target."
             exec python3 -B -m src.metauq_cli auto-tune --fastqs "${fqs[@]}" --output "${target%/}/metaverity_autotune.json" "$@"
             ;;

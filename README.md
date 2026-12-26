@@ -36,7 +36,8 @@ bash scripts/metaverity_download_dbs.sh --db-dir "$METAVERITY_DB_ROOT" --tier fu
 # Optional: pre-pull container images for offline HPC clusters
 bash scripts/metaverity_setup.sh --directory ./metauq_setup --bundle core --phase images --list
 ```
-> Missing optional databases **never crash the whole run**: MetaVerity skips only the affected steps and records `missing_database` in `INDEX.md` while every other ready branch completes. If `micom_medium.tsv` is absent, MetaVerity falls back to bundled `assets/default_micom_medium.tsv`.
+> Use `./scripts/metaverity doctor` to inspect database availability. The automatic launcher records missing optional data in `INDEX.md` and can continue independent steps. Check [read profiler requirements](docs/verification.md#read-profiler-databases) separately. A successful download or a completed workflow does not establish that every optional process ran.
+
 
 ### Step 3 — Run one command (shortest form)
 ```bash
@@ -108,6 +109,7 @@ If you already have assembled and QC'd MAGs, jump straight to downstream annotat
 
 You can also fine-tune manually with:
 - `--skip-mag-qc` / `--skip-mag-derep`
+- `--host-index FILE.mmi` selects an explicit local minimap2 index for paired-read host removal
 - `--analyses <list>` — `all`, `none`, or comma-separated subset of:
   `annotation`, `gem`, `community`, `virome`, `compare`, `taxonomy`, `chimera`, `euk_binning`, `forecast`, `pathways`, `strains`, `pangenome`, `singlem`, `humann`, `kraken2`, `audit`, `export`
 - `--plugins <list>` — comma-separated subset of `cazy,eggnog,kofam` (or `none`)
@@ -130,24 +132,26 @@ You can also fine-tune manually with:
 
 ---
 
-## 5. Complete Feature & Tool Matrix (39 Registered Steps)
+## 5. Feature and tool matrix (39 registered steps)
+
+The registry groups alternative tools and entry routes. See the [verification notes](docs/verification.md) for tested inputs and exclusions. For each sample, check `cohort_index.json` → `steps` and `stage_steps` for missing inputs, skipped steps and failed attempts. One successful tool can produce a stage result while a second tool lacks its database.
 
 | Stage group | Tools included | External DB key | Status in `metaverity auto` |
 |---|---|---|---|
-| **QC & Fetch** | SRA Toolkit, FastQC, fastp, MultiQC (data only, no HTML), Chopper, Hostile / minimap2 | optional `host_index` | Implemented & tested |
-| **Read Profiling** | Sylph, MetaVerity Hurdle Forecaster | `sylph_db` | Implemented & tested |
+| **QC & Fetch** | SRA Toolkit, FastQC, fastp, MultiQC (data only, no HTML), Chopper, Hostile / minimap2 | optional `host_index` | Available by input and configuration |
+| **Read Profiling** | Sylph, MetaVerity Hurdle Forecaster | `sylph_db` | Available by input and configuration |
 | **Optional Read Plugins** | Kraken2 | `kraken2_db` | Implemented & tested (`75 GB` standard DB) |
-| | SingleM (+ `appraise`) | `singlem_db` | Implemented (isolation tested; no OSC DB) |
-| | HUMAnN (`3.9`) | `humann_db` (`v201901_v31`) | Implemented (HUMAnN 4 SGB auto-skipped) |
-| **Assembly, Polishing & Mapping** | MEGAHIT, metaSPAdes, metaMDBG, Flye, hifiasm-meta, Myloasm, Racon, PyPOLCA, strobealign, minimap2, SAMtools | none | Implemented & tested |
-| **Binning, Reassembly & Refinement** | SemiBin2, MetaBAT2, VAMB, COMEBin (CPU / `--use-gpu`), QuickBin, LorBin, Binette, DAS Tool, REMAG (euk), SPAdes bin reassembly | `checkm2_db` (for Binette) | Implemented & tested |
-| **Quality, Derep & Taxonomy** | Tiara, CheckM2, GUNC, EukCC, skani, CoverM, GTDB-Tk (R220) | `checkm2_db`, `gunc_db`, `eukcc_db`, `gtdbtk_db` | Implemented & tested |
-| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaEuk, MetaVerity Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Implemented & tested |
-| **Metabolic Modeling** | CarveMe (SBML GEM), MICOM (community FBA) | bundled `default_micom_medium.tsv` (or custom `micom_medium.tsv`) | Implemented & tested |
-| **Virome & Plasmids** | geNomad, CheckV, vRhyme, PHAMB (VAMB + geNomad) | `genomad_db`, `checkv_db` | Implemented & tested |
-| | iPHoP (host prediction) | `iphop_db` | Implemented (`v1_reference_stack`; no OSC DB) |
+| | SingleM (+ `appraise`) | `singlem_db` | Paired and single-end reads with a local metapackage |
+| | HUMAnN (`3.9`) | `humann_db` (`v201901_v31`) | Paired reads with compatible HUMAnN 3 data |
+| **Assembly, Polishing & Mapping** | MEGAHIT, metaSPAdes, metaMDBG, Flye, hifiasm-meta, Myloasm, Racon, PyPOLCA, strobealign, minimap2, SAMtools | none | Available by input and configuration |
+| **Binning, Reassembly & Refinement** | SemiBin2, MetaBAT2, VAMB, COMEBin (CPU / `--use-gpu`), QuickBin, LorBin, Binette, DAS Tool, REMAG (euk), SPAdes bin reassembly | `checkm2_db` (for Binette) | Available by input and configuration |
+| **Quality, Derep & Taxonomy** | Tiara, CheckM2, GUNC, EukCC, skani, CoverM, GTDB-Tk (R220) | `checkm2_db`, `gunc_db`, `eukcc_db`, `gtdbtk_db` | Available by input and configuration |
+| **Annotation & Pangenome** | Bakta, KofamScan, eggNOG-mapper, run_dbcan, MetaEuk, MetaVerity Pathway Calibrator (`tau=0.30`), Panaroo | `bakta_db`, `kofam_db`, `eggnog_db`, `dbcan_db` | Available by input and configuration |
+| **Metabolic Modeling** | CarveMe (SBML GEM), MICOM (community FBA) | bundled `default_micom_medium.tsv` (or custom `micom_medium.tsv`) | Available by input and configuration |
+| **Virome & Plasmids** | geNomad, CheckV, vRhyme, PHAMB (VAMB + geNomad) | `genomad_db`, `checkv_db` | Available by input and configuration |
+| | iPHoP (host prediction) | `iphop_db` | Not verified in the current OSC checks |
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
-| **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Implemented & tested |
+| **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Available by input and configuration |
 
 > Additional **10+ extended modules** wired in `nextflow/modules/pro_modules.nf` / `v1_reference_stack.nf` (not yet enabled by default in `metaverity auto`): `AMRFinderPlus`, `MOB-suite`, `SpacePHARER`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`, `MetaCHIP` (HGT), `inStrain` / `CoPTR` (strains/growth), `gutSMASH` / `antiSMASH` (BGCs), and `EukDetect` (eukaryote taxonomy).
 
@@ -194,9 +198,9 @@ Outputs `results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv`.
 
 ## 8. Known Boundaries & Honest Scope Notes
 
-- **Fresh non-OSC cluster cold start**: lightweight Docker/Apptainer smoke runs pass on GitHub Actions (`5/5` CI + GHCR container verification), while full multi-omic real-DB execution has been verified on OSC Ascend (`16 CPU / 128 GiB` nodes and `A100` GPU).
-- **Optional heavy DBs not hosted on OSC**: `singlem_db` (`~40 GB`) and `iphop_db` (`~100+ GB`) were tested for graceful isolation only.
-- **`HUMAnN` DB version**: the bundled container is `humann:3.9` (requires ChocoPhlAn `v201901_v31`); `HUMAnN 4` SGB databases are auto-detected and cleanly skipped.
+- [GitHub Actions](https://github.com/ETao0202/MetaUQ/actions) reports checks by commit. The automated tests include small real controls and simulated workflows. Neither covers every configuration.
+- Database-backed checks on OSC and tests of missing or incompatible data are recorded separately in [Verification](docs/verification.md).
+- The pinned HUMAnN 3.9 container requires matching ChocoPhlAn, UniRef and MetaPhlAn releases. All three are checked when the local MetaPhlAn directory is present.
 - **`MICOM` solver & diet medium**: the open container ships `GLPK` (LP FBA). For strict dietary flux quantification, supply a complete `AGORA2` medium TSV via `micom_medium.tsv` (otherwise MetaVerity uses `assets/default_micom_medium.tsv` with `-1.0` trace background labeled `lp_fba_supplemented`).
 - **Virome gaps**: standalone viral de novo assembly (`virome_assembly`) and cross-sample vOTU dereplication are not yet bundled.
 

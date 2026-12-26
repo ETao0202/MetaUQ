@@ -12,7 +12,8 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 
 RUN pip install --no-cache-dir . && \
+    metaverity --help > /dev/null && \
     metauq --help > /dev/null
 
 # No ENTRYPOINT so Nextflow can execute process scripts via /bin/bash
-CMD ["metauq", "--help"]
+CMD ["metaverity", "--help"]

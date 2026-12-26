@@ -122,11 +122,18 @@ process V1_COMEBIN_BIN {
     if (( n_ge1k < 64 )); then
         echo "COMEBin skipped: only \${n_ge1k} contigs >= 1000 bp (need >= 64); emitting empty dir for downstream refiner." >&2
     elif (( n_ge1k < 1024 )); then
-        run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus} -b 64 || true
+        run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus} -b 64
     else
         run_comebin.sh -a ${contigs} -o comebin_out -p bam_in -t ${task.cpus}
     fi
-    cp -L comebin_out/comebin_res/comebin_res_bins/*.fa* ${meta.id}_comebin_bins/ 2>/dev/null || true
+    shopt -s nullglob
+    bins=(comebin_out/comebin_res/comebin_res_bins/*.fa*)
+    if (( \${#bins[@]} )); then
+        cp -L "\${bins[@]}" ${meta.id}_comebin_bins/
+    elif (( n_ge1k >= 64 )) && [[ ! -d comebin_out/comebin_res/comebin_res_bins ]]; then
+        echo "COMEBin did not create a result directory" >&2
+        exit 1
+    fi
     """
 
     stub:

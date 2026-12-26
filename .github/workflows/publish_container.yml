@@ -78,7 +78,7 @@ jobs:
           export DOCKER_CONFIG="$(mktemp -d)"
           image="ghcr.io/etao0202/metauq:sha-$REVISION"
           docker pull "$image"
-          docker run --rm "$image" sh -ec 'ps -o pid,comm >/dev/null; metauq --help >/dev/null'
+          docker run --rm "$image" sh -ec 'ps -o pid,comm >/dev/null; metaverity --help >/dev/null; metauq --help >/dev/null'
           nextflow run ETao0202/MetaUQ -r "$REVISION" -profile test,docker --metauq_container "$image"
           test -s results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv
           python3 - <<'PY'
@@ -95,7 +95,9 @@ jobs:
               assert len(tasks) >= 9 and all(row["status"] == "COMPLETED" for row in tasks)
           PY
 
+  # Branch pushes verify a revision image without replacing a released version.
   promote-verified-image:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     needs: [build-and-push, verify-public-docker-smoke]
     runs-on: ubuntu-latest
     steps:

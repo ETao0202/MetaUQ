@@ -48,7 +48,7 @@ Automatic analysis options for --mode auto
                               Defaults to micom_medium.tsv in the database directory.
   --read_type                 Override long-read detection with hifi or ont
   --plan_only                 Print input routing without launching analysis tasks
-  --auto_db_root              Database directory. Defaults to METAUQ_DB_ROOT.
+  --auto_db_root              Database directory. Defaults to METAVERITY_DB_ROOT (legacy METAUQ_DB_ROOT).
 
 Long-read options for --mode longread_assembly
   --input                     CSV with sample_id,long_reads
@@ -68,7 +68,7 @@ Examples
   nextflow run . --list_longread_presets
 
 auto_full runs all applicable automatic stages and the cazy, eggnog and kofam plugins.
-Set METAUQ_DB_ROOT or --auto_db_root once before using the full profile.
+Set METAVERITY_DB_ROOT or --auto_db_root once before using the full profile.
 Choose docker, apptainer or singularity for your runtime. Add slurm on a Slurm cluster.
 '''
 }

@@ -317,12 +317,41 @@ def autoAnalysisSelection(value, compare) {
 def autoDirectoryOptional(root, configured, relative, marker) {
     def path = configured ? file(configured) : root?.resolve(relative)
     if (path?.isDirectory() && !path.resolve(marker).exists()) {
-        def nested = path.listFiles().findAll { it.isDirectory() && it.resolve(marker).exists() }
+        def nested = path.toRealPath().listFiles().findAll { it.isDirectory() && it.resolve(marker).exists() }
         if (nested.size() == 1) {
             path = nested.first()
         }
     }
     return (path?.isDirectory() && path.resolve(marker).exists()) ? path : null
+}
+
+def autoHumannDbProblem(db) {
+    def chocoDir = db.resolve('chocophlan')
+    def choco = chocoDir.isDirectory() ? chocoDir.toRealPath().listFiles() : []
+    if (choco.any { it.name.startsWith('SGB') && it.name.contains('_pangenome') && it.name.contains('.fna') }) {
+        return 'HUMAnN 4 SGB files are incompatible with humann:3.9 (requires v201901_v31)'
+    }
+    if (!choco.any { it.name.contains('v201901_v31.ffn') && it.isFile() && it.size() > 0 }) {
+        return 'Missing ChocoPhlAn v201901_v31 database'
+    }
+    def uniref = db.resolve('uniref')
+    if (!uniref.isDirectory() || !uniref.toRealPath().listFiles()?.any { it.name.contains('201901') && it.name.endsWith('.dmnd') && it.isFile() && it.size() > 0 }) {
+        return 'Missing HUMAnN 3 UniRef DIAMOND index'
+    }
+    def markers = db.resolve('metaphlan')
+    if (markers.exists() || java.nio.file.Files.isSymbolicLink(markers)) {
+        def idx = markers.isDirectory() ? markers.toRealPath().listFiles()?.findAll { it.name.startsWith('mpa_') && it.name.endsWith('.pkl') } : []
+        if (idx?.size() != 1 || !idx[0].isFile() || !idx[0].size()) return 'Expected one local MetaPhlAn index'
+        if (!(idx[0].name.startsWith('mpa_v3') || idx[0].name.startsWith('mpa_vJun23_'))) {
+            return 'HUMAnN 3.9 needs MetaPhlAn v3 or vJun23'
+        }
+        def parts = ['1', '2', '3', '4', 'rev.1', 'rev.2']
+        if (!['bt2l', 'bt2'].any { ext -> parts.every { part ->
+            def piece = markers.resolve(idx[0].baseName + '.' + part + '.' + ext)
+            piece.isFile() && piece.size() > 0
+        } }) return 'Incomplete local MetaPhlAn Bowtie 2 index'
+    }
+    return null
 }
 
 def autoDatabaseOptional(root, configured, relative, marker) {
@@ -352,7 +381,7 @@ def resolveAutoDb(dbRoot, configured, relative, marker, label, required, skipMis
 def autoDirectory(root, configured, relative, marker, label) {
     def path = configured ? file(configured) : root?.resolve(relative)
     if (path?.isDirectory() && !path.resolve(marker).exists()) {
-        def nested = path.listFiles().findAll { it.isDirectory() && it.resolve(marker).exists() }
+        def nested = path.toRealPath().listFiles().findAll { it.isDirectory() && it.resolve(marker).exists() }
         if (nested.size() == 1) {
             path = nested.first()
         }
@@ -522,7 +551,7 @@ def coreInputPlan(records, request) {
     if (shortReads) stages.add('V1_QUANTIFY_NRMAG_MATRIX')
     if (platforms) stages.add('AUTO_QUANTIFY_LONG')
 
-    def rootPath = params.auto_db_root ?: System.getenv('METAUQ_DB_ROOT')
+    def rootPath = params.auto_db_root ?: System.getenv('METAVERITY_DB_ROOT') ?: System.getenv('METAUQ_DB_ROOT')
     def root = rootPath ? file(rootPath) : null
     def noDb = file("${projectDir}/nextflow/modules/metauq/NO_FEATURES")
     def checkm = prok || route.comebin ? autoCheckM2(root) : noDb
@@ -793,7 +822,7 @@ workflow AUTO_ANALYSIS {
     def plugins = request.plugins
     def lrBinner = request.lrBinner
     def shortRoute = request.shortRoute
-    def rootPath = params.auto_db_root ?: System.getenv('METAUQ_DB_ROOT')
+    def rootPath = params.auto_db_root ?: System.getenv('METAVERITY_DB_ROOT') ?: System.getenv('METAUQ_DB_ROOT')
     def dbRoot = rootPath ? file(rootPath) : null
 
     resolved = request.rows.map { records ->
@@ -855,16 +884,28 @@ workflow AUTO_ANALYSIS {
         if (compare && !references?.isDirectory() && !workflow.stubRun && !skipMissing) {
             error '[CONFIG ERROR] Reference comparison needs --ref_genome_dir or ref_genomes/ under METAUQ_DB_ROOT.'
         }
-        def singlemDb = params.singlem_db ? file(params.singlem_db) : (autoDirectoryOptional(dbRoot, null, 'singlem_db', 'CONTENTS.json') ?: noDb)
-        def humannDb = params.humann_db ? file(params.humann_db) : (autoDirectoryOptional(dbRoot, null, 'humann_db', 'chocophlan') ?: noDb)
+        def singlemDb = autoDirectoryOptional(dbRoot, params.singlem_db, 'singlem_db', 'CONTENTS.json') ?: noDb
+        if (singlemDb != noDb && singlemDb.resolve('payload_directory/CONTENTS.json').isFile()) {
+            singlemDb = singlemDb.resolve('payload_directory')
+        }
+        def humannDb = autoDirectoryOptional(dbRoot, params.humann_db, 'humann_db', 'chocophlan') ?: noDb
         if (humannDb != noDb && !workflow.stubRun && analyses.contains('humann')) {
-            def chocoDir = humannDb.resolve('chocophlan')
-            if (chocoDir.isDirectory() && chocoDir.listFiles()?.any { it.name ==~ /^SGB\d+_pangenome.*\.fna(\.gz)?$/ }) {
-                log.warn '[DB VERSION] Detected HUMAnN 4 SGB ChocoPhlAn files in humann_db/chocophlan, which are incompatible with humann:3.9 (requires v201901_v31). Skipping V1_HUMANN_PROFILE cleanly so all other branches continue.'
+            def problem = autoHumannDbProblem(humannDb)
+            if (problem) {
+                log.warn "[DB VERSION] ${problem}. Skipping V1_HUMANN_PROFILE."
                 humannDb = noDb
             }
         }
-        def kraken2Db = params.kraken2_db ? file(params.kraken2_db) : (autoDatabaseOptional(dbRoot, null, 'kraken2_db', 'hash.k2d') ?: noDb)
+        def kraken2Db = autoDirectoryOptional(dbRoot, params.kraken2_db, 'kraken2_db', 'hash.k2d') ?: noDb
+        if (!workflow.stubRun && kraken2Db != noDb && analyses.contains('kraken2')) {
+            if (!['hash.k2d', 'opts.k2d', 'taxo.k2d'].every { name ->
+                def part = kraken2Db.resolve(name)
+                part.isFile() && part.size() > 0
+            }) {
+                log.warn '[DB VERSION] Incomplete Kraken2 index. Skipping V1_KRAKEN2_PROFILE.'
+                kraken2Db = noDb
+            }
+        }
         def medium = noDb
         if (analyses.contains('community') && hasReads) {
             def defaultMedium = file("${projectDir}/assets/default_micom_medium.tsv")

@@ -16,8 +16,10 @@ process V1_METASPADES_ASSEMBLE {
 
     script:
     def mem_gb = Math.max(8, task.memory.toGiga() as int)
+    // fastp emits Phred+33. On uniform-quality fixtures auto detection can fail.
+    def phred = (params.skip_qc.toString() == 'true' || params.skip_fastp.toString() == 'true') ? '' : '--phred-offset 33'
     """
-    spades.py --meta -1 "${r1}" -2 "${r2}" -t ${task.cpus} -m ${mem_gb} -o spades_out
+    spades.py --meta ${phred} -1 "${r1}" -2 "${r2}" -t ${task.cpus} -m ${mem_gb} -o spades_out
     awk -v min_len=${params.min_contig_len} '
         /^>/ { if (seq && length(seq) >= min_len) print header "\\n" seq; header=\$0; seq=""; next }
         { seq = seq \$0 }
@@ -135,10 +137,15 @@ process V1_VAMB_BIN {
     script:
     def min_len = Math.max(1500, params.min_contig_len as int)
     """
-    vamb bin default --outdir vamb_out --fasta "${contigs}" --bamfiles "${bam}" \\
-        -m ${min_len} -p ${task.cpus} --minfasta 200000
     mkdir -p ${meta.id}_vamb_bins
     printf 'contig_id\\tbin_id\\n' > ${meta.id}_vamb_contig2bin.tsv
+    eligible=\$(awk -v minimum=${min_len} '/^>/{if (n>=minimum) k++; n=0; next} {n+=length(\$0)} END{print k+(n>=minimum)}' "${contigs}")
+    if (( eligible < 2 )); then
+        echo "VAMB skipped: fewer than two eligible contigs" >&2
+        exit 0
+    fi
+    vamb bin default --outdir vamb_out --fasta "${contigs}" --bamfiles "${bam}" \\
+        -m ${min_len} -p ${task.cpus} --minfasta 200000
     shopt -s nullglob
     for fa in vamb_out/bins/*.fna vamb_out/bins/*.fa; do
         base=\$(basename "\$fa")
@@ -552,7 +559,28 @@ process V1_SINGLEM_APPRAISE {
     mags=("${nrmag_dir}"/*.fa)
     if (( \${#mags[@]} > 0 )); then
         singlem pipe --genome-fasta-files "\${mags[@]}" ${db_arg} --threads ${task.cpus} --otu-table mags_singlem.tsv
-        singlem appraise --metagenome-otu-tables *_singlem_profile.tsv --genome-otu-tables mags_singlem.tsv --output-style tsv > singlem_appraisal.tsv || touch singlem_appraisal.tsv
+        # SingleM 0.21.4 invokes GNU sort, but this image ships BusyBox.
+        # Ignore only its resource hints on hosts without GNU sort.
+        if ! sort --parallel=1 --buffer-size=20% </dev/null >/dev/null 2>&1; then
+            export MV_SORT=\$(command -v sort)
+            mkdir -p local_tools
+            cat > local_tools/sort <<'SORT'
+#!/bin/bash
+set -eu
+args=()
+for arg in "\$@"; do
+    case "\$arg" in
+        --parallel=*|--buffer-size=*) ;;
+        *) args+=("\$arg") ;;
+    esac
+done
+exec "\$MV_SORT" "\${args[@]}"
+SORT
+            chmod +x local_tools/sort
+            export PATH="\$PWD/local_tools:\$PATH"
+        fi
+        singlem appraise --metagenome-otu-tables *_singlem_profile.tsv --genome-otu-tables mags_singlem.tsv ${db_arg} > singlem_appraisal.tsv
+        awk 'NR==1 { if (\$1!="sample") exit 1 } END{ if (NR<2) exit 1 }' singlem_appraisal.tsv
     else
         printf 'sample\\tfraction_binned\\n' > singlem_appraisal.tsv
     fi
@@ -581,8 +609,16 @@ process V1_HUMANN_PROFILE {
     script:
     """
     cat "${r1}" "${r2}" > "${meta.id}_merged.fastq.gz"
+    mpa=()
+    if [[ -d "${humann_db}/metaphlan" ]]; then
+        shopt -s nullglob
+        indexes=("${humann_db}/metaphlan"/mpa_*.pkl)
+        [[ \${#indexes[@]} -eq 1 ]] || { echo "Expected one MetaPhlAn index" >&2; exit 1; }
+        index=\$(basename "\${indexes[0]}" .pkl)
+        mpa=("--metaphlan-options=--bowtie2db ${humann_db}/metaphlan --index \$index --offline")
+    fi
     humann --input "${meta.id}_merged.fastq.gz" --output humann_out --threads ${task.cpus} \\
-        --nucleotide-database "${humann_db}/chocophlan" --protein-database "${humann_db}/uniref"
+        --nucleotide-database "${humann_db}/chocophlan" --protein-database "${humann_db}/uniref" "\${mpa[@]}"
     cp humann_out/*_pathabundance.tsv ${meta.id}_pathabundance.tsv
     cp humann_out/*_genefamilies.tsv ${meta.id}_genefamilies.tsv
     rm -f "${meta.id}_merged.fastq.gz"
@@ -726,7 +762,13 @@ process V1_SYLPH_PROFILE_SE {
 
     script:
     """
-    sylph profile "${sylph_db}" "${reads}" -t ${task.cpus} -o ${meta.id}_sylph.tsv
+    if ! sylph profile "${sylph_db}" "${reads}" -t ${task.cpus} -o ${meta.id}_sylph.tsv 2>sylph.log; then
+        cat sylph.log >&2
+        exit 1
+    fi
+    cat sylph.log >&2
+    if grep -Eq '[[:space:]]ERROR[[:space:]]' sylph.log; then exit 1; fi
+    test -s ${meta.id}_sylph.tsv
     """
 
     stub:
@@ -747,17 +789,17 @@ process V1_SINGLEM_PROFILE_SE {
     path(singlem_db)
 
     output:
-    tuple val(meta), path("${meta.id}_singlem.tsv"), emit: profile
+    tuple val(meta), path("${meta.id}_singlem_profile.tsv"), emit: profile
 
     script:
     """
-    singlem pipe --single "${reads}" --metapackage "${singlem_db}" \\
-        --threads ${task.cpus} --taxonomic-profile ${meta.id}_singlem.tsv
+    singlem pipe -1 "${reads}" --metapackage "${singlem_db}" \\
+        --threads ${task.cpus} --otu-table ${meta.id}_singlem_profile.tsv
     """
 
     stub:
     """
-    printf 'sample\\tcoverage\\ttaxonomy\\n${meta.id}\\t15.0\\td__Bacteria; p__Bacillota\\n' > ${meta.id}_singlem.tsv
+    printf 'gene\\tsample\\tsequence\\tnum_hits\\tcoverage\\ttaxonomy\\nS3.1\\t${meta.id}\\tACGT\\t10\\t12.5\\tRoot; d__Bacteria\\n' > ${meta.id}_singlem_profile.tsv
     """
 }
 

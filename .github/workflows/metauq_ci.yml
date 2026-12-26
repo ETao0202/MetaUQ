@@ -73,8 +73,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install MetaVerity (zero heavy dependencies)
-        run: pip install --no-cache-dir -e . pytest 'pandas<3' scikit-learn
+      - name: Install MetaVerity and regression test dependencies
+        run: pip install --no-cache-dir -e . pytest 'pandas<3' scikit-learn 'matplotlib>=3.10,<3.11'
 
       - name: Run Python regression and benchmark tests
         run: python3 -m pytest -q tests

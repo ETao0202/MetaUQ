@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 from src.metarecbias.replicon_auditor import run_replicon_audit_files
@@ -327,6 +328,7 @@ def cmd_auto(args: argparse.Namespace) -> None:
             threads=args.threads,
             max_memory_gb=args.max_memory_gb,
             db_root=args.db_root,
+            db_overrides={"host_index": args.host_index} if args.host_index else None,
             executor=args.executor,
             runtime=args.runtime,
             site_config=args.site_config,
@@ -339,14 +341,26 @@ def cmd_auto(args: argparse.Namespace) -> None:
             sr_assembler=args.sr_assembler,
             bin_refiner=args.bin_refiner,
         )
-    except (AmbiguousInputError, ValueError, FileNotFoundError) as exc:
+    except FileNotFoundError as exc:
+        if exc.filename == "nextflow":
+            raise SystemExit("[AUTO RUNTIME ERROR] Nextflow was not found on PATH.") from exc
         raise SystemExit(f"[AUTO INPUT ERROR] {exc}") from exc
-    print(
-        f"MetaVerity complete (plan={res['plan']['plan_id'][:12]}, "
-        f"samples={len(res['plan']['samples'])}) -> {outdir / 'cohort_summary.tsv'}"
-    )
+    except (AmbiguousInputError, ValueError) as exc:
+        raise SystemExit(f"[AUTO INPUT ERROR] {exc}") from exc
+    except RuntimeError as exc:
+        raise SystemExit(f"[AUTO RUNTIME ERROR] {exc}") from exc
+
     if rc:
+        print(f"MetaVerity failed (Nextflow exit code {rc}) -> {outdir}", file=sys.stderr)
         raise SystemExit(rc)
+
+    plan = res["plan"]
+    details = f"plan={plan['plan_id'][:12]}, samples={len(plan['samples'])}"
+    if args.plan_only:
+        print(f"MetaVerity plan written ({details}) -> {outdir / 'plan.json'}")
+    else:
+        outcome = "stub run complete" if args.stub_run else "complete"
+        print(f"MetaVerity {outcome} ({details}) -> {outdir / 'cohort_summary.tsv'}")
 
 
 def cmd_status(args: argparse.Namespace) -> None:
@@ -552,6 +566,7 @@ def build_parser() -> argparse.ArgumentParser:
     auto_p.add_argument("--threads", type=int, default=None, help="Cap total CPU threads (auto-detected if omitted)")
     auto_p.add_argument("--max-memory-gb", type=int, default=None, help="Cap total memory in GiB (auto-detected if omitted)")
     auto_p.add_argument("--db-root", default=None)
+    auto_p.add_argument("--host-index", help="Use an explicit local minimap2 index for paired-read host removal")
     auto_p.add_argument("--executor", choices=["local", "slurm"], default=None)
     auto_p.add_argument("--runtime", choices=["apptainer", "singularity", "docker", "none"], default=None)
     auto_p.add_argument("--site-config", default=None)

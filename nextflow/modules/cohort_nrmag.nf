@@ -1,6 +1,8 @@
 // Cohort-Level Assembly Modes (grouped / co-assembly) & Species-Level nrMAG Catalog
 // Uses modern `skani` (10x faster than FastANI) + CheckM2 quality scoring (Completeness - 5*Contamination).
 
+include { metaverityCli } from './metauq/metauq_modules'
+
 process V1_MEGAHIT_COASSEMBLE {
     tag "$group_id"
     label 'process_high'
@@ -198,7 +200,7 @@ with open("nrmag_clusters.tsv", "w", newline="") as out:
             w.writerow([cid, rep, m, f"{qs:.2f}", f"{comp:.2f}", f"{cont:.2f}", len(members)])
 PY
 
-    metauq verify-stage --stage nrmag_derep --path nrmag_clusters.tsv --kind tsv \\
+    ${metaverityCli()} verify-stage --stage nrmag_derep --path nrmag_clusters.tsv --kind tsv \\
         --required-cols cluster_id,representative_mag,member_mag --min-records 0 \\
         --tool-version "quay.io/biocontainers/skani:0.2.2--ha6fb395_2" \\
         --db-version "ani${params.derep_ani}_af${params.derep_af}" \\

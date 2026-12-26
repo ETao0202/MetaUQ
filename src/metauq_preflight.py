@@ -118,13 +118,19 @@ def run_preflight_doctor(
     db_root = discover_default_db_root()
     if db_root:
         dbs = scan_databases(db_root)
-        ready = sorted(k for k, v in dbs.items() if v.get("available") and not v.get("bundled"))
+        ready = sorted(k for k, v in dbs.items() if v.get("available") and v.get("reason") != "bundled_default")
         missing = sorted(k for k, v in dbs.items() if not v.get("available"))
         report.append(f"[OK] DB root: {db_root} ({len(ready)} ready, {len(missing)} missing)")
         if ready:
             report.append(f"     Ready:   {', '.join(ready)}")
+        if dbs["micom_medium"]["reason"] == "bundled_default":
+            report.append("     Bundled: micom_medium")
         if missing:
-            report.append(f"     Missing: {', '.join(missing)} (auto-skipped cleanly if unused)")
+            report.append(f"     Missing or incompatible: {', '.join(missing)}")
+            for key in missing:
+                reason = dbs[key]["reason"]
+                if reason != f"missing_database ({key})":
+                    report.append(f"     {key}: {reason}")
     else:
         report.append("[INFO] METAVERITY_DB_ROOT not set (set it or pass --db-root; DB-free routes still work)")
 

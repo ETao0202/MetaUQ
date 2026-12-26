@@ -167,9 +167,16 @@ process V1_SYLPH_PROFILE {
 
     script:
     def p0_env = params.osc_envs_root ? "export PATH=\"${params.osc_envs_root}/metauq_phase0/bin:\$PATH\"" : ""
+    def sketchArg = meta.sylph_c ? "-c ${meta.sylph_c as int}" : ''
     """
     ${p0_env}
-    sylph profile -t ${task.cpus} ${sylph_db} -1 ${r1} -2 ${r2} -o ${meta.id}_sylph.tsv
+    if ! sylph profile ${sketchArg} -t ${task.cpus} ${sylph_db} -1 ${r1} -2 ${r2} -o ${meta.id}_sylph.tsv 2>sylph.log; then
+        cat sylph.log >&2
+        exit 1
+    fi
+    cat sylph.log >&2
+    if grep -Eq '[[:space:]]ERROR[[:space:]]' sylph.log; then exit 1; fi
+    test -s ${meta.id}_sylph.tsv
     """
 
     stub:
@@ -344,7 +351,10 @@ process V1_SEMIBIN2_BIN {
         fi
     fi
     ${sb_env}
-    if ! SemiBin2 single_easy_bin \\
+    eligible=\$(awk '/^>/{if (n>=1000) k++; n=0; next} {n+=length(\$0)} END{print k+(n>=1000)}' "${contigs}")
+    if (( eligible < 2 )); then
+        echo "SemiBin2 skipped: fewer than two eligible contigs" >&2
+    elif ! SemiBin2 single_easy_bin \\
         -i ${contigs} -b ${bam} -o semibin2_out \\
         --threads ${task.cpus} --environment ${params.semibin_environment} > semibin2.log 2>&1; then
         cat semibin2.log >&2
@@ -357,7 +367,11 @@ process V1_SEMIBIN2_BIN {
         cat semibin2.log >&2
     fi
     mkdir -p ${meta.id}_bins
-    cp -L semibin2_out/output_bins/*.fa* ${meta.id}_bins/ 2>/dev/null || true
+    shopt -s nullglob
+    bins=(semibin2_out/output_bins/*.fa*)
+    if (( \${#bins[@]} )); then
+        cp -L "\${bins[@]}" ${meta.id}_bins/
+    fi
 
     python3 - <<'PY'
 import csv, gzip

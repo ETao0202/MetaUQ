@@ -47,6 +47,8 @@ process METAUQ_QUICKBIN {
     tuple val(sample_id), path('bins'), emit: by_sample
 
     script:
+    // A report enables QuickClade by default. Keep binning local and leave
+    // taxonomy to the separate, database-backed workflow step.
     def heap_mb = (task.memory.toMega() * 0.75) as long
     """
     staged=(assembly/*)
@@ -79,7 +81,7 @@ process METAUQ_QUICKBIN {
 
     mkdir bins
     quickbin.sh -Xmx${heap_mb}m in=contigs.fa alignments.bam out=bins/bin_%.fa \
-        threads=${task.cpus} report=quickbin_report.tsv
+        threads=${task.cpus} clade=f sketch=f report=quickbin_report.tsv
 
     printf 'contig_id\tbin_id\n' > bin_assignments.tsv
     for bin in bins/bin_*.fa; do

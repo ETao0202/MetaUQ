@@ -4,19 +4,19 @@ set -euo pipefail
 source_tag=setup-v1.1.1
 bundle=smoke
 phase=all
-runtime=auto
+runtime=${METAVERITY_RUNTIME:-${METAUQ_RUNTIME:-auto}}
 directory=./metauq-setup
 cache_dir=
-db_dir=
+db_dir=${METAVERITY_DB_ROOT:-${METAUQ_DB_ROOT:-}}
 list_only=false
 run_test=false
 
 usage() {
     cat <<'HELP'
-Usage: bash metauq_setup.sh [options]
+Usage: bash metaverity_setup.sh [options]
 
   --bundle smoke|core|full
-      smoke: MetaUQ image only (default).
+      smoke: MetaVerity image only (default).
       core: core workflow images and core reference databases.
       full: all pinned registry images and core reference databases.
   --phase images|databases|all  Prepare just one phase or both (default: all).
@@ -24,6 +24,7 @@ Usage: bash metauq_setup.sh [options]
   --directory PATH              Setup directory (default: ./metauq-setup).
   --cache-dir PATH              Shared image directory for Apptainer/Singularity.
   --db-dir PATH                 Reuse or create this core database directory.
+                                Defaults to METAVERITY_DB_ROOT or DIRECTORY/db.
   --list                        List the selected resources, then exit.
   --test                        Run the public fixture after preparation.
   -h, --help                    Show these options.
@@ -34,7 +35,7 @@ HELP
 }
 
 fail() {
-    printf 'MetaUQ setup: %s\n' "$*" >&2
+    printf 'MetaVerity setup: %s\n' "$*" >&2
     exit 1
 }
 
@@ -101,7 +102,7 @@ if [[ "${script_dir##*/}" != scripts || ! -f "$source_dir/main.nf" || ! -f "$sou
     source_dir="$directory/source-${source_tag#setup-}"
     if [[ ! -f "$source_dir/main.nf" ]]; then
         [[ ! -e "$source_dir" ]] || fail "Expected an unused source directory: $source_dir."
-        printf 'Downloading MetaUQ source (%s)\n' "$source_tag" >&2
+        printf 'Downloading MetaVerity source (%s)\n' "$source_tag" >&2
         curl --proto '=https' --fail --silent --show-error --location --retry 3 \
             -o "$tmp/source.tar.gz" \
             "https://github.com/ETao0202/MetaUQ/archive/refs/tags/$source_tag.tar.gz"
@@ -114,7 +115,7 @@ fi
 source_dir="$(cd "$source_dir" && pwd -P)"
 
 metauq_image="$(awk -F "'" '/^[[:space:]]*metauq_container[[:space:]]*=/ {print $2}' "$source_dir/nextflow.config")"
-[[ "$metauq_image" == ghcr.io/etao0202/metauq@sha256:* ]] || fail "Could not read the pinned MetaUQ image."
+[[ "$metauq_image" == ghcr.io/etao0202/metauq@sha256:* ]] || fail "Could not read the pinned MetaVerity image."
 
 images="$tmp/images.txt"
 printf '%s\n' "$metauq_image" > "$images"
@@ -200,7 +201,13 @@ if "$print_images"; then
 fi
 
 if "$download_databases"; then
-    bash "$source_dir/scripts/metauq_download_dbs.sh" --runtime "$runtime" --db-dir "$db_dir" --tier core
+    # Older standalone release archives predate the CLI rename.
+    downloader="$source_dir/scripts/metaverity_download_dbs.sh"
+    if [[ ! -f "$downloader" && -f "$source_dir/scripts/metauq_download_dbs.sh" ]]; then
+        downloader="$source_dir/scripts/metauq_download_dbs.sh"
+    fi
+    [[ -f "$downloader" ]] || fail "Missing database setup script in $source_dir/scripts."
+    bash "$downloader" --runtime "$runtime" --db-dir "$db_dir" --tier core
     db_dir="$(cd "$db_dir" && pwd -P)"
     yaml_dir=${db_dir//\'/\'\'}
     cat > "$tmp/core-databases.yml" <<PARAMS

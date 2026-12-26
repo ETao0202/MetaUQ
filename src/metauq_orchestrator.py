@@ -182,6 +182,8 @@ def resolve_container_runtime(runtime: str | None = None, *, stub_run: bool = Fa
         return "none"
     explicit = runtime or os.environ.get("METAVERITY_RUNTIME") or os.environ.get("METAUQ_RUNTIME")
     if explicit:
+        if explicit not in {"apptainer", "singularity", "docker", "none"}:
+            raise ValueError("Invalid --runtime or METAVERITY_RUNTIME. Choose apptainer, singularity, docker, or none.")
         return explicit
     for candidate in ("apptainer", "singularity", "docker"):
         if shutil.which(candidate):
@@ -800,12 +802,35 @@ def discover_default_db_root(explicit: str | Path | None = None) -> str | None:
     return None
 
 
+def _humann_db_problem(root: Path) -> str | None:
+    """Check the pinned HUMAnN 3.9 data layout, including optional local MetaPhlAn."""
+    choco = root / "chocophlan"
+    if any(choco.glob("SGB*_pangenome*.fna*")):
+        return "incompatible_database (humann_db: HUMAnN 4 SGB files require replacement with v201901_v31)"
+    if not any(p.is_file() and p.stat().st_size for p in choco.glob("*v201901_v31.ffn*")):
+        return "missing_database (humann_db/chocophlan: need v201901_v31)"
+    if not any(p.is_file() and p.stat().st_size for p in (root / "uniref").glob("*201901*.dmnd")):
+        return "missing_database (humann_db/uniref: need a HUMAnN 3 UniRef DIAMOND index)"
+    markers = root / "metaphlan"
+    if markers.exists() or markers.is_symlink():
+        indexes = list(markers.glob("mpa_*.pkl"))
+        parts = ("1", "2", "3", "4", "rev.1", "rev.2")
+        if len(indexes) != 1 or not indexes[0].is_file() or not indexes[0].stat().st_size:
+            return "missing_database (humann_db/metaphlan: expected exactly one mpa_*.pkl)"
+        if not indexes[0].name.startswith(("mpa_v3", "mpa_vJun23_")):
+            return "incompatible_database (HUMAnN 3.9 needs MetaPhlAn v3 or vJun23)"
+        if not any(all((p := markers / f"{indexes[0].stem}.{part}.{ext}").is_file()
+                       and p.stat().st_size for part in parts) for ext in ("bt2l", "bt2")):
+            return "missing_database (humann_db/metaphlan: incomplete Bowtie 2 index)"
+    return None
+
+
 def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] | None = None) -> dict[str, dict[str, Any]]:
     """Inspect METAVERITY_DB_ROOT and explicit overrides to determine available vs missing DBs."""
     root = Path(db_root).resolve() if db_root else None
     ovr = overrides or {}
     specs: dict[str, tuple[str, str | None]] = {
-        "checkm2_db": ("checkm2_db/uniref100.KO.1.dmnd", None),
+        "checkm2_db": ("checkm2_db", None),
         "gtdbtk_db": ("gtdbtk_db", "metadata/metadata.txt"),
         "gunc_db": ("gunc_db/gunc_db_progenomes2.1.dmnd", None),
         "bakta_db": ("bakta_db", "version.json"),
@@ -832,10 +857,12 @@ def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] 
         if cand is not None:
             if key == "checkm2_db" and cand.is_dir():
                 for sub in (cand / "uniref100.KO.1.dmnd", cand / "CheckM2_database" / "uniref100.KO.1.dmnd"):
-                    if sub.is_file():
+                    if sub.is_file() and sub.stat().st_size:
                         cand = sub
                         avail = True
                         break
+            elif key == "checkm2_db" and cand.is_file():
+                avail = cand.stat().st_size > 0
             elif marker:
                 if cand.is_dir() and (cand / marker).exists():
                     avail = True
@@ -851,11 +878,19 @@ def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] 
             avail = True
             used_bundled = True
         reason = "bundled_default" if used_bundled else ("ready" if avail else f"missing_database ({key})")
+        if avail and key == "kraken2_db" and cand is not None:
+            for part in ("hash.k2d", "opts.k2d", "taxo.k2d"):
+                if not (cand / part).is_file() or not (cand / part).stat().st_size:
+                    avail, reason = False, f"missing_database (kraken2_db/{part})"
+                    break
+        if avail and key == "singlem_db" and cand is not None:
+            # Both the Zenodo .zb wrapper and the metapackage have CONTENTS.json.
+            if (cand / "payload_directory" / "CONTENTS.json").is_file():
+                cand = cand / "payload_directory"
         if avail and key == "humann_db" and cand is not None:
-            choco = cand / "chocophlan"
-            if choco.is_dir() and any(choco.glob("SGB*_pangenome*.fna*")):
-                avail = False
-                reason = "incompatible_database (humann_db: HUMAnN 4 SGB ChocoPhlAn format is incompatible with humann:3.9; supply HUMAnN 3 v201901_v31)"
+            problem = _humann_db_problem(cand)
+            if problem:
+                avail, reason = False, problem
         res[key] = {
             "available": avail,
             "path": str(cand) if avail and cand is not None else None,
@@ -928,6 +963,60 @@ def _sample_available_slots(sample: dict[str, Any], cohort_samples: list[dict[st
     return slots
 
 
+def _auto_options(analyses: str, plugins: str | None) -> tuple[str, str, set[str]]:
+    """Normalize CLI selections and mirror the optional gates in auto_analysis.nf."""
+    requested = [item.strip().lower() for item in analyses.split(",")]
+    choices = set(requested)
+    if "" in choices or len(choices) != len(requested) or (len(choices) > 1 and choices & {"all", "none"}):
+        raise ValueError("--analyses expects all, none, or a list of distinct analysis names")
+    allowed = {"all", "none", "annotation", "gem", "community", "virome", "compare",
+               "taxonomy", "chimera", "euk_binning", "forecast", "pathways", "strains",
+               "pangenome", "singlem", "humann", "kraken2", "audit", "export"}
+    if choices - allowed:
+        raise ValueError("Unknown --analyses selection: " + ", ".join(sorted(choices - allowed)))
+    if plugins is None:
+        # The full and annotation profiles include all three plugins. A targeted
+        # request without annotation should not silently enable those branches.
+        plugins = "cazy,eggnog,kofam" if choices & {"all", "annotation"} else (
+            "kofam" if "pathways" in choices else "none"
+        )
+    plugin_list = [item.strip().lower() for item in plugins.split(",")]
+    if plugin_list in (["none"], [""]):
+        plugin_list = []
+    enabled_plugins = set(plugin_list)
+    if len(enabled_plugins) != len(plugin_list) or enabled_plugins - {"cazy", "eggnog", "kofam"}:
+        raise ValueError("--plugins expects none or a distinct subset of cazy,eggnog,kofam")
+
+    # Nextflow's all preset omits explicitly requested read profilers. The
+    # Python launcher has also historically enabled SingleM in the full preset.
+    full = "all" in choices
+    forecast = full or bool(choices & {"compare", "forecast"})
+    selected = {
+        "sylph_profile": forecast,
+        "forecast_recovery": forecast,
+        "singlem_profile": full or "singlem" in choices,
+        "singlem_appraise": full or "singlem" in choices,
+        "kraken2_profile": "kraken2" in choices,
+        "humann_profile": "humann" in choices,
+        "binning_euk": full or "euk_binning" in choices,
+        "gunc_chimera": full or "chimera" in choices,
+        "taxonomy_gtdbtk": full or "taxonomy" in choices,
+        "annotate_bakta": full or bool(choices & {"annotation", "pathways", "pangenome"} or enabled_plugins),
+        "annotate_eggnog": "eggnog" in enabled_plugins,
+        "annotate_dbcan": "cazy" in enabled_plugins,
+        "annotate_kofam": "kofam" in enabled_plugins,
+        "pathway_calibration": (full or "pathways" in choices) and "kofam" in enabled_plugins,
+        "pangenome_panaroo": full or "pangenome" in choices,
+        "gem_carveme": full or bool(choices & {"gem", "community"}),
+        "community_micom": full or "community" in choices,
+        "export_bundle": full or "export" in choices,
+    }
+    excluded = {step_id for step_id, enabled in selected.items() if not enabled}
+    if not full and "virome" not in choices:
+        excluded.update(spec.step_id for spec in STEP_REGISTRY if spec.stage_group == "virome")
+    return ",".join(requested), ",".join(plugin_list) or "none", excluded
+
+
 def evaluate_sample_step(
     spec: StepSpec,
     sample: dict[str, Any],
@@ -936,21 +1025,23 @@ def evaluate_sample_step(
     *,
     skip_mag_qc: bool = False,
     skip_mag_derep: bool = False,
+    excluded_steps: set[str] | None = None,
+    prebuilt_entry: bool = False,
 ) -> dict[str, Any]:
     """Classify a planned `(sample, step)` state deterministically."""
-    if skip_mag_qc and spec.step_id == "checkm2_mag":
+    skip_reason = None
+    if skip_mag_qc and spec.step_id == "quality_checkm2":
+        skip_reason = "Skipped CheckM2 MAG QC (--from-step / --skip-mag-qc)."
+    elif skip_mag_derep and spec.step_id == "derep_nrmag":
+        skip_reason = "Skipped MAG dereplication (--from-step / --skip-mag-derep)."
+    elif prebuilt_entry and sample["source"] in ("genome", "bins_dir") and spec.stage_group == "binning":
+        skip_reason = "Using pre-built MAGs at the requested --from-step entry."
+    elif excluded_steps and spec.step_id in excluded_steps:
+        skip_reason = "Not selected by the active --from-step, --analyses and --plugins options."
+    if skip_reason:
         return {
             "status": "skipped_by_user",
-            "reason": "Skipped CheckM2 MAG QC (--from-step / --skip-mag-qc).",
-            "tool": spec.tool_name,
-            "tool_version": spec.tool_version,
-            "depends_on": list(spec.depends_on),
-            "expected_outputs": [],
-        }
-    if skip_mag_derep and spec.step_id == "derep_nrmag":
-        return {
-            "status": "skipped_by_user",
-            "reason": "Skipped MAG dereplication (--from-step / --skip-mag-derep).",
+            "reason": skip_reason,
             "tool": spec.tool_name,
             "tool_version": spec.tool_version,
             "depends_on": list(spec.depends_on),
@@ -1056,6 +1147,7 @@ def build_auto_plan(
     executor: str = "local",
     runtime: str | None = None,
     stub_run: bool = False,
+    site_config: str | None = None,
 ) -> dict[str, Any]:
     """Build complete `OUTDIR/plan.json` and diff against any previous plan for incremental resume."""
     norm_step = from_step.strip().lower()
@@ -1064,8 +1156,9 @@ def build_auto_plan(
     prof = FROM_STEP_PROFILES[norm_step]
     eff_skip_qc = prof["skip_mag_qc"] if skip_mag_qc is None else bool(skip_mag_qc)
     eff_skip_derep = prof["skip_mag_derep"] if skip_mag_derep is None else bool(skip_mag_derep)
-    eff_analyses = analyses or prof["analyses"] or "all"
-    eff_plugins = plugins if plugins is not None else "cazy,eggnog,kofam"
+    eff_analyses, eff_plugins, excluded_steps = _auto_options(
+        analyses if analyses is not None else (prof["analyses"] or "all"), plugins
+    )
 
     eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run, allow_fallback=True)
     samples = discover_inputs(
@@ -1078,6 +1171,11 @@ def build_auto_plan(
     )
     eff_db_root = discover_default_db_root(db_root)
     dbs = scan_databases(eff_db_root, db_overrides)
+    host_index = (db_overrides or {}).get("host_index")
+    if not (host_index or site_config or os.getenv("METAVERITY_SITE_CONFIG") or os.getenv("METAUQ_SITE_CONFIG")):
+        excluded_steps.add("dehost_short")
+    if host_index and (not Path(host_index).is_file() or not Path(host_index).stat().st_size):
+        raise ValueError("--host-index requires a nonempty minimap2 index file")
 
     outdir = outdir.resolve()
     outdir.mkdir(parents=True, exist_ok=True)
@@ -1094,6 +1192,8 @@ def build_auto_plan(
         fps: dict[str, Any] = {}
         for k, fpath in sorted(sample["files"].items()):
             fps[k] = _stat_fingerprint(Path(fpath), compute_hash=hash_inputs)
+        if sample.get("accession"):
+            fps["accession"] = sample["accession"]
         sample_fps[sample["input_id"]] = fps
 
     per_sample_plan: dict[str, dict[str, Any]] = {}
@@ -1109,6 +1209,8 @@ def build_auto_plan(
                 dbs,
                 skip_mag_qc=eff_skip_qc,
                 skip_mag_derep=eff_skip_derep,
+                excluded_steps=excluded_steps,
+                prebuilt_entry=prof["default_fasta_role"] == "genome",
             )
             step_map[spec.step_id] = dec
             if dec["status"] in ("scheduled", "reused_existing") and spec.step_id not in selected_steps:
@@ -1147,6 +1249,8 @@ def build_auto_plan(
             "from_step": norm_step,
             "analyses": eff_analyses,
             "plugins": eff_plugins,
+            "enable_singlem": "singlem_profile" not in excluded_steps,
+            "enable_export": "export_bundle" not in excluded_steps,
             "skip_mag_qc": eff_skip_qc,
             "skip_mag_derep": eff_skip_derep,
             "auto_resume_detected": prev_plan is not None,
@@ -1299,9 +1403,11 @@ def launch_unified_auto(
     from src.metauq_index import evaluate_cohort_index
 
     repo = Path(__file__).resolve().parents[1]
-    eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run)
+    eff_runtime = resolve_container_runtime(runtime, stub_run=stub_run, allow_fallback=plan_only)
     default_exec = "slurm" if (shutil.which("sbatch") and not os.environ.get("SLURM_JOB_ID")) else "local"
     eff_exec = executor or os.environ.get("METAVERITY_EXECUTOR") or os.environ.get("METAUQ_EXECUTOR") or default_exec
+    if eff_exec not in {"local", "slurm"}:
+        raise ValueError("Invalid --executor or METAVERITY_EXECUTOR. Choose local or slurm.")
     eff_db_root = discover_default_db_root(db_root)
 
     plan = build_auto_plan(
@@ -1322,6 +1428,7 @@ def launch_unified_auto(
         executor=eff_exec,
         runtime=eff_runtime,
         stub_run=stub_run,
+        site_config=site_config,
     )
     session_dir = outdir.resolve() / ".metauq"
     csv_path = write_normalized_samplesheet(plan, session_dir / "auto_inputs.csv")
@@ -1364,8 +1471,8 @@ def launch_unified_auto(
         "enable_bin_refine": True,
         "enable_vrhyme": True,
         "enable_phamb": True,
-        "enable_singlem": True,
-        "enable_export": True,
+        "enable_singlem": exec_cfg["enable_singlem"],
+        "enable_export": exec_cfg["enable_export"],
         "assembly_mode": assembly_mode,
         "sr_assembler": sr_assembler,
         "bin_refiner": bin_refiner,
