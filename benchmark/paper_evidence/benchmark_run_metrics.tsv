@@ -6,3 +6,4 @@ Mori	nfcore_mag	9296186	3093	Workflow timer	6704568	COMPLETED	nfcore_mori/wallti
 PDAC6	nfcore_mag	9296188	17590	Workflow timer	9637556	COMPLETED	nfcore_pdac6/walltime.txt
 PDAC6	tofu_maapo	9306949	3359	A100 rescue for ERR9190650 only	13729780	COMPLETED	sacct
 PDAC6	atlas	9321800	6018	Six-sample retry from DAG check through MetaBAT2, no end trimming	42565876	COMPLETED	atlas_pdac6/retry_qtrim_off/walltime_9321800.txt
+PDAC6	metawrap	9321705+9334404	47732.96	Sum of completed stages across samples, two parallel slots, largest batch MaxRSS	37610564	RETRIED	metawrap_pdac6_run_metrics.tsv

@@ -33,26 +33,27 @@ Two samples contribute 18 reference genomes apiece. The pooled nrMAG catalog is 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | MetaVerity | 142 | 80 | 51 | 11 | 16.605 | 111/142 (78.2%) | — | — |
 | TOFU-MAaPO 1.6.0 | 122 | 74 | 43 | 5 | 27.134 | 104/122 (85.2%) | — | — |
+| metaWRAP 1.3.2 | 111 | 60 | 48 | 3 | 26.645 | 91/111 (82.0%) | 795.5 | 35.87 |
 | nf-core/mag 3.4.0 | 102 | 59 | 37 | 6 | 29.275 | 72/102 (70.6%) | 293.2 | 9.19 |
 | ATLAS 2.18.2 | 163 | 33 | 52 | 78 | 16.685 | 121/163 (74.2%) | 100.3 | 40.59 |
 
-| Sample | MetaVerity | TOFU-MAaPO 1.6.0 | nf-core/mag 3.4.0 | ATLAS 2.18.2 |
-| --- | ---: | ---: | ---: | ---: |
-| ERR9295257 | 11 | 8 | 9 | 14 |
-| ERR9295268 | 9 | 6 | 7 | 8 |
-| ERR9295240 | 7 | 5 | 6 | 8 |
-| ERR9295235 | 6 | 6 | 4 | 5 |
-| ERR9190650 | 74 | 66 | 53 | 87 |
-| ERR9190638 | 35 | 31 | 23 | 41 |
-| Outside previous zoom | 7 | 4 | 6 | 77 |
+| Sample | MetaVerity | TOFU-MAaPO 1.6.0 | metaWRAP 1.3.2 | nf-core/mag 3.4.0 | ATLAS 2.18.2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ERR9295257 | 11 | 8 | 9 | 9 | 14 |
+| ERR9295268 | 9 | 6 | 6 | 7 | 8 |
+| ERR9295240 | 7 | 5 | 4 | 6 | 8 |
+| ERR9295235 | 6 | 6 | 6 | 4 | 5 |
+| ERR9190650 | 74 | 66 | 60 | 53 | 87 |
+| ERR9190638 | 35 | 31 | 26 | 23 | 41 |
+| Outside previous zoom | 7 | 4 | 2 | 6 | 77 |
 
-The old zoom spanned 48–101.6% completeness and −0.3–10.6% contamination. Fig. 3e now displays the complete range. The vertical axis uses log(1 + contamination percentage). A dash in the resource table means no comparable six-sample measurement is available.
+The old zoom spanned 48–101.6% completeness and −0.3–10.6% contamination. Fig. 3e now displays the complete range. The vertical axis uses log(1 + contamination percentage). A dash in the resource table means no comparable six-sample measurement is available. Uniform scoring is timed separately from bin generation.
 
-- MetaVerity bins come from the six corresponding samples of the 16-sample run. The CheckM2 task hashes identify the exact FASTAs. All original IDs, completeness, contamination and N50 values were checked before scoring. GUNC 1.0.6 with proGenomes 2.1 scored the sample bins in job 9321718. The older 86/98 is for representatives from the PDAC-16 catalog with IDs from these six samples. It is excluded from the sample-bin comparison.
+- MetaVerity bins come from the six corresponding samples of the 16-sample run. The CheckM2 task hashes identify the exact FASTAs. All original IDs, completeness, contamination and N50 values were checked before scoring. GUNC 1.0.6 with proGenomes 2.1 scored the sample bins in job 9321718 (17 min 57 s, 14.41 GiB peak). The 98 overlapping scores and pass flags all agreed. The older 86/98 is for representatives from the PDAC-16 catalog with IDs from these six samples. It is excluded from the sample-bin comparison.
 - TOFU job 9296187 timed out at 6 h. Resumed mapping task e9/8f4023 staged ERR9295235 contigs with ERR9295240 reads, then failed to open the expected ERR9295235 read file. The assembly subworkflow uses unscoped Groovy variables. The staged mismatch is verified, but its exact cause was not independently isolated. The rescue used the compressed SemiBin2 output from output_bins instead of the empty output_recluster_bins export, retaining the five-binner comparison. A100 job 9306949 for ERR9190650 took 55 min 59 s and peaked at 13.09 GiB. This is one rescue job only.
 - All TOFU and nf-core/mag PDAC-6 CheckM2 and GUNC rows matched the original scoring reports. Both pipelines have a higher median N50 than MetaVerity. The nf-core/mag workflow timer excludes the subsequent uniform scoring step.
-- ATLAS job 9321710 stopped at MetaBAT2 after all six samples lost all reads at quality filtering. The separate retry 9321800 disabled end quality trimming for all samples and retained 96,949,368 of 110,309,140 reads entering BBDuk. Both configurations disabled pre-assembly correction and read merging. The [retention table](atlas_pdac6_retention.tsv) records both attempts. All 163 native sample-level MetaBAT2 bins were evaluated by CheckM2 and GUNC in job 9321814. The timer covers only the successful retry to the binning endpoint. The 77 bins outside the previous zoom include 61 below 48% completeness and 16 above 10.6% contamination. ATLAS returned more bins than MetaVerity but fewer HQ bins. Its unrefined output differs from a quality-filtered endpoint.
-- metaWRAP job array 9321705 uses the native 50/10 refinement output, so its initial selection differs from the other pipelines. Each array task requests 16 threads and 128 GiB. A verified six-sample score is pending.
+- ATLAS job 9321710 stopped at MetaBAT2 after all six samples lost all reads at quality filtering. The separate retry 9321800 disabled end quality trimming for all samples and retained 96,949,368 of 110,309,140 reads entering BBDuk. Both configurations disabled pre-assembly correction and read merging. The [retention table](atlas_pdac6_retention.tsv) records both attempts. All 163 native sample-level MetaBAT2 bins were evaluated by CheckM2 and GUNC in job 9321814 (27 min 2 s). The timer covers only the successful retry to the binning endpoint. The 77 bins outside the previous zoom include 61 below 48% completeness and 16 above 10.6% contamination. ATLAS returned more bins than MetaVerity but fewer HQ bins. Its unrefined output differs from a quality-filtered endpoint.
+- metaWRAP job array 9321705 used two parallel slots with 16 workflow threads and 128 GiB each. The largest sample (ERR9190650) reached the six-hour limit during refinement. Job 9334404 repeated only refinement on the three existing bin sets, leaving the incomplete attempt untouched. Job 9334405 scored the six completed outputs (21 min 9 s). The native 50/10 selection used CheckM before independent CheckM2 and GUNC scoring, so LQ bins are possible under the latter criteria. Its median N50 exceeds that of MetaVerity. The [sample timers](metawrap_pdac6_run_metrics.tsv) sum to 795.5 minutes across completed stages. This excludes input decompression and the interrupted refinement. Slurm times sum to 894.4 minutes including setup and the interrupted run. Both sums include concurrent tasks. Neither is a single elapsed wall time. MaxRSS is the largest individual batch step.
 - No metaFun installation was found in the checked offline competitor and container directories. No metaFun software was downloaded.
 
 ## Representative-level correction and manuscript follow-up

@@ -2,6 +2,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -53,7 +55,8 @@ class BenchmarkFigureTests(unittest.TestCase):
 
     def test_previous_zoom_counts_by_pipeline(self):
         for key, expected in {"metauq": (142, 80, 51, 11, 7), "tofu_maapo": (122, 74, 43, 5, 4),
-                              "nfcore_mag": (102, 59, 37, 6, 6), "atlas": (163, 33, 52, 78, 77)}.items():
+                              "nfcore_mag": (102, 59, 37, 6, 6), "atlas": (163, 33, 52, 78, 77),
+                              "metawrap": (111, 60, 48, 3, 2)}.items():
             d = self.pdac[key]
             outside = self.f.outside_zoom(d)
             self.assertEqual((len(d), *self.f.quality_tiers(d), len(outside)), expected)
@@ -71,6 +74,20 @@ class BenchmarkFigureTests(unittest.TestCase):
         self.assertTrue(retry.bin_fastas.eq(bins["sample"].value_counts()).all())
         self.assertEqual(bins.gunc_pass.sum(), 121)
 
+    def test_metawrap_counts_and_stage_timers_include_the_retry_once(self):
+        runs = table("metawrap_pdac6_run_metrics")
+        completed = runs[runs.job_state.eq("COMPLETED")].set_index("sample")
+        bins = self.pdac["metawrap"]
+        self.assertTrue(completed.index.is_unique)
+        self.assertTrue(completed.bins.eq(bins["sample"].value_counts()).all())
+        self.assertEqual(bins.gunc_pass.sum(), 91)
+        stages = ["assembly_seconds", "binning_seconds", "refinement_seconds"]
+        self.assertTrue(runs.groupby("sample")[stages].count().eq(1).all().all())
+        metrics = table("benchmark_run_metrics").set_index(["cohort", "pipeline"])
+        timer = metrics.loc[("PDAC6", "metawrap")]
+        self.assertAlmostEqual(timer.seconds, runs[stages].sum().sum())
+        self.assertEqual(timer.job_maxrss_kib, runs.maxrss_kib.max())
+
     def test_sample_scores_reproduce_shared_representative_scores(self):
         original = table("metaverity_pdac16_gunc").set_index("genome")
         scored = self.pdac["metauq"].set_index("bin_id")
@@ -86,6 +103,21 @@ class BenchmarkFigureTests(unittest.TestCase):
         self.assertIn("MetaVerity 111/142", legend)
         selection.pop("metauq")
         self.assertIn("10 bins lie outside the previous zoom", self.f.benchmark_legend(selection))
+
+    def test_benchmark_scatter_covers_every_bin_and_legend_matches(self):
+        f = self.f
+        with TemporaryDirectory() as tmp, patch.object(f, "FIG_DIR", Path(tmp)), patch.object(f, "save_fig") as saved:
+            f.build_fig3_competitor_benchmark()
+            fig = saved.call_args.args[0]
+            self.addCleanup(f.plt.close, fig)
+            scatter, = [ax for ax in fig.axes if ax.get_xlabel() == "Completeness (%)"]
+            self.assertEqual(len(scatter.collections), len(self.pdac))
+            self.assertEqual(sum(len(c.get_offsets()) for c in scatter.collections), 640)
+            for series in scatter.collections:
+                for x, y in series.get_offsets():
+                    self.assertTrue(scatter.viewLim.contains(x, y))
+            generated = (Path(tmp) / "Fig3_legend.md").read_text()
+        self.assertEqual(generated, (f.FIG_DIR / "Fig3_legend.md").read_text())
 
     def test_sample_bin_ids_and_flags_are_complete(self):
         for d in self.pdac.values():

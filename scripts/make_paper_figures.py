@@ -475,10 +475,10 @@ def benchmark_data():
     mori, pdac, stats = {}, {}, {}
     for key, (_, stem, _, _) in BENCHMARK_ARMS.items():
         path = EVIDENCE_DIR / f"{stem}_pdac6_per_bin.tsv"
-        if path.exists() or key in ("metauq", "nfcore_mag", "tofu_maapo"):
-            df = pd.read_csv(path, sep="\t").rename(columns={"bin": "bin_id"})
-            validate_bins(df, "metaverity" if key == "metauq" else key, PDAC_SAMPLES)
-            pdac[key] = df
+        # All five endpoints are now part of the comparison. A missing table is an error.
+        df = pd.read_csv(path, sep="\t").rename(columns={"bin": "bin_id"})
+        validate_bins(df, "metaverity" if key == "metauq" else key, PDAC_SAMPLES)
+        pdac[key] = df
 
         if key == "atlas":
             continue
@@ -521,7 +521,7 @@ def benchmark_legend(pdac):
 
 **d–f, PDAC-6.** **d**, Each group gives the number of bins before dereplication. The final four digits identify {", ".join(PDAC_SAMPLES)} in order. **e**, All {sum(map(len, pdac.values()))} CheckM2 results are plotted. The contamination axis uses log(1 + percentage), with ticks in original units. Shading marks the HQ thresholds. The previous zoom covered {limits}. **{total} bins lie outside the previous zoom ({details}).** Of these, {low} are low quality. All bins contribute to panels d–f. **f**, Bar segments show mutually exclusive tiers. HQ requires ≥90% completeness and ≤5% contamination. MQ requires ≥50% completeness and ≤10% contamination after excluding HQ. LQ comprises the remainder. Diamonds count bins that pass GUNC across all tiers ({passes}). The 86/98 result for a subset of the PDAC-16 representative catalog uses a different denominator and is excluded.
 
-**Run scope.** ATLAS was rerun without end quality trimming after filtering removed all reads. Its sample-level MetaBAT2 output precedes refinement. TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. TOFU and nf-core/mag had higher median N50 on PDAC-6 and shorter recorded Mori runtimes than MetaVerity. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
+**Run scope.** ATLAS was rerun without end quality trimming after filtering removed all reads. The ATLAS endpoint is unrefined MetaBAT2 output. metaWRAP applied its native 50/10 refinement filter. ERR9190650 timed out at six hours during metaWRAP refinement and resumed from the completed binning outputs. TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. All four other methods had higher median N50 on PDAC-6 than MetaVerity. TOFU and nf-core/mag had shorter recorded Mori runtimes. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
 """
 
 
