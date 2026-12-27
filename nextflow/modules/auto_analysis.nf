@@ -251,7 +251,8 @@ process AUTO_METAEUK_MAG {
     path proteins, stageAs: 'reference/*'
 
     output:
-    tuple val(meta), path("${meta.id}.fas"), path("${meta.id}.gff"), emit: genes
+    tuple val(meta), path("${meta.id}.fas"), path("${meta.id}.headersMap.tsv"), emit: genes
+    path "${meta.id}.gff", optional: true, emit: coordinates
 
     script:
     """
@@ -261,12 +262,19 @@ process AUTO_METAEUK_MAG {
         *) ln -s "\${input[0]}" input.fna ;;
     esac
     metaeuk easy-predict input.fna reference/* '${meta.id}' metaeuk_tmp --threads ${task.cpus}
+    # MetaEuk 4 in the EukCC image writes a mapping per protein and no GFF.
+    proteins_count=\$(awk '/^>/ {n++} END {print n+0}' '${meta.id}.fas')
+    mapping_count=\$(awk 'NF {n++} END {print n+0}' '${meta.id}.headersMap.tsv')
+    if [[ "\$proteins_count" != "\$mapping_count" ]]; then
+        echo 'MetaEuk protein and header-map counts differ' >&2
+        exit 1
+    fi
     """
 
     stub:
     """
     printf '>protein\nMKA\n' > '${meta.id}.fas'
-    printf '##gff-version 3\n' > '${meta.id}.gff'
+    printf 'protein\\t1\\n' > '${meta.id}.headersMap.tsv'
     """
 }
 

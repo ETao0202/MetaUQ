@@ -154,6 +154,8 @@ The registry groups alternative tools and entry routes. See the [verification no
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
 | **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Available by input and configuration |
 
+The optional `strains` process writes a per-input `*_strain_status.tsv`. The pinned inStrain runtime on OSC lacks CoPTR. Its status is `missing_tool` and no CoPTR table is published. Earlier runs could emit a header-only table.
+
 > Additional **10+ extended modules** wired in `nextflow/modules/pro_modules.nf` / `v1_reference_stack.nf` (not yet enabled by default in `metaverity auto`): `AMRFinderPlus`, `MOB-suite`, `SpacePHARER`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`, `MetaCHIP` (HGT), `inStrain` / `CoPTR` (strains/growth), `gutSMASH` / `antiSMASH` (BGCs), and `EukDetect` (eukaryote taxonomy).
 
 ---

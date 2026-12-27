@@ -140,6 +140,33 @@ nextflow run empty_contigs.nf -c resources.config --min_contig_len 1000 \
 grep -Fx 'no_eligible_contigs' empty_contigs/v1_genomad/small_genomad_status.tsv
 test ! -s empty_contigs/v1_genomad/small_viruses.fa
 
+# Missing optional CheckM2 data must not manufacture scores or break a strict join.
+mkdir empty_db
+nextflow run "$repo/main.nf" -c resources.config --mode auto --input genome.fa \
+    --auto_domain bacteria --auto_analyses none --skip_missing_dbs true \
+    --skip_mag_derep true --auto_db_root "$PWD/empty_db" --outdir no_checkm
+grep -F $'\tcheckm2\tmissing_database\t' no_checkm/auto/status.tsv
+if grep -Eq $'\t(checkm2\t(passed_threshold|below_quality_gate)|catalog\trepresentative)\t' no_checkm/auto/status.tsv; then
+    echo "Unexpected quality decision without CheckM2 data" >&2
+    exit 1
+fi
+
+# Empty membership and a missing optional executable are distinct from data.
+if ! command -v coptr >/dev/null 2>&1; then
+cat > missing_tool.nf <<NF
+include { V1_INSTRAIN_COPTR_STRAINS } from '$repo/nextflow/modules/pro_modules'
+workflow {
+    V1_INSTRAIN_COPTR_STRAINS(Channel.of(tuple([id: 'empty'], file('empty.bam'), file('empty.bai'), file('empty.fa'), file('membership.tsv'))))
+}
+NF
+touch empty.bam empty.bai empty.fa
+printf 'contig\tbin\n' > membership.tsv
+nextflow run missing_tool.nf -c resources.config --outdir toolcheck -ansi-log false --metauq_container ''
+grep -Fx $'inStrain\tmissing_input' toolcheck/v1_strain_growth/empty_strain_status.tsv
+grep -Fx $'CoPTR\tmissing_tool' toolcheck/v1_strain_growth/empty_strain_status.tsv
+test ! -e toolcheck/v1_strain_growth/empty_coptr.tsv
+fi
+
 # The real MICOM invocation must recognize unmatched catalogue IDs as missing evidence.
 cat > unmatched.nf <<NF
 include { V1_MICOM_COMMUNITY_FBA } from '$repo/nextflow/modules/pro_modules'
@@ -161,6 +188,7 @@ def rows(result):
     with (Path(result) / "auto/status.tsv").open() as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
 
+assert any(Path("mixed/auto/eukaryotic_genes").glob("*.headersMap.tsv"))
 mixed = rows("mixed")
 modeled = {"short", "hifi", "ont", "bacterium", "contigs", "sra"}
 assert {r["sample_id"] for r in mixed if r["stage"] == "gem"} == modeled

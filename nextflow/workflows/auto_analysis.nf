@@ -930,6 +930,7 @@ workflow AUTO_ANALYSIS {
                 taxonomyDb: taxonomyDb, chimeraDb: chimeraDb,
                 bacterialEggnog: bacterialEggnog, dbcan: dbcan, kofam: kofam,
                 singlemDb: singlemDb, humannDb: humannDb, kraken2Db: kraken2Db,
+                prok: prok, bacteria: bacteria,
                 metaeuk: eukProteinPath?.exists() ? eukProteinPath : noDb,
                 eggnog: eggnogPath?.exists() ? eggnogPath : noDb]
     }
@@ -1279,7 +1280,10 @@ workflow AUTO_ANALYSIS {
                 tuple(vals[iName], [vals[iComp].toBigDecimal(), vals[iCont].toBigDecimal()])
             }
         }
-        scored = typed.prok.map { meta, genome -> tuple(meta.id, meta, genome) }
+        // Only expect scores for candidates that had a database. Keep the strict
+        // join so a partial report from a real CheckM2 task still fails.
+        scored = typed.prok.combine(checkmRefineDbCh)
+            .map { meta, genome, db -> tuple(meta.id, meta, genome) }
             .join(batchScores, failOnMismatch: true, failOnDuplicate: true)
             .map { id, meta, genome, scores ->
                 def passes = scores[0] >= params.mag_min_completeness.toString().toBigDecimal() &&
@@ -1514,8 +1518,8 @@ workflow AUTO_ANALYSIS {
     AUTO_METAEUK_MAG(eukScored.filter { id, meta, genome, quality, doGenes, doFunc -> doGenes }
         .map { id, meta, genome, quality, doGenes, doFunc -> tuple(meta, genome) }, resolved.map { it.metaeuk })
     AUTO_EUK_FUNCTION(AUTO_METAEUK_MAG.out.genes.combine(resolved.map { it.eukFunctions })
-        .filter { meta, proteins, gff, doFunc -> doFunc && proteins.size() > 0 }
-        .map { meta, proteins, gff, doFunc -> tuple(meta, proteins) }, resolved.map { it.eggnog })
+        .filter { meta, proteins, headerMap, doFunc -> doFunc && proteins.size() > 0 }
+        .map { meta, proteins, headerMap, doFunc -> tuple(meta, proteins) }, resolved.map { it.eggnog })
 
     if (analyses.contains('audit') || params.cohort_summary.toString() == 'true') {
         auditInputs = Channel.empty()
@@ -1560,10 +1564,10 @@ workflow AUTO_ANALYSIS {
             resolved.flatMap { info ->
                 def misses = []
                 if (!workflow.stubRun) {
-                    if (info.checkm.name == 'NO_FEATURES' && params.skip_mag_qc.toString() != 'true') misses << autoStatus(cohortMeta, 'checkm2', 'missing_database')
+                    if (info.prok && info.checkm.name == 'NO_FEATURES' && params.skip_mag_qc.toString() != 'true') misses << autoStatus(cohortMeta, 'checkm2', 'missing_database')
                     if (info.taxonomyDb.name == 'NO_FEATURES' && analyses.contains('taxonomy')) misses << autoStatus(cohortMeta, 'taxonomy', 'missing_database')
                     if (info.chimeraDb.name == 'NO_FEATURES' && analyses.contains('chimera')) misses << autoStatus(cohortMeta, 'chimera', 'missing_database')
-                    if (info.bakta.name == 'NO_FEATURES' && (analyses.contains('annotation') || plugins)) misses << autoStatus(cohortMeta, 'bakta', 'missing_database')
+                    if (info.bacteria && info.bakta.name == 'NO_FEATURES' && (analyses.contains('annotation') || plugins)) misses << autoStatus(cohortMeta, 'bakta', 'missing_database')
                     if (info.genomad.name == 'NO_FEATURES' && analyses.contains('virome')) misses << autoStatus(cohortMeta, 'virome', 'missing_database')
                     if (info.checkv.name == 'NO_FEATURES' && analyses.contains('virome')) misses << autoStatus(cohortMeta, 'checkv', 'missing_database')
                 }
@@ -1619,7 +1623,7 @@ workflow AUTO_ANALYSIS {
             eukScored.filter { id, meta, genome, quality, doGenes, doFunc -> !doGenes && analyses.contains('annotation') }
                 .map { id, meta, genome, quality, doGenes, doFunc -> autoStatus(meta, 'metaeuk', 'missing_reference') },
             AUTO_METAEUK_MAG.out.genes.combine(resolved.map { it.eukFunctions })
-                .map { meta, proteins, gff, doFunc ->
+                .map { meta, proteins, headerMap, doFunc ->
                     autoStatus(meta, 'metaeuk', proteins.size() > 0 ? 'produced' : 'no_predicted_genes',
                         doFunc ? 'eggnog_configured' : 'eggnog_database_unavailable')
                 },

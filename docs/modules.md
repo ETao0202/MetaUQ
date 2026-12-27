@@ -88,7 +88,7 @@ See the [Tiara documentation](https://ibe-uw.github.io/tiara/) and
 | DRAM 1.5.0 | Bins and configured DRAM databases | Gene functional annotations and a spreadsheet describing metabolic potential | `--enable_dram` |
 | dbCAN 4.1.4 | Bins and compatible dbCAN databases | Candidate carbohydrate-active enzymes and related annotations | The `--enable_bgc` branch calls dbCAN for carbohydrate functions |
 | Bakta 1.12.2 | Bacterial catalogue MAG FASTAs and the Bakta database | GFF3 gene and feature annotations for each genome | First stage of `--enable_pangenome` |
-| MetaEuk | Eukaryotic MAG FASTA and a reference protein FASTA | Predicted proteins and GFF gene coordinates | Automatic eukaryotic annotation with `--metaeuk_proteins`, in the EukCC 2.3.1 image |
+| MetaEuk | Eukaryotic MAG FASTA and a reference protein FASTA | Predicted proteins and a matching header map. GFF coordinates are published only when the tool writes them | Automatic eukaryotic annotation with `--metaeuk_proteins`, in the EukCC 2.3.1 image |
 | eggNOG-mapper 2.1.13 | Predicted proteins and an eggNOG database | Functional ortholog annotations per protein | After MetaEuk in `--mode auto`, with `--eggnog_db` |
 | KofamScan 1.3.0 | Bakta protein FASTA, KO profiles and score thresholds | KEGG Orthology profile matches | `--auto_mag_plugins kofam` |
 | Panaroo 1.5.0 | GFF3 annotations from at least two genomes | A gene family presence–absence matrix | After Bakta on the pangenome route. Choose related genomes for interpretation |

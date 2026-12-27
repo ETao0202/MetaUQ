@@ -104,7 +104,7 @@ class TestPlanConsistency(unittest.TestCase):
         self.assertIn("annotate_dbcan", plan["selected_steps"])
         self.assert_skipped(plan, "annotate_eggnog", "annotate_kofam")
 
-    def test_correction_is_opt_in_and_the_plan_records_it(self):
+    def test_skipping_correction_is_opt_in_and_the_plan_records_it(self):
         self.assertFalse(self.plan()["execution"]["metaspades_only_assembler"])
         with self.assertRaisesRegex(ValueError, "requires --sr-assembler"):
             self.plan(metaspades_only_assembler=True)

@@ -714,36 +714,47 @@ process V1_INSTRAIN_COPTR_STRAINS {
 
     output:
     tuple val(meta), path("${meta.id}_instrain"),  emit: instrain_dir
-    tuple val(meta), path("${meta.id}_coptr.tsv"), emit: coptr_ptr
+    tuple val(meta), path("${meta.id}_coptr.tsv"), optional: true, emit: coptr_ptr
+    tuple val(meta), path("${meta.id}_strain_status.tsv"), emit: strain_status
 
     script:
     """
     mkdir -p ${meta.id}_instrain
     awk -F'\\t' 'NR>1 {print \$1"\\t"\$2}' ${contig2bin} > ${meta.id}.stb
+    profile_state=missing_input
     if [ -s ${meta.id}.stb ]; then
         if ! inStrain profile ${bam} ${contigs} -o ${meta.id}_instrain -p ${task.cpus} -s ${meta.id}.stb > instrain.log 2>&1; then
             cat instrain.log >&2
-            if ! grep -qiE "IndexError: list index out of range|no genes were profiled" instrain.log; then
+            if ! grep -qi "no genes were profiled" instrain.log; then
                 exit 1
             fi
-            echo "inStrain yielded 0 covered binned scaffolds; emitting empty directory." >&2
+            profile_state=no_genes_profiled
         else
+            profile_state=completed
             cat instrain.log >&2
         fi
     else
         echo "inStrain skipped: empty contig2bin mapping (${meta.id}.stb)." >&2
     fi
+    ptr_state=missing_tool
     if command -v coptr >/dev/null 2>&1; then
-        coptr estimate --bam ${bam} -o ${meta.id}_coptr.tsv || touch ${meta.id}_coptr.tsv
+        coptr estimate --bam ${bam} -o ${meta.id}_coptr.tsv
+        if ! awk 'NR > 1 && NF {found=1} END {exit !found}' "${meta.id}_coptr.tsv"; then
+            echo "CoPTR returned no data rows" >&2
+            exit 1
+        fi
+        ptr_state=completed
     else
-        printf 'genome\\tlog2_ptr\\n' > ${meta.id}_coptr.tsv
+        echo "CoPTR is unavailable in this runtime" >&2
     fi
+    printf 'tool\\tstatus\\ninStrain\\t%s\\nCoPTR\\t%s\\n' "\$profile_state" "\$ptr_state" > "${meta.id}_strain_status.tsv"
     """
 
     stub:
     """
     mkdir -p ${meta.id}_instrain
     echo "stub" > ${meta.id}_instrain/genome_info.tsv
+    printf 'tool\\tstatus\\ninStrain\\tstub\\nCoPTR\\tstub\\n' > "${meta.id}_strain_status.tsv"
     printf 'genome\\tlog2_ptr\\nbin.0\\t0.65\\n' > ${meta.id}_coptr.tsv
     """
 }

@@ -9,7 +9,7 @@ Inspect the individual entries in `cohort_index.json` and the task trace before
 interpreting a group in `cohort_summary.tsv`. For automated checks use the
 [Actions page](https://github.com/ETao0202/MetaUQ/actions) for the relevant commit.
 Branch pushes test the revision-specific image. Promoting a verified image to
-release tags requires a release tag push or a manual publish workflow run.
+release tags requires a tag matching `v<VERSION>` or a manual publish run on `main`.
 
 ## Read profiler databases
 
