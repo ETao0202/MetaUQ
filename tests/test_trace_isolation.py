@@ -50,6 +50,29 @@ class TraceIsolationTests(unittest.TestCase):
         with (self.out / "cohort_summary.tsv").open(encoding="utf-8") as stream:
             return list(csv.DictReader(stream, delimiter="\t"))
 
+    def test_library_checkm2_batch_does_not_leak_to_parent(self):
+        self.write("auto/quality/A__lib.batch_checkm2.tsv", "Name\tCompleteness\nA__lib__bin1\t99\n")
+        rows = self.index(["A", "A__lib"], "quality_checkm2")["samples"]
+        self.assertEqual(rows["A"]["steps"]["quality_checkm2"]["state"], "missing_input")
+        self.assertEqual(rows["A__lib"]["steps"]["quality_checkm2"]["state"], "valid_product")
+
+    def test_eukaryotic_annotation_requires_data_after_comments(self):
+        report = self.write("auto/eukaryotic_functions/A__input.emapper.annotations", "#query\tseed\n")
+        def state():
+            return self.index(["A"], "annotate_eggnog")["samples"]["A"]["steps"]["annotate_eggnog"]["state"]
+        self.assertEqual(state(), "failed")
+        report.write_text("#query\tseed\nentry\tmatch\n")
+        self.assertEqual(state(), "valid_product")
+
+    def test_remag_zero_needs_matching_status_and_trace(self):
+        self.write("auto/status.tsv",
+                   "A\tA\tshort\teukaryote\teuk_binning\tno_bins\n"
+                   "B\tB\tshort\teukaryote\teuk_binning\tno_bins\n")
+        self.trace("AUTO_ANALYSIS:AUTO_REMAG (A)\tCOMPLETED\t0\t1")
+        rows = self.index(["A", "B"], "binning_euk")["samples"]
+        self.assertEqual(rows["A"]["steps"]["binning_euk"]["state"], "measured_zero")
+        self.assertEqual(rows["B"]["steps"]["binning_euk"]["state"], "missing_input")
+
     def test_unrelated_last_row_cannot_invent_success_or_failure(self):
         for status in ("COMPLETED\t0", "FAILED\t1"):
             with self.subTest(status=status):

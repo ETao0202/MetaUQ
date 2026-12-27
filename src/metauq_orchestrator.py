@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -835,6 +836,7 @@ def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] 
         "gunc_db": ("gunc_db/gunc_db_progenomes2.1.dmnd", None),
         "bakta_db": ("bakta_db", "version.json"),
         "eggnog_db": ("eggnog_db", "eggnog.db"),
+        "metaeuk_proteins": ("metaeuk_proteins.faa", None),
         "dbcan_db": ("dbcan_db", "CAZy.dmnd"),
         "kofam_db": ("kofam_db", "ko_list"),
         "genomad_db": ("genomad_db", "version.txt"),
@@ -863,6 +865,8 @@ def scan_databases(db_root: str | Path | None, overrides: dict[str, str | None] 
                         break
             elif key == "checkm2_db" and cand.is_file():
                 avail = cand.stat().st_size > 0
+            elif key == "metaeuk_proteins":
+                avail = cand.is_file() and cand.stat().st_size > 0
             elif marker:
                 if cand.is_dir() and (cand / marker).exists():
                     avail = True
@@ -1209,6 +1213,14 @@ def build_auto_plan(
         iid = sample["input_id"]
         step_map: dict[str, Any] = {}
         for spec in STEP_REGISTRY:
+            if spec.step_id == "annotate_eggnog" and sample["domain"] == "eukaryote":
+                # The eukaryotic route receives its proteins from MetaEuk.
+                spec = replace(
+                    spec, required_slots=("euk_genomes",), depends_on=("quality_eukcc",),
+                    required_dbs=("eggnog_db", "metaeuk_proteins"),
+                    process_names=("AUTO_EUK_FUNCTION",),
+                    output_globs=tuple(p for p in spec.output_globs if "eukaryotic_functions" in p),
+                )
             dec = evaluate_sample_step(
                 spec,
                 sample,
@@ -1220,7 +1232,11 @@ def build_auto_plan(
                 prebuilt_entry=prof["default_fasta_role"] == "genome",
             )
             step_map[spec.step_id] = dec
-            if dec["status"] in ("scheduled", "reused_existing") and spec.step_id not in selected_steps:
+            if dec["status"] in ("scheduled", "reused_existing") and spec.step_id in selected_steps:
+                current = selected_steps[spec.step_id]
+                for key in ("depends_on", "required_dbs", "process_names"):
+                    current[key] = list(dict.fromkeys([*current[key], *getattr(spec, key)]))
+            elif dec["status"] in ("scheduled", "reused_existing"):
                 selected_steps[spec.step_id] = {
                     "step_id": spec.step_id,
                     "tool": spec.tool_name,

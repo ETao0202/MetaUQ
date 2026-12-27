@@ -104,6 +104,20 @@ class TestPlanConsistency(unittest.TestCase):
         self.assertIn("annotate_dbcan", plan["selected_steps"])
         self.assert_skipped(plan, "annotate_eggnog", "annotate_kofam")
 
+    def test_yeast_annotation_uses_the_eukaryotic_reference(self):
+        def plan():
+            return auto.build_auto_plan(str(self.input), self.out, domain="eukaryote",
+                                        input_role="genome", analyses="annotation",
+                                        db_root=self.db, runtime="none")
+        result = plan()["per_sample_plan"]["sample"]["annotate_eggnog"]
+        self.assertEqual(result["status"], "missing_database")
+        self.assertIn("metaeuk_proteins", result["reason"])
+        self.scan.return_value["metaeuk_proteins"] = {"available": True}
+        result = plan()["per_sample_plan"]["sample"]["annotate_eggnog"]
+        self.assertEqual(result["status"], "scheduled")
+        self.assertEqual(result["depends_on"], ["quality_eukcc"])
+        self.assertEqual(result["expected_outputs"], ["auto/eukaryotic_functions/sample*.emapper.annotations"])
+
     def test_skipping_correction_is_opt_in_and_the_plan_records_it(self):
         self.assertFalse(self.plan()["execution"]["metaspades_only_assembler"])
         with self.assertRaisesRegex(ValueError, "requires --sr-assembler"):

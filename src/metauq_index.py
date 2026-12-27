@@ -204,6 +204,16 @@ def _validate_artifact(paths: list[Path], rule: str, input_id: str = "") -> tupl
     if first.is_dir():
         return "valid_product", f"Verified directory ({len(list(first.iterdir()))} entries)"
 
+    if rule == "eggnog_annotations":
+        # Header and footer comments alone are not annotation evidence.
+        for path in existing:
+            if not path.is_file():
+                return "empty_artifact", "Expected an eggNOG annotation file"
+            with path.open(encoding="utf-8", errors="replace") as stream:
+                if not any(line.strip() and not line.startswith("#") and "\t" in line for line in stream):
+                    return "empty_artifact", "No eggNOG annotation rows"
+        return "valid_product", "Verified eggNOG annotation rows"
+
     if rule == "nonempty_fasta":
         text = first.read_text(encoding="utf-8", errors="replace")
         has_seq = any(ln.startswith(">") for ln in text.splitlines()) and any(
@@ -368,6 +378,9 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
                             zero_reason = "No passing MAGs, confirmed by the header-only abundance table"
             if spec.step_id == "binning_prok" and not disk_matches and events.get("binning") == "no_bins":
                 zero_reason = "No bins recorded for this input"
+            if (spec.step_id == "binning_euk" and not disk_matches and trace_ok
+                    and events.get("euk_binning") == "no_bins"):
+                zero_reason = "No eukaryotic bins recorded for this input"
             if zero_reason:
                 sample_steps[spec.step_id] = {
                     "state": "measured_zero",
