@@ -154,7 +154,7 @@ The registry groups alternative tools and entry routes. See the [verification no
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
 | **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Available by input and configuration |
 
-The optional `strains` process writes a per-input `*_strain_status.tsv`. The pinned inStrain runtime on OSC lacks CoPTR. Its status is `missing_tool` and no CoPTR table is published. Earlier runs could emit a header-only table.
+The optional `strains` process writes a per-input `*_strain_status.tsv`. The pinned inStrain runtime on OSC lacks CoPTR. That runtime reports `missing_tool`. A separate installation of CoPTR 1.1.4 reports `unsupported_cli` because the legacy interface is incompatible. Neither state produces a CoPTR table. [Standalone numerical tests](docs/osc-verification.md#separate-tool-checks) do not verify the full integration.
 
 > Additional **10+ extended modules** wired in `nextflow/modules/pro_modules.nf` / `v1_reference_stack.nf` (not yet enabled by default in `metaverity auto`): `AMRFinderPlus`, `MOB-suite`, `SpacePHARER`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`, `MetaCHIP` (HGT), `inStrain` / `CoPTR` (strains/growth), `gutSMASH` / `antiSMASH` (BGCs), and `EukDetect` (eukaryote taxonomy).
 
@@ -202,7 +202,7 @@ Outputs `results_metauq_smoke/05_cohort_audit/cohort_evidence_summary.tsv`.
 ## 8. Known Boundaries & Honest Scope Notes
 
 - [GitHub Actions](https://github.com/ETao0202/MetaUQ/actions) reports checks by commit. The automated tests include small real controls and simulated workflows. Neither covers every configuration.
-- Database-backed checks on OSC and tests of missing or incompatible data are recorded separately in [Verification](docs/verification.md).
+- The [OSC verification report](docs/osc-verification.md) links the job records, per-step outcomes and untested routes. See [Verification](docs/verification.md) for database compatibility.
 - The pinned HUMAnN 3.9 container requires matching ChocoPhlAn, UniRef and MetaPhlAn releases. All three are checked when the local MetaPhlAn directory is present.
 - **`MICOM` solver & diet medium**: the open container ships `GLPK` (LP FBA). For strict dietary flux quantification, supply a complete `AGORA2` medium TSV via `micom_medium.tsv` (otherwise MetaVerity uses `assets/default_micom_medium.tsv` with `-1.0` trace background labeled `lp_fba_supplemented`).
 - **Virome gaps**: standalone viral de novo assembly (`virome_assembly`) and cross-sample vOTU dereplication are not yet bundled.

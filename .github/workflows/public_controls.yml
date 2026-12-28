@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - 'benchmark/public_controls/**'
+      - 'benchmark/paper_evidence/osc_*.tsv'
+      - 'tests/test_osc_evidence.py'
       - '.github/workflows/public_controls.yml'
   pull_request:
     paths:
       - 'benchmark/public_controls/**'
+      - 'benchmark/paper_evidence/osc_*.tsv'
+      - 'tests/test_osc_evidence.py'
       - '.github/workflows/public_controls.yml'
   workflow_dispatch:
 
@@ -42,3 +46,7 @@ jobs:
             --threads 2 --outdir "$RUNNER_TEMP/metauq-benchmark-controls"
           test -s "$RUNNER_TEMP/metauq-benchmark-controls/checks.tsv"
           test -z "$(find "$RUNNER_TEMP/metauq-benchmark-controls" -name '*.html' -print -quit)"
+      - name: Check the fresh scores against the OSC control definitions
+        env:
+          METAVERITY_PUBLIC_CHECKS: ${{ runner.temp }}/metauq-benchmark-controls/checks.tsv
+        run: python3 -m unittest discover -s tests -p 'test_osc_evidence.py'

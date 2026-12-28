@@ -1,0 +1,9 @@
+job	tool	version	scope	observed	slurm_state	slurm_exit	elapsed	log_sha256
+9344427	CoPTR	absent	runtime_guard	missing_tool	COMPLETED	0:0	00:00:08	163411131bed40b880218fb77e08389d7cc882dacf055e0e982941e542344e3e
+9369295	LorBin	0.1.0	software_test	cli_math_file_io	COMPLETED	0:0	00:00:22	205fab895922c7da9453bf6041b33b20008b7ff29ea9b0b1ec10dfaf1efb5e8e
+9369296	CoPTR	1.1.4	software_test	two_format_tests	COMPLETED	0:0	00:00:26	2938ea70b182de69c8a4925b70974115382f683d3ec6952922fa550717bd4a8d
+9369313	LorBin	0.1.0	software_test	pinned_dependencies_math_file_io	COMPLETED	0:0	00:00:52	73918ae6f186fabc31abd2994f4a7279a02eaed96e20ffee7e358cb39d07717b
+9369327	CoPTR	1.1.4	numeric_simulation	two_correlations_above_0.90	COMPLETED	0:0	00:01:06	e777a312304487ae73c4b3829b015fa5ebd04a71522c88c3d129da0dfb89fe5a
+9369328	Hostile	2.0.2	privacy_test	8_of_16_retained_labels_removed	COMPLETED	0:0	00:00:05	3f1552363893e7bd3065d444667539a98447004468b55d4d70b5d73aaddbdbe1
+9369329	Racon	1.5.0	cli_only	version_help_invalid_option_format	COMPLETED	0:0	00:00:45	a79bf83081d26d36351185fa404b81a50670a59dde28745e4c2871dc2ecd98be
+9369365	CoPTR	1.1.4	runtime_guard	unsupported_cli	COMPLETED	0:0	00:00:09	76a668c69fd73279edb1bdf807aac5078671cf4ed10e4e9e260364faa4c3ec33

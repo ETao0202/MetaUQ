@@ -737,15 +737,23 @@ process V1_INSTRAIN_COPTR_STRAINS {
         echo "inStrain skipped: empty contig2bin mapping (${meta.id}.stb)." >&2
     fi
     ptr_state=missing_tool
-    if command -v coptr >/dev/null 2>&1; then
+    if ! command -v coptr >/dev/null 2>&1; then
+        echo "CoPTR is unavailable in this runtime" >&2
+    elif ! coptr estimate --help > coptr_help.txt 2>&1; then
+        cat coptr_help.txt >&2
+        exit 1
+    elif ! grep -Eq -- '(^|[[:space:][:punct:]])--bam([[:space:]=,]|\$)' coptr_help.txt ||
+         ! grep -Eq -- '(^|[[:space:][:punct:]])-o([[:space:]=,]|\$)' coptr_help.txt; then
+        # CoPTR 1.1.4 cannot consume the legacy arguments. Never emit a placeholder.
+        ptr_state=unsupported_cli
+        echo "Installed CoPTR does not support the requested input/output interface" >&2
+    else
         coptr estimate --bam ${bam} -o ${meta.id}_coptr.tsv
         if ! awk 'NR > 1 && NF {found=1} END {exit !found}' "${meta.id}_coptr.tsv"; then
             echo "CoPTR returned no data rows" >&2
             exit 1
         fi
         ptr_state=completed
-    else
-        echo "CoPTR is unavailable in this runtime" >&2
     fi
     printf 'tool\\tstatus\\ninStrain\\t%s\\nCoPTR\\t%s\\n' "\$profile_state" "\$ptr_state" > "${meta.id}_strain_status.tsv"
     """

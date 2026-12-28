@@ -7,6 +7,11 @@ on:
     paths:
       - "containers/metauq.Dockerfile"
       - "pyproject.toml"
+      - "README.md"
+      - "main.nf"
+      - "nextflow.config"
+      - "nextflow/**"
+      - "tests/fixtures/smoke_cohort/**"
       - "src/**"
       - "VERSION"
       - ".github/workflows/publish_container.yml"

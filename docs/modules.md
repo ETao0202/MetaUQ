@@ -118,7 +118,7 @@ See [output files](output.md) for interpreting the published MetaVerity artefact
 | --- | --- | --- | --- |
 | gutSMASH | Bacterial genome sequences | Annotations of specialized primary metabolic gene clusters | Conditional executable in the specialized metabolism branch |
 | gapseq | Genome FASTAs | Reconstructed genome-scale metabolic models | Alternative executable in the reconstruction branch when CarveMe is unavailable |
-| CoPTR | Read alignment and coverage evidence | Replication estimates based on peak-to-trough ratios | Conditional executable in the strain-profiling branch |
+| CoPTR | Read alignment and coverage evidence | Replication estimates based on peak-to-trough ratios | [Unverified integration](osc-verification.md#separate-tool-checks). Missing in the pinned image, incompatible interface in 1.1.4 |
 | PhaseFinder | Assembled contigs and paired reads | Read support for the two orientations of candidate invertible segments | Experimental branch requiring a custom runtime |
 
 These four executables require an environment that supplies them. The

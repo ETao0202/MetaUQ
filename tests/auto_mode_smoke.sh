@@ -152,7 +152,6 @@ if grep -Eq $'\t(checkm2\t(passed_threshold|below_quality_gate)|catalog\treprese
 fi
 
 # Empty membership and a missing optional executable are distinct from data.
-if ! command -v coptr >/dev/null 2>&1; then
 cat > missing_tool.nf <<NF
 include { V1_INSTRAIN_COPTR_STRAINS } from '$repo/nextflow/modules/pro_modules'
 workflow {
@@ -161,11 +160,25 @@ workflow {
 NF
 touch empty.bam empty.bai empty.fa
 printf 'contig\tbin\n' > membership.tsv
+if ! command -v coptr >/dev/null 2>&1; then
 nextflow run missing_tool.nf -c resources.config --outdir toolcheck -ansi-log false --metauq_container ''
 grep -Fx $'inStrain\tmissing_input' toolcheck/v1_strain_growth/empty_strain_status.tsv
 grep -Fx $'CoPTR\tmissing_tool' toolcheck/v1_strain_growth/empty_strain_status.tsv
 test ! -e toolcheck/v1_strain_growth/empty_coptr.tsv
 fi
+
+# An installed program with an incompatible interface must never emit a result.
+mkdir test-cli
+cat > test-cli/coptr <<'CLI'
+#!/usr/bin/env bash
+[[ "$*" == "estimate --help" ]] || exit 71
+echo 'usage: coptr estimate [--min-reads N] coverage_map_folder out_file'
+CLI
+chmod +x test-cli/coptr
+PATH="$PWD/test-cli:$PATH" nextflow run missing_tool.nf -c resources.config --outdir incompatible -ansi-log false --metauq_container ''
+grep -Fx $'inStrain\tmissing_input' incompatible/v1_strain_growth/empty_strain_status.tsv
+grep -Fx $'CoPTR\tunsupported_cli' incompatible/v1_strain_growth/empty_strain_status.tsv
+test ! -e incompatible/v1_strain_growth/empty_coptr.tsv
 
 # The real MICOM invocation must recognize unmatched catalogue IDs as missing evidence.
 cat > unmatched.nf <<NF

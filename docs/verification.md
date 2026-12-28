@@ -1,5 +1,7 @@
 # Verification
 
+See the [December 2026 OSC report](osc-verification.md) for the latest indexed checks, retries, public controls and coverage limits.
+
 ## Reading the evidence
 
 Each OSC run exercises a specified input, configuration and set of resources.
