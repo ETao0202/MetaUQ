@@ -82,11 +82,33 @@ process V1_MULTIQC {
 
     script:
     """
-    multiqc --force --title "MetaVerity Cohort QC" --filename multiqc_report .
-    if [ -d multiqc_report_data ] && [ ! -d multiqc_data ]; then
-        mv multiqc_report_data multiqc_data
-    fi
-    rm -f multiqc_report.html *.html
+    multiqc --force --fn_as_s_name --fullnames --no-report .
+    python3 - <<'CHECK_REPORTS'
+    import ast
+    import csv
+    import json
+    from pathlib import Path
+
+    # Reports from different libraries can have identical internal input filenames.
+    # Only the staged report filename is guaranteed to retain the library ID.
+    for module, suffix in (("fastp", "_fastp.json"), ("fastqc", "_fastqc.zip")):
+        expected = {p.name for p in Path(".").glob("*" + suffix)}
+        if not expected:
+            continue
+        path = Path("multiqc_data") / ("multiqc_" + module + ".txt")
+        with path.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter=chr(9)))
+        if len(rows) != len(expected) or {row["Sample"] for row in rows} != expected:
+            raise SystemExit("MultiQC lost, duplicated or renamed a " + module + " report")
+        if module == "fastp":
+            for row in rows:
+                with Path(row["Sample"]).open(encoding="utf-8") as src:
+                    native = json.load(src)["summary"]
+                summary = ast.literal_eval(row["summary"])
+                for stage in ("before_filtering", "after_filtering"):
+                    if summary[stage]["total_reads"] != native[stage]["total_reads"]:
+                        raise SystemExit("MultiQC read count differs from the input fastp report")
+    CHECK_REPORTS
     """
 
     stub:

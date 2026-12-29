@@ -39,6 +39,17 @@ class AuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "stub" if is_stub else "matching"):
                 list(summarize("case", self.out))
 
+    def test_preview_with_a_matching_plan_id_and_old_trace_is_rejected(self):
+        for name in ("plan.json", "cohort_index.json"):
+            path = self.out / name
+            original = path.read_text()
+            payload = json.loads(original)
+            payload["execution"]["plan_only"] = True
+            path.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "preview"):
+                list(summarize("control", self.out))
+            path.write_text(original)
+
     def trace(self, text):
         (self.out / "pipeline_info/execution_trace.tsv").write_text(text, encoding="utf-8")
 

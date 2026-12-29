@@ -135,7 +135,7 @@ You can also fine-tune manually with:
 
 ## 5. Feature and tool matrix (39 registered steps)
 
-The registry groups alternative tools and entry routes. See the [verification notes](docs/verification.md) for tested inputs and exclusions. For each sample, check `cohort_index.json` → `steps` and `stage_steps` for missing inputs, skipped steps and failed attempts. One successful tool can produce a stage result while a second tool lacks its database.
+The registry groups alternative tools and entry routes. See [which tools were compared](docs/comparison-coverage.md), [evidence for every step](docs/step-evidence.md) and [verification notes](docs/verification.md) for tested inputs and exclusions. For each sample, check `cohort_index.json` → `steps` and `stage_steps` for missing inputs, skipped steps and failed attempts. One successful tool can produce a stage result while a second tool lacks its database.
 
 | Stage group | Tools included | External DB key | Status in `metaverity auto` |
 |---|---|---|---|

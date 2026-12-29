@@ -9,7 +9,7 @@ including for a fixture run with a custom output directory.
 | Question | File or directory |
 | --- | --- |
 | Which tasks completed? | Check `pipeline_info/execution_trace.tsv`. With `--cohort_summary`, `05_cohort_audit/cohort_evidence_summary.tsv` also records one row per sample |
-| What did trimming and QC find? | `v1_qc/fastp/*_fastp.json`, `v1_qc/fastqc/*_fastqc.zip`, and the MultiQC tables in `v1_qc/multiqc/multiqc_data/` |
+| What did trimming and QC find? | `v1_qc/fastp/*_fastp.json`, `v1_qc/fastqc/*_fastqc.zip`, and the MultiQC tables in `v1_qc/multiqc/multiqc_data/`. The MultiQC `Sample` field now uses the full report basename, including the extension, to avoid merging libraries. [QC audit](comparison-coverage.md#qc-reporting) |
 | What taxa does Sylph report? | `v1_sylph/*_sylph.tsv` contains the profile and its reported abundance measures |
 | How many reads mapped to the references? | `v1_competitive_map/*_pruned_abundance.tsv` reports counts, mean depth and covered fraction for the pruned catalogue. The full arm is available when comparison is requested |
 | Where are the contigs and bins? | `v1_assembly/*_contigs.fa` or `v1_coassembly/*_contigs.fa`, and `v1_bins/*_bins/` with `*_contig2bin.tsv` |

@@ -13,11 +13,13 @@ The run records cover **25 non-stub cases** on OSC Ascend. The final traces cont
 
 ## Coverage by denominator
 
+[Software comparison coverage](comparison-coverage.md) separates workflow endpoints from tool comparisons and describes the QC recheck. [All registered steps](step-evidence.md) lists individual process names and cache status.
+
 | Question | Evidence | Interpretation |
 | --- | --- | --- |
 | Which registered steps have evidence? | **33/39** (84.6%) | 32 distinct steps have Nextflow task evidence, including cached tasks. One additional step is the launcher-generated cohort index verified in every case. 25 of the steps have at least one fresh completion in the final traces. |
 | How many pipeline and dataset combinations have usable per-bin data? | **10/10** (100%) | All five pipelines have scores on both Mori and PDAC-6. The [Mori retry](../benchmark/paper_evidence/FIGURE_AUDIT.md#mori-mock-communities) uses the same unrefined ATLAS endpoint as PDAC-6. The separate metaFun candidate is outside this denominator. |
-| How many public control assertions passed? | **20/20** (100%) | The published fixture checks cover their stated outputs and include checks for unwanted HTML files. |
+| How many public control assertions passed? | **20/20** (100%) | Sixteen assertions cover scores or identifiers and four check for unwanted HTML files. |
 
 Step coverage counts a step once even when several tools can perform it. It is not an all-tools pass rate. A cached task can reflect a successful execution before a retry. The benchmark counts scored outputs, including rescued runs. For example, the six-sample ATLAS endpoint used unrefined bins, and the TOFU comparison involved a recovery after a mapping error. The 10/10 figure does not measure relative accuracy or end-to-end reliability.
 

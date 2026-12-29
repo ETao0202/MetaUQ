@@ -37,6 +37,8 @@ with rendering disabled. The output directory contains zero HTML files.
 
 ## Compare workflows on labeled data
 
+The four questions below describe proposed comparisons. See [current comparison coverage](../../docs/comparison-coverage.md) for the evidence available from actual runs and controls.
+
 Use these controls to validate the evaluators before benchmarking workflow runs.
 Keep one frozen manifest of accessions, truth files, database versions, workflow
 revisions and parameters. Record resource use with the same limits in each arm.

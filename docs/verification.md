@@ -4,6 +4,8 @@ See the [December 2026 OSC report](osc-verification.md) for the latest indexed c
 
 ## Reading the evidence
 
+See the [software comparison audit](comparison-coverage.md) for differences between the five-pipeline benchmark, independent control fixtures and individual tool evidence. The [step table](step-evidence.md) identifies cached and unobserved alternatives.
+
 Each OSC run exercises a specified input, configuration and set of resources.
 A successful process may legitimately produce zero hits. A skipped database,
 a planned gap, a cached task and a new product have different meanings.

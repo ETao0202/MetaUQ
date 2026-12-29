@@ -1,0 +1,5 @@
+case	job	input_sha256	expected_records	fastqc_records	fastp_records	multiqc_records	expected_mean_q	fastqc_mean_q	fastp_mean_q	fastqc_encoding	fastp_q20_bases	fastp_q30_bases
+uniform	9395346	4eaf7857064884ca247d468a51b90dc95b065970cc602ccd2dfbbe8ae83cfdfc	800	800	800	800	35.0	4.0	35	Illumina 1.5	48000	48000
+anchor	9395346	2fd568f824f368ccea7cf7c5b1782f2908c07f24fcdd2ea0ac24c623d5b0c5d4	800	800	800	800	34.975	34.975	34.975	Sanger / Illumina 1.9	47940	47940
+halves	9395346	bf268b7b1808e4b212186701fe73772f6e04db93d5f01813820b12a78358add2	800	800	800	800	25.0	25.0	25	Sanger / Illumina 1.9	24000	24000
+ramp	9395346	d79b1e6ef332d81b5d55ca31ea858da658c0199cfb0e5a267bc1e1a22b8149eb	800	800	800	800	23.375	23.375	23.375	Sanger / Illumina 1.9	30000	12000

@@ -1,0 +1,40 @@
+step	tools	evidence	completed_tasks	cached_tasks	cases_with_product	trace_only_inputs	zero_inputs	processes_with_fresh_tasks	processes_cached_only	processes_without_tasks	interpretation
+sra_fetch	SRA Toolkit	cached	0	1	0	1	0	-	V1_SRA_FETCH	-	Public download recovered from cache. Trace only.
+qc_short	FastQC + fastp + MultiQC	fresh	15	25	12	0	0	V1_FASTQC,V1_FASTP_TRIM,V1_MULTIQC	V1_FASTP_SE	-	Cross-checked counting and report aggregation. No ranking of trimming accuracy.
+qc_long	Chopper	cached	0	3	2	0	0	-	AUTO_LONG_QC	-	Long-read QC in the last traces is cached.
+dehost_short	Hostile / minimap2	fresh	1	0	1	0	0	V1_MINIMAP2_DEHOST	-	V1_HOSTILE_DEHOST	Only the minimap2 process appears. Standalone Hostile privacy tests are separate.
+sylph_profile	Sylph	cached	0	5	4	0	0	-	V1_SYLPH_PROFILE,V1_SYLPH_PROFILE_SE	-	No paired species-profile score against MetaPhlAn.
+forecast_recovery	MetaUQ Hurdle Forecaster	cached	0	5	4	0	0	-	METAUQ_FORECAST_RECOVERY	-	Simulation metrics are separate from the cohort runs.
+singlem_profile	SingleM	cached	0	2	1	0	0	-	V1_SINGLEM_PROFILE,V1_SINGLEM_PROFILE_SE	-	Paired and single-end records in one cached case.
+kraken2_profile	Kraken2	fresh	1	0	1	0	0	V1_KRAKEN2_PROFILE	-	-	One report, no common taxonomic accuracy score.
+humann_profile	HUMAnN	cached	0	1	1	0	0	-	V1_HUMANN_PROFILE	-	Cached compatible run. Database rejection was tested separately.
+assembly_short	MEGAHIT / metaSPAdes	fresh	6	8	13	0	0	V1_MEGAHIT_ASSEMBLE,V1_METASPADES_ASSEMBLE	V1_MEGAHIT_SE_ASSEMBLE	V1_MEGAHIT_COASSEMBLE	No matched MEGAHIT and metaSPAdes accuracy table. Larger default-correction run incomplete.
+assembly_long	metaMDBG / Flye / hifiasm-meta (+ PyPOLCA)	cached	0	4	3	0	0	-	METAUQ_METAMDBG,METAUQ_FLYE,AUTO_HYBRID_PYPOLCA	METAUQ_HIFIASM_META,METAUQ_MYLOASM	Independent myloasm, Flye, metaMDBG and hifiasm-meta checks do not cover every auto route.
+mapping	strobealign / minimap2 + samtools	fresh	13	18	2	17	0	V1_CONTIG_MAP_STROBEALIGN,V1_SAMTOOLS_SORT_INDEX,AUTO_ONT_MAP	V1_CONTIG_MAP_STROBEALIGN_SE,AUTO_SE_SORT,AUTO_HIFI_MAP	-	Fresh evidence is intermediate. Some files were supplied or reused.
+binning_prok	SemiBin2 + MetaBAT2 + VAMB + COMEBin / QuickBin	fresh	42	19	12	0	5	V1_SEMIBIN2_BIN,V1_VAMB_BIN,V1_METABAT2_BIN,V1_COMEBIN_BIN,METAUQ_QUICKBIN	-	METAUQ_SEMIBIN_LONGREAD,AUTO_LORBIN	Shared workflow endpoints do not isolate the contribution of any one binner.
+bin_refinement	Binette / DAS Tool	fresh	11	1	11	0	0	V1_BINETTE_ENSEMBLE_REFINE,V1_DASTOOL_REFINE	-	V1_BINETTE_REFINE	Ensemble and DAS Tool observed. No matched refinement-only score.
+binning_euk	REMAG	fresh	1	3	2	0	2	AUTO_REMAG	-	-	Includes a zero-result control, no external ranking.
+domain_classify	Tiara	fresh	20	1	10	0	0	AUTO_CLASSIFY_MAG	-	-	Classification output only.
+quality_checkm2	CheckM2	fresh	19	1	15	0	0	AUTO_CHECKM2_BATCH	-	V1_CHECKM2_QUALITY	Applied to final bins. Measures output quality, not CheckM2 accuracy.
+quality_eukcc	EukCC	fresh	7	2	7	0	0	METAUQ_EUKCC	-	-	Eukaryotic control is separate from the two bacterial benchmark sets.
+derep_nrmag	skani	fresh	38	2	15	0	3	V1_SKANI_TRIANGLE,V1_DEREP_NRMAG_SKANI	-	AUTO_COMBINE_CATALOGS	Galah is a separate control. Cluster agreement with skani not measured.
+gunc_chimera	GUNC	fresh	8	1	9	0	0	AUTO_GUNC	-	V1_GUNC_CHIMERA	Reported pass flags used on final bins. No detector comparison.
+abundance_nrmag	CoverM	fresh	16	1	10	0	2	V1_QUANTIFY_NRMAG_MATRIX,AUTO_QUANTIFY_SE,AUTO_QUANTIFY_LONG	-	-	Coverage summaries exist. No matched abundance error table.
+taxonomy_gtdbtk	GTDB-Tk	fresh	6	1	7	0	0	AUTO_GTDB_TK	-	V1_GTDBTK_CLASSIFY	Classification reports, no matched taxonomic accuracy comparison.
+singlem_appraise	SingleM appraise	fresh	1	0	1	0	0	V1_SINGLEM_APPRAISE	-	-	Companion assessment, no independent method comparison.
+annotate_bakta	Bakta	fresh	31	1	9	0	0	AUTO_BAKTA_MAG	-	V1_BAKTA_ANNOTATE	Indexed annotation output.
+annotate_kofam	KofamScan	fresh	31	1	9	0	0	AUTO_KOFAM	-	-	Indexed annotation output.
+annotate_eggnog	eggNOG-mapper	fresh	32	1	10	0	0	AUTO_BACTERIAL_EGGNOG,AUTO_EUK_FUNCTION	-	-	Includes the yeast annotation control.
+annotate_dbcan	run_dbcan	fresh	31	1	9	0	0	AUTO_DBCAN	-	-	Indexed annotation output.
+pathway_calibration	MetaUQ Pathway Calibrator	fresh	14	2	8	0	0	METAUQ_SUMMARIZE_PATHWAYS,METAUQ_CALIBRATE_PATHWAYS	-	-	Separate Zymo estimator comparison, not an annotation tool ranking.
+pangenome_panaroo	Panaroo	fresh	7	1	8	0	0	V1_PANAROO_PANGENOME	-	-	Indexed output, no competing pangenome software scored.
+gem_carveme	CarveMe	fresh	29	1	9	0	0	AUTO_CARVEME_MAG	-	V1_CARVEME_OR_GAPSEQ_GEM	CarveMe trace. No matched score with gapseq.
+community_micom	MICOM	fresh	2	1	3	0	0	V1_MICOM_COMMUNITY_FBA	-	-	Model outputs, no experimental validation implied.
+virome_assembly	Unverified	unobserved	0	0	0	0	0	-	-	-	Planned gap.
+virome_identify	Unverified	unobserved	0	0	0	0	0	-	-	V1_GENOMAD_CLASSIFY	Unverified.
+virome_bin_vrhyme	Unverified	unobserved	0	0	0	0	0	-	-	V1_VRHYME_VIRAL_BIN	Unverified.
+virome_bin_phamb	Unverified	unobserved	0	0	0	0	0	-	-	V1_PHAMB_VIRAL_BIN	Unverified.
+virome_quality_checkv	Unverified	unobserved	0	0	0	0	0	-	-	V1_CHECKV_QUALITY	Unverified.
+virome_host	Unverified	unobserved	0	0	0	0	0	-	-	V1_IPHOP_HOST,V1_SPACEPHARER_CRISPR_HOST	Unverified.
+export_bundle	MetaUQ Downstream Exporter	fresh	9	1	10	0	0	METAUQ_EXPORT	-	-	Export evidence only.
+cohort_index	MetaUQ Unified Result Index	launcher	0	0	25	0	0	-	-	-	Launcher output validated separately for each case.

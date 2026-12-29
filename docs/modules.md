@@ -2,7 +2,7 @@
 
 The tables list analysis tools by the input they accept and the output they produce. A package such as SRA Toolkit counts once within a table. External-runtime extensions and benchmark tools have their own entries below.
 
-Choose by the result you need.
+For execution status, see [comparison coverage](comparison-coverage.md) and [the list of observed and unobserved processes](step-evidence.md). A tool in this inventory can still lack a full run.
 
 | Goal | Tool families | Count |
 | --- | --- | ---: |

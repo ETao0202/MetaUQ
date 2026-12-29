@@ -64,13 +64,16 @@ def _trace_evidence(case, path):
     return terminal, attempts
 
 
-def summarize(case: str, directory: Path):
+def _checked_inputs(case: str, directory: Path):
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", case):
         raise ValueError("Expected a simple public case label")
     index = json.loads((directory / "cohort_index.json").read_text())
     plan = json.loads((directory / "plan.json").read_text())
-    if index.get("stub_run") or plan["execution"].get("stub_run"):
+    flags = (index, index.get("execution", {}), plan["execution"])
+    if any(section.get("stub_run") for section in flags):
         raise ValueError(f"{case} is a stub run")
+    if any(section.get("plan_only") for section in flags):
+        raise ValueError(f"{case} is a preview without execution")
     samples = index["samples"]
     if not samples or not plan["plan_id"] or plan["plan_id"] != index["plan_id"]:
         raise ValueError(f"{case} has no matching plan and index")
@@ -81,6 +84,11 @@ def summarize(case: str, directory: Path):
         rows = list(csv.DictReader(stream, delimiter="\t"))
         if len(rows) != len(samples) or {r["input_id"] for r in rows} != set(samples):
             raise ValueError(f"{case} has an inconsistent summary")
+    return samples, planned
+
+
+def summarize(case: str, directory: Path):
+    samples, planned = _checked_inputs(case, directory)
     terminal, attempts = _trace_evidence(case, directory / "pipeline_info/execution_trace.tsv")
     input_ids = tuple(planned)
     for spec in STEP_REGISTRY:
