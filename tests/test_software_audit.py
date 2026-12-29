@@ -16,6 +16,48 @@ from src.metauq_registry import STEP_REGISTRY
 
 
 class CoverageReport(unittest.TestCase):
+    def test_software_inventory_has_one_entry_per_catalogue_row(self):
+        sections = (ROOT / "docs/modules.md").read_text(encoding="utf-8").split(
+            "## Import and clean reads", 1)[1].split("## Frequently used parameters", 1)[0]
+        names = [line.split("|")[1].strip() for line in sections.splitlines()
+                 if line.startswith("|") and line.split("|")[1].strip() not in {"Tool", "---"}]
+        with (EVIDENCE / "software_evidence.tsv").open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        catalogue = [r["tool"] for r in rows if r["inventory"] == "catalogue"]
+        self.assertEqual(len(catalogue), len(names))
+        self.assertEqual(len(set(r["tool"] for r in rows)), len(rows))
+        for name in names:
+            matches = [t for t in catalogue if name == t or name.startswith(t + " ")]
+            self.assertEqual(len(matches), 1, name)
+        self.assertEqual(Counter(r["evidence"] for r in rows),
+                         {"fresh": 33, "cache": 7, "isolated": 6, "indirect": 2,
+                          "unverified": 18, "ci": 2, "control": 4})
+        processes = records("processes")
+        for r in rows:
+            self.assertTrue(r["limit"].strip())
+            if r["evidence"] in ("fresh", "cache"):
+                tasks = [t for t in processes if t["process"] == r["source"]]
+                self.assertTrue(tasks, r["tool"])
+                done = sum(int(t["completed"]) for t in tasks)
+                self.assertEqual(done > 0, r["evidence"] == "fresh", r["tool"])
+                if not done:
+                    self.assertGreater(sum(int(t["cached"]) for t in tasks), 0, r["tool"])
+
+    def test_public_controls_and_comparison_observations_stay_separate(self):
+        controls = records("public_checks")
+        with (EVIDENCE / "module_comparison_audit.tsv").open(encoding="utf-8", newline="") as stream:
+            comparisons = list(csv.DictReader(stream, delimiter="\t"))
+        self.assertEqual(len(comparisons), 4)
+        self.assertEqual({row["stage"]: row["control"] for row in comparisons},
+                         {"assembly": "MetaQUAST", "binning": "AMBER",
+                          "profiling": "OPAL", "dereplication": "Galah"})
+        for row in comparisons:
+            checks = [c for c in controls if c["control"] == row["stage"]]
+            self.assertEqual(len(checks), int(row["control_checks"]))
+            self.assertEqual(sum(c["check"] == "html_files" for c in checks), 1)
+            self.assertEqual(row["paired_scores"], "not_found")
+            self.assertTrue(row["limitation"].strip())
+
     def test_process_counts_match_each_allocation_without_counting_aliases_twice(self):
         processes = records("processes")
         runs = records("runs")

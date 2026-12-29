@@ -1,12 +1,13 @@
 """Cross-check archived per-case QC counts. Use only invented counts in fixtures."""
 import csv
+import shutil
 import json
 from pathlib import Path
 import tempfile
 import unittest
 import zipfile
 
-from scripts.osc.audit_qc_counts import FIELDS, _count, audit_case
+from scripts.osc.audit_qc_counts import FIELDS, _count, audit_case, identity_rows
 
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "benchmark" / "paper_evidence"
@@ -76,6 +77,41 @@ class CountsTest(unittest.TestCase):
         row = self.check_case(self.fastp[1:])
         self.assertEqual((row["missing_fastp_rows"], row["extra_fastp_rows"]), (1, 0))
 
+    def test_identity_requires_a_fresh_task_and_one_row_per_staged_name(self):
+        dest = self.root / "inputs"
+        dest.mkdir()
+        trace = self.root / "recheck.tsv"
+        trace.write_text("name\tstatus\texit\nV1_MULTIQC (cohort_multiqc)\tCOMPLETED\t0\n")
+        for module in ("fastp", "fastqc"):
+            reports = sorted((self.qc / module).iterdir())
+            tsv = self.reports / f"multiqc_{module}.txt"
+            with tsv.open("w") as stream:
+                print("Sample", "summary" if module == "fastp" else "Total Sequences",
+                      sep="\t", file=stream)
+                for report in reports:
+                    shutil.copy(report, dest / report.name)
+                    value = json.loads(report.read_text())["summary"] if module == "fastp" else 10
+                    print(report.name, value, sep="\t", file=stream)
+        summary = dict(self.run, fastqc_files=4, paired_inputs=2, single_inputs=1)
+
+        def receipts():
+            return list(identity_rows(self.root, summary, "12"))
+
+        self.assertEqual(len(receipts()), 7)
+        original = tsv.read_text()
+        # Two equal totals can hide a duplicate or a renamed report.
+        for changed in (original.replace(reports[0].name, reports[1].name),
+                        original.replace(reports[0].name, "unknown"),
+                        original.replace("10", "9", 1)):
+            tsv.write_text(changed)
+            with self.assertRaises(ValueError):
+                receipts()
+        tsv.write_text(original)
+        trace.write_text(trace.read_text().replace("COMPLETED", "CACHED"))
+        with self.assertRaisesRegex(ValueError, "successful"):
+            receipts()
+
+
     def test_malformed_counts_or_failed_task_do_not_pass(self):
         for value in (-1, "1.1", "nan", "inf", ""):
             with self.subTest(count=value), self.assertRaises(ValueError):
@@ -86,6 +122,34 @@ class CountsTest(unittest.TestCase):
 
 
 class PublishedCountsTest(unittest.TestCase):
+    def test_receipts_reconcile_every_corrected_row(self):
+        rows = read_tsv("osc_qc_identity.tsv")
+        jobs = read_tsv("osc_audit_jobs.tsv")
+        self.assertEqual({r["job"] for r in jobs},
+                         {"9395294", "9395334", "9395345", "9395346", "9395455"})
+        self.assertTrue(all((r["state"], r["exit"]) == ("COMPLETED", "0:0") for r in jobs))
+        self.assertEqual(len(rows), 41)
+        self.assertTrue(all((r["status"], r["exit"], r["name_matched"], r["counts_matched"])
+                            == ("COMPLETED", "0", "1", "1") for r in rows))
+        totals = read_tsv("osc_qc_recheck.tsv")
+        self.assertEqual({r["case"] for r in totals}, {r["case"] for r in rows})
+        for total in totals:
+            subset = [r for r in rows if r["case"] == total["case"]]
+            self.assertTrue(all((r["source_job"], r["report_job"]) ==
+                                (total["source_job"], total["report_job"]) for r in subset))
+            self.assertEqual({r["module"] for r in subset}, {"fastp", "fastqc"})
+            for module in ("fastp", "fastqc"):
+                group = [r for r in subset if r["module"] == module]
+                n = int(total[f"multiqc_{module}_rows"])
+                self.assertEqual(sorted(int(r["ordinal"]) for r in group), list(range(1, n+1)))
+                if module == "fastp":
+                    for k in ("before", "after"):
+                        self.assertEqual(sum(int(r[k]) for r in group), int(total[f"multiqc_fastp_{k}"]))
+                else:
+                    self.assertTrue(all(r["after"] == "NA" for r in group))
+                    self.assertEqual(sum(int(r["before"]) for r in group),
+                                     sum(int(r["before"]) for r in subset if r["layout"] == "paired"))
+
     def test_snapshot_matches_trace_and_reports_the_missing_row(self):
         rows = read_tsv("osc_qc_counts.tsv")
         self.assertEqual(tuple(rows[0]), FIELDS)

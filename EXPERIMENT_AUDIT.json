@@ -1,0 +1,159 @@
+{
+  "audit_skill": "experiment-audit",
+  "aris_revision": "8233d9718d90f6a6a72c8e73a8776973c4fed56a",
+  "project": "MetaUQ",
+  "audited_commit": "83a16585ea894a033a6a1332bfc822052ea4f75d",
+  "generated_at": "2026-12-29T12:29:46-0500",
+  "date": "2026-12-29",
+  "verdict": "WARN",
+  "reason_code": "incomplete_scope_and_provenance",
+  "summary": "Archived counts reconcile. Control checks and scored workflow outputs do not demonstrate paired module accuracy or coverage of all tools.",
+  "audited_input_hashes": {
+    "docs/step-evidence.md": "sha256:05448c3cb5e8c73358d0de3f496eae35262fb11271a6a56c044be4d962006d22",
+    "benchmark/public_controls/README.md": "sha256:054a751a4cdf87e61ad9d83ae294d0a5c12e418561c7513d9959d3d0086b8511",
+    "benchmark/paper_evidence/atlas_pdac6_per_bin.tsv": "sha256:065315468ae509c4049fa4b853fca45ced3182c58eff3057a57013055ea0b2a0",
+    "benchmark/paper_evidence/osc_processes.tsv": "sha256:09efc80ac31e60ea1231127a19d9df982649d4706215b59ece6a74d1491a31a9",
+    "tests/test_mori_score_join.py": "sha256:29238d7a01524b3ee2162b7cf21c87560e4f60cb3532278b9036a5f57c210cb8",
+    "benchmark/paper_evidence/nfcore_mag_mori_per_bin.tsv": "sha256:3af0fccf5111fccf42a7aaebe99be159ad309f70d516ad0ff754cf9a166d4a00",
+    "tests/test_verification_summary.py": "sha256:3b11281268e73da87862d60f6e9315c595410fb636b69215b468a7da501d1140",
+    "benchmark/public_controls/run.py": "sha256:3d977a0d7ac15c279440d6952798a5e969c0a6ab6201d73ae399faeb72d64b32",
+    "scripts/osc/join_mori_scores.py": "sha256:41801b4190e746e4a3238d2cf140106be32f0d67578067e55beecab68a2a0d51",
+    "benchmark/paper_evidence/metawrap_pdac6_per_bin.tsv": "sha256:4b215a97e8c3b63aa20be8afa366996e5209aab8714a074ff7887c88d37bc062",
+    "docs/comparison-coverage.md": "sha256:530f6b08016b7f8f49f515f293c068d8f65ec436e281a203841b4ca6407cf743",
+    "benchmark/paper_evidence/osc_public_checks.tsv": "sha256:5f191aa3f7b66fbff02c7df103b70871a7b0d74f1a005c7e0ea0aa917fe9a91f",
+    "benchmark/paper_evidence/atlas_mori_attempts.tsv": "sha256:6008663c8095d8cda6b24562a7e3105ef87e17533d741249d6fa6a3792e1dd11",
+    "benchmark/paper_evidence/osc_qc_synthetic.tsv": "sha256:675ec6896445afacae923b05b4c772c6be4eaf55f67e92dd9df07c4a72adb5b1",
+    "scripts/osc/audit_qc_counts.py": "sha256:68fdd320b25d5c03b29d190a0c5af959ce0ec6b9fe128fc5cb91a226b5218297",
+    "benchmark/paper_evidence/metaverity_pdac6_per_bin.tsv": "sha256:72d6c5421cdba9a062f0fe6102ead372012b3697cdadd447f859d41abbe2bd70",
+    "benchmark/paper_evidence/osc_qc_counts.tsv": "sha256:7865a74281af1ad7ca649d7c2f5e0d94cbd8350e25cdf6b9660feb52936ed8e8",
+    "benchmark/paper_evidence/osc_qc_recheck.tsv": "sha256:7b5e96e742c3229b50401e68b92dde994e65ca4316cee2e935012b52c7fac8db",
+    "benchmark/paper_evidence/osc_coverage.tsv": "sha256:9a506758233ac047fefec1814e71e8aedf690c0297f5fbb5dc691011d5ee43ca",
+    "src/metauq_registry.py": "sha256:a2b5062776da7899a5dbd7f5f7b66aae774c21db0072cc0561c1c9631e3ee84d",
+    "benchmark/paper_evidence/osc_steps.tsv": "sha256:b49af01770b11a0e1f941420144f436c677a97511d1fc7be7760404a59502526",
+    "benchmark/paper_evidence/atlas_mori_scoring.tsv": "sha256:ba1ca645231fac018bb4ed05f1169908cf2ef492820fba1872249b721569d05e",
+    "benchmark/paper_evidence/osc_tool_checks.tsv": "sha256:bce8d3c753378c8a56c08b04aec5bbee42463e5b1d5db34cd5820250d5a84264",
+    "scripts/osc/audit_software.py": "sha256:bf524965dacb0bef908a67e805c45641d431a1f5a653550da885e68041fde587",
+    "benchmark/paper_evidence/FIGURE_AUDIT.md": "sha256:c48bd9cd6797eecaf3a2d03431f4ac2267961285c33bd824057ee256b4e353b5",
+    "benchmark/paper_evidence/atlas_mori_combined_metrics.tsv": "sha256:c7bcf18fe68c8d3cad7ed45564c1924fdff991f8714078e50a99859029d984cc",
+    "benchmark/paper_evidence/mori_4way_per_bin.tsv": "sha256:c7cf68705ce6595ed94a99e296e5183064d4d5cd9516ef6b5a67405ea0117056",
+    "scripts/osc/render_coverage.py": "sha256:c81ee0ab327f3d2191631ac9f5902ce787c2b334d0342af63aedacddeb6675d1",
+    "benchmark/paper_evidence/atlas_mori_per_bin.tsv": "sha256:cc52c0190cbabc57081aa7086a5385bec3f7cef3374ff0ff9a42d12115e5cf19",
+    "benchmark/paper_evidence/nfcore_mag_pdac6_per_bin.tsv": "sha256:d8bd60a9a3d5c0d1d4447f33889c3ea520d97ae93d344d2b0b1db92631fbb275",
+    "benchmark/paper_evidence/osc_runs.tsv": "sha256:eba015881497f7cfd11df909acb4382b7d8cb7a0294ccc3a0779ea3e53b57b29",
+    "tests/test_qc_counts.py": "sha256:eee5c522510824200f107b44337201c885c5e3dada957c870034df2c1fcd1e0c",
+    "tests/test_software_audit.py": "sha256:f4976d1011c11d00ac26ccc66ec50341ead53a36b1febe2b92ecec8e08f7df74",
+    "benchmark/paper_evidence/tofu_pdac6_per_bin.tsv": "sha256:f99367b7636c7adf7d361ff2f9b8007baa4705b437b277503bf824d595899641",
+    "scripts/osc/summarize_verification.py": "sha256:fd59dc786b143227476e0d16e7f9c6cbedb2b309c2fc6edb29ea9ee11deae1d0"
+  },
+  "trace_path": ".aris/traces/experiment-audit/2026-12-29_run01/",
+  "trace_visibility": "Private local review logs. Public evidence is linked in EXPERIMENT_AUDIT.md.",
+  "executor_model": "gpt-6",
+  "executor_family": "openai",
+  "reviewer_model": "gpt-6",
+  "reviewer_family": "openai",
+  "reviewer_model_source": "inherited host family, exact variant unreported",
+  "reviewer_reasoning": null,
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "overall_verdict": "warn",
+  "integrity_status": "warn",
+  "reviews": [
+    {
+      "scope": "qc",
+      "agent_id": "/root/aris_qc",
+      "review_completed": true,
+      "verdict": "WARN",
+      "checks": [
+        "PASS",
+        "PASS",
+        "WARN",
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "scope": "coverage",
+      "agent_id": "/root/aris_coverage",
+      "review_completed": true,
+      "verdict": "WARN",
+      "checks": [
+        "PASS",
+        "PASS",
+        "WARN",
+        "PASS",
+        "WARN",
+        "PASS"
+      ]
+    },
+    {
+      "scope": "benchmark",
+      "agent_id": "/root/aris_benchmark",
+      "review_completed": true,
+      "verdict": "WARN",
+      "checks": [
+        "WARN",
+        "PASS",
+        "PASS",
+        "PASS",
+        "WARN",
+        "PASS"
+      ]
+    }
+  ],
+  "checks": {
+    "gt_provenance": {
+      "status": "warn",
+      "details": "The initial benchmark manifest omitted the reference list. Its membership was verified after review."
+    },
+    "score_normalization": {
+      "status": "pass",
+      "details": "Measured rates and their denominators reconcile. The relative N50 scale in Fig. 3c is solely a display convention."
+    },
+    "result_existence": {
+      "status": "warn",
+      "details": "Initial report summaries lacked matched identifiers and launcher receipts. Additional anonymized checks now accompany this review."
+    },
+    "dead_code": {
+      "status": "pass",
+      "details": "The reviewed numerical metrics have callers and corresponding records within scope."
+    },
+    "scope": {
+      "status": "warn",
+      "details": "Two Mori samples, six PDAC workflow samples, unequal processing endpoints and no paired tool score tables."
+    },
+    "eval_type": [
+      "real_gt",
+      "self_supervised_proxy",
+      "simulation_only",
+      "fixture_controls"
+    ]
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "description": "Agreement of corrected reports",
+      "impact": "supported"
+    },
+    {
+      "id": "C2",
+      "description": "Evidence for 33 of 39 steps",
+      "impact": "needs_qualifier"
+    },
+    {
+      "id": "C3",
+      "description": "Ten scored workflow endpoints",
+      "impact": "supported"
+    },
+    {
+      "id": "C4",
+      "description": "Each selected tool outperforms its alternative",
+      "impact": "unsupported"
+    },
+    {
+      "id": "C5",
+      "description": "All optional tools passed",
+      "impact": "unsupported"
+    }
+  ]
+}

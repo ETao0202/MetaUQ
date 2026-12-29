@@ -1,0 +1,73 @@
+tool	inventory	evidence	source	limit
+SRA Toolkit	catalogue	cache	V1_SRA_FETCH	Trace only.
+FastQC	catalogue	fresh	V1_FASTQC	26 reports reconciled.
+fastp	catalogue	fresh	V1_FASTP_TRIM	15 reports reconciled. Single-end tasks cached.
+MultiQC	catalogue	fresh	V1_MULTIQC	12 report-only rechecks.
+minimap2	catalogue	fresh	V1_MINIMAP2_DEHOST	One branch recorded.
+Chopper	catalogue	cache	AUTO_LONG_QC	Cache only in the final records.
+Hostile	catalogue	isolated	osc-verification.md	Synthetic privacy checks.
+MEGAHIT	catalogue	fresh	V1_MEGAHIT_ASSEMBLE	No paired scores.
+myloasm	catalogue	isolated	osc-verification.md	Separate check only.
+metaFlye	catalogue	cache	METAUQ_FLYE	Cache only in the final records.
+metaMDBG	catalogue	cache	METAUQ_METAMDBG	Cache only in the final records.
+hifiasm-meta	catalogue	isolated	osc-verification.md	Separate check only.
+Racon	catalogue	isolated	osc-verification.md	Command-line behavior only.
+strobealign	catalogue	fresh	V1_CONTIG_MAP_STROBEALIGN	Single-end branch cached.
+SAMtools	catalogue	fresh	V1_SAMTOOLS_SORT_INDEX	Intermediate records only.
+SemiBin2	catalogue	fresh	V1_SEMIBIN2_BIN	Separate long-read branch unobserved.
+QuickBin	catalogue	fresh	METAUQ_QUICKBIN	Task record only.
+LorBin	catalogue	isolated	osc-verification.md	CLI, numerical and file tests.
+MetaBAT2	catalogue	fresh	V1_METABAT2_BIN	The AMBER control uses a supplied example.
+REMAG	catalogue	fresh	AUTO_REMAG	Includes a zero-result control.
+COMEBin	catalogue	fresh	V1_COMEBIN_BIN	Image label and logged version differ.
+Binette	catalogue	fresh	V1_BINETTE_ENSEMBLE_REFINE	Ensemble branch. Alternate branch unobserved.
+CheckM2	catalogue	fresh	AUTO_CHECKM2_BATCH	Proxy quality scores only.
+GUNC	catalogue	fresh	AUTO_GUNC	Reported status only.
+GTDB-Tk	catalogue	fresh	AUTO_GTDB_TK	Task record only.
+skani	catalogue	fresh	V1_DEREP_NRMAG_SKANI	No matched Galah scores.
+Tiara	catalogue	fresh	AUTO_CLASSIFY_MAG	Task record only.
+EukCC	catalogue	fresh	METAUQ_EUKCC	Separate single-reference control.
+Sylph	catalogue	cache	V1_SYLPH_PROFILE	No matched species-level scores.
+CoverM	catalogue	fresh	V1_QUANTIFY_NRMAG_MATRIX	Task record only.
+MetaPhlAn	catalogue	indirect	comparison-coverage.md	Associated with HUMAnN. OPAL uses an older example.
+inStrain	catalogue	indirect	comparison-coverage.md	Combined process does not prove an individual result.
+DRAM	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+dbCAN	catalogue	fresh	AUTO_DBCAN	Task record only.
+Bakta	catalogue	fresh	AUTO_BAKTA_MAG	Task record only.
+MetaEuk	catalogue	fresh	AUTO_METAEUK_MAG	Auxiliary process.
+eggNOG-mapper	catalogue	fresh	AUTO_BACTERIAL_EGGNOG	Task record only.
+KofamScan	catalogue	fresh	AUTO_KOFAM	Task record only.
+Panaroo	catalogue	fresh	V1_PANAROO_PANGENOME	Task record only.
+CarveMe	catalogue	fresh	AUTO_CARVEME_MAG	No matched gapseq scores.
+MICOM	catalogue	fresh	V1_MICOM_COMMUNITY_FBA	Model predictions only.
+MetaCHIP	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+geNomad	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+CheckV	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+iPHoP	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+MinCED	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+SpacePHARER	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+MOB-suite	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+AMRFinderPlus	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+Macrel	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+gutSMASH	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+gapseq	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+CoPTR	catalogue	isolated	osc-verification.md	20 simulated values and CSV import. No verified native automatic estimates.
+PhaseFinder	catalogue	unverified	comparison-coverage.md	No current automatic result established by this audit.
+MetaVerity CLI	catalogue	ci	52571206512	Unit and CLI checks at 83a1658.
+nf-schema	catalogue	ci	52571206512	Plugin and stub checks at 83a1658.
+MetaQUAST	catalogue	control	osc_public_checks.tsv	Five assertions.
+AMBER	catalogue	control	osc_public_checks.tsv	Three assertions.
+OPAL	catalogue	control	osc_public_checks.tsv	Seven assertions.
+Galah	catalogue	control	osc_public_checks.tsv	Five assertions.
+metaSPAdes	additional	fresh	V1_METASPADES_ASSEMBLE	Larger default-correction test incomplete.
+PyPOLCA	additional	cache	AUTO_HYBRID_PYPOLCA	Cache only in the final records.
+VAMB	additional	fresh	V1_VAMB_BIN	Task record only.
+DAS Tool	additional	fresh	V1_DASTOOL_REFINE	Task record only.
+Kraken2	additional	fresh	V1_KRAKEN2_PROFILE	Task record only.
+SingleM	additional	fresh	V1_SINGLEM_APPRAISE	Appraisal ran. Profiling cached.
+HUMAnN	additional	cache	V1_HUMANN_PROFILE	The separate compatibility check is a negative test.
+vRhyme	additional	unverified	comparison-coverage.md	No current automatic result established by this audit.
+PHAMB	additional	unverified	comparison-coverage.md	No current automatic result established by this audit.
+EukDetect	additional	unverified	comparison-coverage.md	No current automatic result established by this audit.
+antiSMASH	additional	unverified	comparison-coverage.md	No current automatic result established by this audit.
+metaFun	additional	unverified	comparison-coverage.md	Excluded from the workflow comparison.

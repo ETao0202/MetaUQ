@@ -4,7 +4,7 @@ Across 25 archived OSC cases, **25 steps** have a fresh task, **7** have only ca
 
 The counts below describe the final traces of the 25 cases. Independent controls and later report rechecks stay separate. A fresh task can have cached companions. A case can contain several libraries or supplied products. Product counts describe cases with at least one indexed file or directory, including supplied files, without judging accuracy. A process can also finish without invoking every optional executable.
 
-[Comparison coverage](comparison-coverage.md) · [Case records](../benchmark/paper_evidence/osc_runs.tsv) · [Step and alternative counts](../benchmark/paper_evidence/osc_coverage.tsv) · [Per-process records](../benchmark/paper_evidence/osc_processes.tsv)
+[Comparison coverage](comparison-coverage.md) · [Case records](../benchmark/paper_evidence/osc_runs.tsv) · [Index receipts](../benchmark/paper_evidence/osc_index_receipts.tsv) · [Step and alternative counts](../benchmark/paper_evidence/osc_coverage.tsv) · [Per-process records](../benchmark/paper_evidence/osc_processes.tsv)
 
 | Registered step | Tool family | Evidence | Fresh tasks | Cached tasks | Cases with products | Scope |
 | --- | --- | --- | ---: | ---: | ---: | --- |

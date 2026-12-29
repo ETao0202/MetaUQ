@@ -18,7 +18,7 @@ The [CNS Paper Figure Gallery](https://daydayup-xq.github.io/cns-paper-figure-ga
 
 ## Fig. 2. Recovery, depth and calibration
 
-**a**, Gene recovery at assembly, binning and assignment to the correct host, using 1,170,566 chromosomal and 19,604 plasmid genes. The fraction of plasmid genes recovered falls from 48.5% to 10.8% across these steps. **b**, Expected depth for 181 missed and 149 recovered genomes. Each point represents a genome. Violins are estimated on log₁₀ depth. White diamonds and black bars show medians and interquartile ranges.
+**a**, Gene recovery at assembly, binning and assignment to the correct host, using 1,170,566 chromosomal and 19,604 plasmid genes. The fraction of plasmid genes recovered falls from 48.5% to 10.8% across these steps. **b**, Expected depth for 181 missed and 149 recovered genomes. Each point represents one genome–community observation across 46 distinct accessions. Violins are estimated on log₁₀ depth. White diamonds and black bars show medians and interquartile ranges.
 
 **c**, Zymo module fullness error against false positives for absent modules. The horizontal coordinate uses log(1 + percentage). Shading marks rates up to 5%. The red curve varies the MetaVerity threshold. At τ = 0.30, RMSE is 0.1555 with a 1.10% false positive rate. The point at τ = 0.10 coincides with Eisenhofer. MetaPOAP uses k = 3. **d**, CAMI II pruning alerts by sample ID. All eight samples reach full recall. Mean precision is 88.1% in mouse and 97.1% in marine samples.
 
@@ -34,7 +34,7 @@ The [generated legend](Fig3_legend.md) specifies denominators, scaling and the c
 
 **a**, Mori elapsed time in seconds on a log scale. Arm A omits validation, B validates and stops on failure, and C adds recovery and cache reuse. Baseline times for A and B are cold runs. C reused 24 of 24 tasks on the baseline rerun and 13 of 24 after a database change. The 9 s rerun and 40 s database change are 209.4 and 47.1 times faster than the 1,885 s cold Arm B run. Times for the injected out-of-memory error include failed runs. **b**, Guard passes if inconsistent grouping stops execution before downstream work. Recovery passes if the workflow completes after a binning failure with exit code 137. Fractions report cached tasks over cached plus completed tasks. Dashes indicate unmeasured configurations.
 
-**c**, Species detected by Sylph before and after pruning. Dark blue shows the subset present in at least 15% of the Spanish cohort. German validation AUROC was 0.7667 for both models. **d**, The 12 highest Parslet scores. Each segment connects Spanish (38 participants) and German (11 participants) estimates of AUROC minus 0.5, with pancreatic cancer as the positive class. Eight features agree in direction. The two higher-rank labels refer to CP107211.1 and HF990512.1. The full top 20 contain 15 concordant features.
+**c**, Species detected by Sylph before and after pruning. Dark blue shows the subset present in at least 15% of the Spanish cohort. German validation AUROC was 0.7667 for both models. **d**, The 12 highest-ranked Parslet features. Each segment connects Spanish (38 participants) and German (11 participants) estimates of AUROC minus 0.5, with pancreatic cancer as the positive class. Eight features agree in direction. The two higher-rank labels refer to CP107211.1 and HF990512.1. The full top 20 contain 15 concordant features.
 
 Sources are `resilience_3arm_runs.tsv`, `pdac49_parslet_summary.tsv` and `pdac49_parslet_top20.tsv`.
 
@@ -42,7 +42,7 @@ Sources are `resilience_3arm_runs.tsv`, `pdac49_parslet_summary.tsv` and `pdac49
 
 **a**, Quality of 162 nonredundant representative genomes from 231 bins. The shaded region contains the 93 with ≥90% completeness and ≤5% contamination. Of these, 81 also passed GUNC. Overall, 128 representatives passed. **b**, Fraction of abundance represented by active MICOM models. The 16 individual points include six cases and six controls from Spain and two of each from Germany. Horizontal lines mark group medians.
 
-**c**, Differences in mean abundance in percentage points, cases minus controls, for the seven representatives with the smallest pooled two-sided Mann–Whitney p values. Of 162 tested representatives, 21 had nominal p < 0.05 and all 21 agreed in direction. **d**, Differences in mean modeled exchange flux for the 425 of 3,775 reactions with nominal p < 0.05. Directions agreed for 405 and differed for 20. Both axes use the inverse hyperbolic sine transform, with ticks in original units and k denoting thousands. The plotted fluxes are model predictions.
+**c**, Differences in mean abundance in percentage points, cases minus controls, for the seven representatives with the smallest pooled two-sided Mann–Whitney p values. Of 162 tested representatives, 21 had nominal p < 0.05 and all 21 agreed in direction. **d**, Differences in mean modeled reaction flux for the 425 of 3,775 reactions with nominal p < 0.05. Directions agreed for 405 and differed for 20. Both axes use the inverse hyperbolic sine transform, with ticks in original units and k denoting thousands. The plotted fluxes are model predictions.
 
 **Neither family produced a discovery at 5% FDR.** The minimum Benjamini–Hochberg adjusted p values were 0.328 for abundance and 0.404 for flux. The cohorts shown separately contributed to pooled feature selection.
 

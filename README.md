@@ -12,6 +12,8 @@
 
 ---
 
+[Figures and legends](manuscript/figures/README.md) · [Six-page figure guide](manuscript/MetaUQ_figure_guide.pdf) · [Comparison audit](EXPERIMENT_AUDIT.md) · [Claim limits](CLAIMS_FROM_RESULTS.md)
+
 ## 1. Quick Start on Any New Server (3 Steps)
 
 ### Prerequisites

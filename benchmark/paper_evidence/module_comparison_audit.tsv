@@ -1,0 +1,5 @@
+stage	pair	control	control_checks	paired_scores	evidence	limitation
+assembly	MEGAHIT vs metaSPAdes	MetaQUAST	5	not_found	Genome fraction was 100% in the complete control and 64.055% when the test assembly omitted one genome.	Both assemblers ran, but the controls do not score their outputs on a common input.
+binning	MetaUQ/SemiBin2 vs MetaBAT2	AMBER	3	not_found	Base-pair F1 was 1.0 for the gold standard and 0.676357 for the supplied MetaBAT example.	The shared MetaBAT2 endpoint compares workflows. No matched SemiBin2 and MetaBAT2 assignment scores were found.
+profiling	Sylph vs MetaPhlAn 4	OPAL	7	not_found	Halving abundances preserved species F1 at 1.0. Bray-Curtis distance fell from 0.333333 to 0 after normalization.	The supplied MetaPhlAn example uses version 2. No paired species scores were found for Sylph and MetaPhlAn 4.
+dereplication	MetaUQ/skani vs Galah	Galah	5	not_found	Galah retained two representatives from three entries and selected the higher-quality duplicate.	The separate skani records do not establish agreement on cluster membership or representative choice.

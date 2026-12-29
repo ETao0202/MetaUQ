@@ -6,7 +6,9 @@ tracks paired inputs here, so compare each pair of raw FastQC counts with
 the corresponding fastp total before filtering. Other checks concern report
 aggregation: MultiQC should preserve the multiset of FastQC counts and the
 multiset of fastp (layout, before, after) rows. They cannot prove identity
-when counts coincide. These are repeated controls, not a cohort to pool.
+when counts coincide. For corrected rechecks, --report-job also verifies
+staged filenames, per-file counts and the completed report task. No
+filenames are exported. These are repeated controls, not a cohort to pool.
 """
 from __future__ import annotations
 
@@ -164,14 +166,69 @@ def audit(root):
     return result
 
 
+def _fastqc_total(path):
+    return ("total", _fastqc(path), "NA")
+
+
+def identity_rows(root, summary, job):
+    """Check the staged identifiers locally. Publish only case-specific ordinals."""
+    case = summary["case"]
+    trace, = _read(root / "recheck.tsv")
+    if (trace["name"].partition(" (")[0].split(":")[-1] != "V1_MULTIQC"
+            or trace["status"] != "COMPLETED" or trace["exit"] != "0"):
+        raise ValueError(f"Missing successful MultiQC task for {case}")
+    folder = root / "v1_qc/multiqc/multiqc_data"
+    for module, suffix, size in (
+        ("fastqc", "_fastqc.zip", summary["fastqc_files"]),
+        ("fastp", "_fastp.json", summary["paired_inputs"] + summary["single_inputs"]),
+    ):
+        names = {p.name for p in (root / "inputs").glob("*" + suffix)}
+        rows = _read(folder / f"multiqc_{module}.txt")
+        reported = {row["Sample"]: row for row in rows}
+        if len(names) != size or len(rows) != size or set(reported) != names:
+            raise ValueError(f"Missing, duplicate or unexpected {module} identifier for {case}")
+        for number, name in enumerate(sorted(names), 1):
+            staged = root / "inputs" / name
+            archived = root / "v1_qc" / module / name
+            row = reported[name]
+            if module == "fastqc":
+                read_counts = _fastqc_total
+                observed = ("total", _count(row["Total Sequences"]), "NA")
+            else:
+                read_counts = _native_fastp
+                observed = _fastp(ast.literal_eval(row["summary"]))
+            if not read_counts(archived) == read_counts(staged) == observed:
+                raise ValueError(f"Per-file {module} counts disagree for {case}")
+            yield (case, summary["job"], job, trace["status"], trace["exit"], module,
+                   number, *observed, 1, 1)
+
+
+def write_identities(root, summaries, job, output):
+    if not job.isdecimal() or int(job) < 1:
+        raise ValueError("Invalid report job")
+    rows = [row for s in summaries for row in identity_rows(root / s["case"], s, job)]
+    with output.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("case", "source_job", "report_job", "status", "exit", "module",
+                         "ordinal", "layout", "before", "after", "name_matched", "counts_matched"))
+        writer.writerows(rows)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("audit_dir", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--require-complete", action="store_true",
                     help="Return a failure after writing if any count checks disagree")
+    ap.add_argument("--report-job", help="Verify recheck.tsv and write anonymous per-report receipts instead")
     args = ap.parse_args()
     rows = audit(args.audit_dir)
+    if args.report_job:
+        if any(r["paired_counts_matched"] != r["paired_inputs"] or not r["multiqc_fastqc_agrees"]
+               or not r["multiqc_fastp_agrees"] for r in rows):
+            raise ValueError("Aggregate QC count checks failed")
+        write_identities(args.audit_dir, rows, args.report_job, args.out)
+        return
     with args.out.open("x", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
         writer.writeheader()

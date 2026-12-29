@@ -58,8 +58,35 @@ def records(name):
         return list(csv.DictReader(stream, delimiter="\t"))
 
 
+def validated_index_cases(runs, receipts):
+    """Count validated launcher products only when plan, index and summary agree."""
+    expected = {r.get("case"): r for r in runs}
+    if not expected or len(expected) != len(runs) or not all(expected):
+        raise ValueError("Missing or duplicate run identifier")
+    seen = set()
+    flags = {"plan_id_match": "1", "input_sets_match": "1", "stub_run": "0",
+             "plan_only": "0", "index_md_nonempty": "1"}
+    for receipt in receipts:
+        case = receipt.get("case")
+        if case not in expected or case in seen:
+            raise ValueError("Unexpected or duplicate index receipt")
+        run = expected[case]
+        size = run.get("inputs") or ""
+        if (not run.get("job") or receipt.get("job") != run["job"]
+                or run.get("slurm_state") != "COMPLETED" or run.get("slurm_exit") != "0:0"
+                or not size.isdecimal() or int(size) <= 0
+                or any(receipt.get(k) != size for k in ("plan_inputs", "index_inputs", "summary_rows"))
+                or any(receipt.get(k) != v for k, v in flags.items())):
+            raise ValueError(f"Invalid index receipt for {case}")
+        seen.add(case)
+    if seen != set(expected):
+        raise ValueError("Missing index receipt")
+    return seen
+
+
 def render():
     steps, runs, processes = records("steps"), records("runs"), records("processes")
+    indexed = validated_index_cases(runs, records("index_receipts"))
     used, cache = Counter(), Counter()
     by_step = defaultdict(list)
     for row in steps:
@@ -89,7 +116,7 @@ def render():
         if key == "cohort_index":
             state = "launcher"
         summary[state] += 1
-        products = sum(bool(int(r["valid_product"])) for r in rows) if state != "launcher" else len(runs)
+        products = sum(bool(int(r["valid_product"])) for r in rows) if state != "launcher" else len(indexed)
         notes = LIMITS.get(key)
         if key.startswith("virome_"):
             notes = "Planned gap." if spec.implemented_status == "planned_gap" else "Unverified."
@@ -114,6 +141,7 @@ def render():
         "indexed file or directory, including supplied files, without judging accuracy. A process can "
         "also finish without invoking every optional executable.", "",
         "[Comparison coverage](comparison-coverage.md) · [Case records](../benchmark/paper_evidence/osc_runs.tsv) · "
+        "[Index receipts](../benchmark/paper_evidence/osc_index_receipts.tsv) · "
         "[Step and alternative counts](../benchmark/paper_evidence/osc_coverage.tsv) · "
         "[Per-process records](../benchmark/paper_evidence/osc_processes.tsv)", "",
         "| Registered step | Tool family | Evidence | Fresh tasks | Cached tasks | Cases with products | Scope |",

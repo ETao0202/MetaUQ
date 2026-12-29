@@ -1,6 +1,6 @@
 # Supplementary Tables for MetaUQ
 
-## Supplementary Table S1 | Phase 0 Ground-Truth Recovery Summary Across 10 Synthetic Communities (n = 330 Genomes)
+## Supplementary Table S1 | Phase 0 Ground-Truth Recovery Summary Across 10 Synthetic Communities (330 genome–community observations across 46 accessions)
 
 | Community ID | Total Species | Recovered MAGs | Recovery Rate (%) | Mean Depth (x) | Median Depth Recovered (x) | Median Depth Missed (x) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -86,11 +86,13 @@
 
 ## Supplementary Table S6A | Completed OSC Multi-Route Automation Matrix (`01`–`09`)
 
+Tables S6A–D report historical stage summaries and job records. An existing or supplied product can satisfy a stage without a fresh invocation of every listed package. For the separate review of 25 cases, see [per-process evidence](../docs/step-evidence.md). The [COMEBin version discrepancy](../docs/osc-verification.md) remains unresolved. The inventory lists 1.0.3, while one GPU run used an image tagged 1.0.4 with an internal log reporting 1.0.2.
+
 | Route Run ID | Samples / Modalities | Verified Outcome & Provenance Highlights |
 |---|---|---|
 | `01_pe_bacteria_e2e` | `MockBac` (`short`) | 9/9 stage groups `valid_product` from raw PE FASTQ to CarveMe + MICOM + Virome |
-| `02_contigs_bam` | `contigs` (`contigs_bam`) | Skips QC/Assembly (`valid_no_hit`), `CoverM` -> `missing_input` (no reads), 6/9 `valid_product` |
-| `03_bins_no_reads` | `mag_plugin_fasta` (`bins_dir`) | Starts at CheckM2/GUNC/GTDB-Tk -> Bakta/CarveMe/MICOM (`valid_product`); Abundance/Virome -> `missing_input` |
+| `02_contigs_bam` | `contigs` (`contigs_bam`) | 7/9 `valid_product`, including assembly. QC was `valid_no_hit` and abundance was `missing_input`. |
+| `03_bins_no_reads` | `mag_plugin_fasta` (`bins_dir`) | 5/9 `valid_product`, including supplied bins. QC and assembly recorded `valid_no_hit`. Abundance and virome recorded `missing_input`. |
 | `04_multi_cohort` | 6 mixed routes (`short_se`, `hifi`, `short`, `contigs_bam`, `bins_dir`, `contigs_only`) | Selective branch gating; HiFi & contigs-only cleanly isolate `measured_zero` virome |
 | `05_missing_db_isolation` | `mag_plugin_fasta` (ablated `gtdbtk_db`, `bakta_db`) | Taxonomy & Annotation isolate `missing_database`; CheckM2, CarveMe, MICOM finish cleanly |
 | `06_nfcore_third_party_v2` | `nfcore` (`external_artifacts`: `bins_dir` + `Assembly/`) | Ingests third-party `nf-core/mag`; Tiara/GUNC/GTDB-Tk/Bakta/Panaroo/CarveMe `valid_product` |
@@ -99,63 +101,114 @@
 
 ---
 
-## Supplementary Table S6B | Matched 16-CPU / 128 GiB Mori 3-Way Competitor Benchmark
+## Supplementary Table S6B | Five workflows on the Mori mock communities and PDAC-6 (Fig. 3)
 
-| Pipeline (Version) | Sample | Bins | HQ (`>=90/<=5`) | CheckM2 Comp (%) | CheckM2 Cont (%) | Median N50 (kb) | GUNC Pass (`CSS<=0.45`) | `skani` `>=85% Ref / >=95% Query` | `skani` Query Purity (%) | `canonical_bins` BLAST Exact (`>=0.90 / >=0.95`) | Stage Runtime / MaxRSS |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| **`MetaUQ v1.1.1`** | `DRR466876_Cell` | 18 | **18 (100%)** | 99.89 | **0.849** | **145.1** | **17/18 (94.4%)** | **17/18 (94.4%)** | **99.39%** | 0/18 (0.624 / 0.682) | `107.7 min` (MAGs; pooled) |
-| **`MetaUQ v1.1.1`** | `DRR466894_DNA` | 18 | **18 (100%)** | 99.86 | **0.849** | **147.9** | **17/18 (94.4%)** | **16/18 (88.9%)** | **99.19%** | 0/18 (0.587 / 0.639) | Full multi-omic end-to-end |
-| **`MetaUQ v1.1.1`** | `nrmag_catalog` | 18 | **18 (100%)** | 99.89 | **0.783** | **145.1** | **17/18 (94.4%)** | 16/18 (88.9%) | **99.41%** | 0/18 (0.613 / 0.672) | Cross-sample derep catalog |
-| `metaWRAP 1.3.2` | `DRR466876_Cell` | 18 | 18 (100%) | 99.91 | 0.957 | 129.3 | 15/18 (83.3%) | 14/18 (77.8%) | 98.70% | 2/18 (0.714 / 0.780) | `176.5 min` total |
-| `metaWRAP 1.3.2` | `DRR466894_DNA` | 18 | 17 (94.4%) | 99.16 | 0.970 | 112.8 | 16/18 (88.9%) | 13/18 (72.2%) | 98.90% | 2/18 (0.707 / 0.782) | `37.05 GB` (`35.33 GiB`) MaxRSS |
-| `TOFU-MAaPO 1.6.0`* | `DRR466876_Cell` | 18 | 18 (100%) | 99.41 | 1.054 | 135.0 | 14/18 (77.8%) | 15/18 (83.3%) | 98.89% | 0/18 (0.617 / 0.674) | `88.4 min` (`5,303 s`) |
-| `TOFU-MAaPO 1.6.0`* | `DRR466894_DNA` | 18 | 18 (100%) | 99.88 | 0.942 | 142.2 | 16/18 (88.9%) | 15/18 (83.3%) | 98.53% | 0/18 (0.591 / 0.632) | `7.84 GB` (`7.48 GiB`) MaxRSS |
+We compared the sample bins available at each workflow’s recorded endpoint before dereplication. We used CheckM2 estimates to define three mutually exclusive quality tiers. High-quality (HQ) bins have ≥90% completeness and ≤5% contamination. Medium-quality (MQ) bins meet ≥50% completeness and ≤10% contamination after excluding HQ. All remaining bins are low quality (LQ). GUNC pass counts use the reported flag across all tiers, independent of the rounded clade separation score (CSS). The results describe workflow outputs and cannot isolate the effect of any one tool. MetaVerity is the figure label for MetaUQ, recorded as `metauq` in the run summaries.
 
-*\*Note: `TOFU-MAaPO 1.6.0`'s `SEMIBIN` step failed silently (`SemiBin2` `.fa.gz` output mismatch / missing `SemiBin` in PATH), emitting 0-byte TSVs (`COMPLETED`, exit 0); its refined bins came from MetaBAT2 + MaxBin2 + CONCOCT + COMEBin + MAGScoT.*
+### Mori sample bins and reference recovery (Fig. 3a–c)
+
+| Workflow | Bins | HQ | MQ | LQ | Median N50 (kb) | GUNC pass | Time (min) | Job MaxRSS (GiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MetaVerity | 36 | 36 | 0 | 0 | 147.870 | 34/36 (94.4%) | 107.7 | 53.37 |
+| TOFU-MAaPO 1.6.0 | 36 | 36 | 0 | 0 | 142.244 | 30/36 (83.3%) | 88.4 | 7.48 |
+| metaWRAP 1.3.2 | 36 | 35 | 1 | 0 | 122.993 | 31/36 (86.1%) | 175.9 | 35.33 |
+| nf-core/mag 3.4.0 | 36 | 34 | 2 | 0 | 143.478 | 28/36 (77.8%) | 51.5 | 6.39 |
+| ATLAS 2.18.2 | 78 | 12 | 14 | 52 | 139.911 | 73/78 (93.6%) | 18.9 | 38.16 |
+
+The cell (`DRR466876`) and DNA (`DRR466894`) mocks each contribute 18 references. Each reference counts once per sample, regardless of the number of matching bins. The pooled catalog is excluded. Recovery by skani requires ≥99% average nucleotide identity, ≥85% reference alignment and ≥95% query alignment. The two alignment columns average all bins with a reported match, including matches below the recovery thresholds. The separate BLAST exact-match measure requires an aligned fraction ≥0.90 and purity ≥0.95.
+
+| Workflow | skani, cell | skani, DNA | skani, combined | Mean reference aligned | Mean query aligned | BLAST exact, combined |
+|---|---:|---:|---:|---:|---:|---:|
+| MetaVerity | 17/18 | 16/18 | 33/36 (91.7%) | 91.24% | 99.29% | 0/36 |
+| TOFU-MAaPO | 15/18 | 15/18 | 30/36 (83.3%) | 91.64% | 98.71% | 0/36 |
+| metaWRAP | 14/18 | 13/18 | 27/36 (75.0%) | 90.92% | 98.80% | 4/36 |
+| nf-core/mag | 14/18 | 14/18 | 28/36 (77.8%) | 90.27% | 98.10% | 0/36 |
+| ATLAS | 6/18 | 4/18 | 10/36 (27.8%) | 40.33% | 99.31% | 0/36 |
+
+The [four-workflow summaries](../benchmark/paper_evidence/mori_4way_combined_metrics.tsv) and [ATLAS summary](../benchmark/paper_evidence/atlas_mori_combined_metrics.tsv) give per-sample CheckM2 means, N50 and alignment statistics.
+
+### PDAC-6 sample bins (Fig. 3d–f)
+
+| Workflow | Bins | HQ | MQ | LQ | Median N50 (kb) | GUNC pass | Time (min) | Job MaxRSS (GiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MetaVerity | 142 | 80 | 51 | 11 | 16.605 | 111/142 (78.2%) | — | — |
+| TOFU-MAaPO 1.6.0 | 122 | 74 | 43 | 5 | 27.134 | 104/122 (85.2%) | — | — |
+| metaWRAP 1.3.2 | 111 | 60 | 48 | 3 | 26.645 | 91/111 (82.0%) | 795.5 | 35.87 |
+| nf-core/mag 3.4.0 | 102 | 59 | 37 | 6 | 29.275 | 72/102 (70.6%) | 293.2 | 9.19 |
+| ATLAS 2.18.2 | 163 | 33 | 52 | 78 | 16.685 | 121/163 (74.2%) | 100.3 | 40.59 |
+
+| Sample | MetaVerity | TOFU-MAaPO | metaWRAP | nf-core/mag | ATLAS |
+|---|---:|---:|---:|---:|---:|
+| ERR9295257 | 11 | 8 | 9 | 9 | 14 |
+| ERR9295268 | 9 | 6 | 6 | 7 | 8 |
+| ERR9295240 | 7 | 5 | 4 | 6 | 8 |
+| ERR9295235 | 6 | 6 | 6 | 4 | 5 |
+| ERR9190650 | 74 | 66 | 60 | 53 | 87 |
+| ERR9190638 | 35 | 31 | 26 | 23 | 41 |
+
+Fig. 3e includes all 640 bins. The previous plotting window omitted 96 LQ bins (7, 4, 2, 6 and 77 in column order). MetaVerity yielded the most HQ bins, while all four other workflows had higher median N50. The earlier GUNC result of 86/98 applies to PDAC-16 catalog representatives from these six samples. The sample-level comparison uses all 142 MetaVerity bins.
+
+### Recorded endpoints and resource use
+
+Mori runs used 16 workflow threads and requested 128 GiB. MaxRSS records the peak for the Slurm batch step. Dashes indicate unavailable six-sample measurements. The [run records](../benchmark/paper_evidence/benchmark_run_metrics.tsv) and [figure audit](../benchmark/paper_evidence/FIGURE_AUDIT.md) document different timer scopes and retries. Uniform scoring was timed separately.
+
+- **MetaVerity**. The Mori timer runs from the first FastQC submission to the last Binette completion. Peak memory covers the full job, which later timed out and resumed in subsequent jobs. The PDAC-6 bins came from the 16-sample run.
+- **TOFU-MAaPO**. The Mori workflow timer covers a run in which SemiBin returned empty tables and four binners contributed to refinement. On PDAC-6, the run timed out at six hours and resumed mapping failed with mismatched sample inputs. The scored output includes five binners, including compressed SemiBin2 bins missing from the export. The recorded A100 time covers only COMEBin for ERR9190650.
+- **metaWRAP**. Native refinement applied a CheckM 50/10 filter before independent CheckM2 scoring. The Mori time sums two sample timers. The PDAC-6 time sums completed stages across two parallel slots, excluding input decompression and the interrupted refinement for ERR9190650. That sample resumed from completed binning. Concurrent stages contribute separately to the sum, which therefore exceeds the elapsed time for those stages. MaxRSS is the largest individual batch peak.
+- **nf-core/mag**. Both values are workflow timers. On PDAC-6 the timer excludes subsequent uniform scoring.
+- **ATLAS**. Both timers include the workflow check and end at unrefined MetaBAT2 output. The first PDAC-6 attempt lost all reads during quality filtering. The tables use the successful retry and a clean Mori run with the same configuration.
 
 ---
 
-## Supplementary Table S6C | Balanced Cross-Cohort Clinical Validation (`10_pdac_16_cohort`) & Post-Fix Verification Batch (`MUQ_verify_v2`)
+## Supplementary Table S6C | Exploratory PDAC-16 analysis and post-fix verification (`MUQ_verify_v2`)
 
-### 10_pdac_16_cohort Summary (`n = 16`: 8 PC vs 8 CTR, Spain `PRJEB38625` + Germany `PRJEB42013`; finished in job `9240119`, `00:11:31` resume)
+### PDAC-16 cohort (`10_pdac_16_cohort`, Fig. 5)
+
+Spain (`PRJEB38625`) contributed six cases and six controls, and Germany (`PRJEB42013`) contributed two of each. The final resumed job (`9240119`) took 11 min 31 s.
 
 | Metric | Value | Notes |
 |---|---:|---|
-| Samples Completing 9/9 Stage Groups | `16 / 16` (`100%`) | All `valid_product` in `cohort_summary.tsv` |
-| Sample Bins / HQ Bins | `252` / `123` | Across 16 assemblies |
-| Dereplicated nrMAGs (from `231` cluster rows) | `162` | `81/162` (`50.0%`) HQ, `162/162` MQ+ |
-| Median CheckM2 Completeness / Contamination | `92.95%` / `1.60%` | Uniform `CheckM2 1.1.0` |
-| GUNC Pass (`CSS <= 0.45`) | `128 / 162` (`79.0%`) | Median CSS `0.185` |
-| GTDB R220 Species Assignments | `156 / 162` (`96.3%`) | `GTDB-Tk 2.4.0` |
-| Panaroo Gene Clusters | `17,544` | `4.02 MB` `gene_presence_absence.csv` |
-| Calibrated Pathway Evaluations | `2,592` | `162 nrMAGs x 16 modules` |
-| geNomad Viruses / Plasmids | `8,159` / `4,590` | `235` CheckV MQ+/HQ/Complete; `4` PHAMB vbins; `0` vRhyme vbins |
-| MICOM Modeled Abundance Coverage | `42.43%–74.53%` (med `55.38%`) | `27–119` active GEMs/sample; `lp_fba_supplemented` (`16/16` solved) |
-| MICOM Community Growth (PC vs CTR) | `3.372` vs `3.318` | MWU `p = 0.959` (n.s.) |
-| Exploratory Diff nrMAGs (`p < 0.05`) | `21 / 162` (`21/21` ES/DE concordant) | `0` at `FDR < 0.05` (min BH-FDR `0.328`) |
-| Exploratory Diff MICOM Fluxes (`p < 0.05`) | `425 / 3,775` (`405/425` ES/DE concordant) | `0` at `FDR < 0.05` (min BH-FDR `0.404`) |
+| Samples completing all nine stage groups | 16/16 (100%) | All groups recorded `valid_product` in `cohort_summary.tsv` |
+| Sample bins before dereplication | 252 | 123 HQ across 16 assemblies |
+| Nonredundant representatives | 162 | 231 cluster members. All 162 met at least the MQ thresholds. |
+| HQ representatives | 93/162 (57.4%) | CheckM2 thresholds as in Table S6B |
+| Median representative completeness / contamination | 94.49% / 1.435% | CheckM2 1.1.0 |
+| Representatives passing GUNC | 128/162 (79.0%) | Reported pass flag, median CSS 0.185 |
+| HQ representatives also passing GUNC | 81/162 (50.0%) | 81 of the 93 HQ representatives |
+| GTDB R220 species assignments | 156/162 (96.3%) | GTDB-Tk 2.4.0 |
+| Panaroo gene clusters | 17,544 | 4.02 MB `gene_presence_absence.csv` |
+| Calibrated pathway evaluations | 2,592 | 162 representatives × 16 modules |
+| geNomad viral contigs / plasmids | 8,159 / 4,590 | 235 CheckV medium quality or better, 4 PHAMB viral bins and 0 vRhyme viral bins |
+| MICOM modeled abundance coverage | 42.43%–74.53% (median 55.38%) | 27–119 active models per sample, 16/16 solved with `lp_fba_supplemented` |
+| MICOM community growth (cases vs controls) | 3.372 vs 3.318 | Mann–Whitney U test, p = 0.959 |
+| Representative abundances with nominal p < 0.05 | 21/162 | 21/21 agreed in direction across countries, minimum adjusted p = 0.328 |
+| MICOM fluxes with nominal p < 0.05 | 425/3,775 | 405/425 agreed in direction across countries, minimum adjusted p = 0.404 |
 
-### Post-Fix Universal Node Verification (`MUQ_verify_v2`, job `9240118`, `16 CPU / 128 GiB`, zero `--site-config`, zero `--executor local`, `03:00:36`, `exit 0:0`)
+In 25 of 162 clusters, the first listed member differed from the designated representative. The corrected catalog and abundance annotations use each representative’s own completeness, contamination and quality score. Abundance effects, p values, adjusted p values, MICOM results and sample summaries were unchanged.
+
+Both cohorts contributed to pooled feature selection, so agreement in direction is descriptive. Neither abundance nor modeled flux yielded a discovery at a 5% false discovery rate after Benjamini–Hochberg adjustment.
+
+### Archived checks after corrections (`MUQ_verify_v2`, job `9240118`, `16 CPU / 128 GiB`, zero `--site-config`, zero `--executor local`, `03:00:36`, `exit 0:0`)
 
 | Route Run ID | Modality | Outcome |
 |---|---|---|
 | `v2_02_step2_mags` | Multi-sample `--from-step step2` `bins_dir` (no `checkm2_db`) | `GUNC`, `GTDB-Tk --scratch_dir`, `Bakta --tmp-dir`, `Kofam`, `eggNOG`, `dbCAN`, `Panaroo`, `CarveMe` all `valid_product`; `CoverM`/`Virome` `missing_input` |
 | `v2_01_pe_e2e` | Raw paired-end FASTQ (`MockBac`, `domain=auto`) | `9/9` stage groups `valid_product` end-to-end |
 | `v2_01_pe_e2e` (auto-resume) | Re-run without `--resume` flag | `42/43` tasks `CACHED`, `1` `COMPLETED`, `exit 0` |
-| `v2_03_multi_cohort` | 6 mixed routes (`short_se`, `hifi`, `short`, `contigs_bam`, `bins_dir`, `contigs_only`) | Completed cleanly with exact 6-state provenance isolation |
+| `v2_03_multi_cohort` | 6 mixed routes (`short_se`, `hifi`, `short`, `contigs_bam`, `bins_dir`, `contigs_only`) | 54 outcomes in four observed states (40 products, two measured zeros, seven no hits and five missing inputs) |
 
 ---
 
-## Supplementary Table S6D | Fresh Zero-Cache Comprehensive Feature Matrix (`fresh_all_523f8ba`, Jobs `9256473`, `9256474`, `9256593`, `9256594`, `9261158`, `9284467`)
+## Supplementary Table S6D | Recorded tests and execution history (`fresh_all_523f8ba`, Jobs `9256473`, `9256474`, `9256593`, `9256594`, `9261158`, `9284467`)
 
 | Job ID | Test ID / Feature | Verified Outcome |
 |---|---|---|
 | `9256473` (`5h21m`, `0:0`) | `[T01]` / `[T01b]` Raw PE `9/9` + flagless auto-resume | `9/9` `valid_product`; `42 CACHED / 1 COMPLETED` |
 | `9256473` | `[T02]` ONT + Hybrid (`PyPOLCA`) + PE w/ bundled `default_micom_medium.tsv` | `SampleONT` & `MockBacDM` `9/9` `valid_product`; `SampleHybrid` `8/9` + `measured_zero` virome |
-| `9256473` | `[T03]` 6-route heterogeneous CSV | All 6 routes completed with exact 6-state isolation |
+| `9256473` | `[T03]` 6-route heterogeneous CSV | Six inputs, 54 outcomes in four observed states (40 products, two measured zeros, seven no hits and five missing inputs) |
 | `9256474` (`5h26m`) | `[T04]`–`[T09]` `--from-step step2/taxonomy/pathways/pangenome/gem/quality` | All 6 intermediate profiles completed cleanly (`step2`–`gem` without `checkm2_db`; `quality` with `checkm2_db`) |
 | `9256474` | `[T10]` Third-party `nf-core/mag` directory ingestion | Completed cleanly (`INDEX.md` emitted) |
-| `9256593` (`21m46s`, `0:0`) | `[T14]`–`[T15]` `COMEBin 1.0.4 --use-gpu` (`NVIDIA A100-PCIE-40GB`) | `CUDA available: True`; `binning`/`quality`/`annotation` `valid_product` |
+| `9256593` (`21m46s`, `0:0`) | `[T14]`–`[T15]` COMEBin GPU image tagged 1.0.4 (`NVIDIA A100-PCIE-40GB`) | `CUDA available: True`; `binning`/`quality`/`annotation` `valid_product` |
 | `9256594` (`2h26m`, `0:0`) | `[T16]` `Kraken2` (`75 GB` standard DB) | `exit 0`; `80 KB` report (`61.81%` classified, `57.61%` *Lactobacillales*) |
 | `9256594` | `[T19]` `SingleM` missing-DB isolation | `exit 0`; unaffected branches completed |
 | `9261158` (`2h`, `TIMEOUT`) | `[T20b]` Live ENA `ERR2027889` auto-fetch (`V1_SRA_FETCH`) | Download succeeded; chained into `FastQC` → `fastp` → `MEGAHIT` → `Sylph` (walltime ended in assembly) |
