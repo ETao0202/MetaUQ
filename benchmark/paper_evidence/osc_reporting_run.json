@@ -1,0 +1,71 @@
+{
+  "scope": "reporting_software_only",
+  "baseline_commit": "0f58f6045e6dc7c35ec5e455096347a160f40e06",
+  "python": "3.12.4",
+  "jobs": [
+    {
+      "id": "9395850",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed_seconds": 6,
+      "log_sha256": "f85441467a09890133f3d0393cad1d354f26687943c400f0839d80bff947ca4f"
+    },
+    {
+      "id": "9395855",
+      "state": "COMPLETED",
+      "exit": "0:0",
+      "elapsed_seconds": 3,
+      "log_sha256": "3eda728b57a57d71588e633b17d8ff96d1eab1d3669d2b64513cd13507473d30"
+    }
+  ],
+  "replayed_imports": {
+    "job": "9395855",
+    "source_job": "9389326",
+    "archived_numeric": {
+      "columns": 20,
+      "rows": 1,
+      "values": 20,
+      "cells": 20,
+      "entrypoints": 2,
+      "input_sha256": "a0b77836bea67956a2b835e6aca37548a02589ef115c88a4cf94a8e6d7699340"
+    },
+    "artificial": {
+      "columns": 64,
+      "rows": 64,
+      "values": 2520,
+      "cells": 4096,
+      "entrypoints": 2,
+      "input_sha256": "b37eeb4f304768f6d9499a70124f6b494d3832fb0717d1bbec9a46fd5c1b7797"
+    }
+  },
+  "accounting_recheck": {
+    "job": "9395855",
+    "slurm_allocations": {
+      "9395850": {
+        "state": "COMPLETED",
+        "exit_code": "0:0"
+      }
+    },
+    "cpu_seconds": 3.527,
+    "peak_task_rss_bytes": 37638144,
+    "resource_source": "slurm-TotalCPU-MaxRSS",
+    "wall_seconds": 6,
+    "exit_code": 0,
+    "jobs": [
+      "9395850"
+    ]
+  },
+  "files_sha256": {
+    "tests/test_coptr_import.py": "03bd1633d6a71d032d09836692578cee4570fc0ed264f8fc6dd20a18835f2a27",
+    "tests/test_tool_status.py": "276d712ff07170937ef0da4e62a9ade7008ea7ea3cf67233ae6aa19233e0752d",
+    "tests/test_trace_isolation.py": "7f7673b773bbefa937085339565b9d7f4ef04446331a28e3a224b3f931a0dabf",
+    "tests/test_cli_outcomes.py": "4580d8a3ffeb0d9a9fb21ff1bd29d308a6834cf7dc515e9b546ada1563280faf",
+    "tests/test_index_receipts.py": "b729e10922917a911764db7d6fc0b13c2ac3cb3b0821a850b924bc15ed89a347",
+    "tests/test_qc_counts.py": "33146d9b1f78d52d9bf273af7376125f2a6cc375419a59cd26e968187679d999",
+    "tests/test_resource_receipt.py": "e2005fe31bbabba701b65555393d264efc9bf9d9089599d2a59872d296e78a74",
+    "tests/test_numeric_reports.py": "077f8b887753385157208e2ff298a6fbf2576e0a0c5f940034bc35ca22411b01",
+    "src/metauq_coptr.py": "3daa10344109d4a3377f46ef0ca7480752f7fb6c7bfdc4fc7697f586aa189cbb",
+    "src/metauq_tool_status.py": "1a55448e4a2d64a053d32038b3eec1a5f8704821e3a24e1884a8424ba7e93c95",
+    "benchmark/competitor_comparison/resource_receipt.py": "97e90bc34ec43742138459ada824635eefa76da40afe74e80530b8f37ec9d038"
+  }
+}

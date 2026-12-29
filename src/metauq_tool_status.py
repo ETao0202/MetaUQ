@@ -4,11 +4,12 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
-import math
 from datetime import datetime
 from pathlib import Path
 import re
 from typing import Any
+
+from src.metauq_coptr import valid_estimate_token
 
 
 _TOOLS = ("inStrain", "CoPTR")
@@ -35,7 +36,7 @@ def _coptr_rows(path: Path) -> int:
                 continue
             if (len(row) != len(header) or not row[0].strip() or row[0] in seen
                     or not row[0].isprintable() or row[0] != row[0].strip()
-                    or not math.isfinite(float(row[1]))):
+                    or not valid_estimate_token(row[1])):
                 raise ValueError("Invalid CoPTR estimate")
             seen.add(row[0])
         return len(seen)

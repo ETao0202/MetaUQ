@@ -34,12 +34,14 @@ metaverity index --outdir OUTDIR --coptr-csv estimates.csv
 
 The first CSV field must be `log2(PTR):genome_id/sample_id`. Every remaining
 column must match exactly one plan input or one unique sample identifier.
-Duplicate columns, duplicate row identifiers, ambiguous matches and infinities
-are rejected. Blank cells, `NA` and `NaN` indicate missing values. Zero is a
+Only finite decimal literals with ASCII digits are accepted. A sign, a decimal
+point and a base-ten exponent are optional. Digit separators and Unicode digits
+are rejected, as are duplicate columns, duplicate row identifiers, ambiguous
+matches and infinities. Blank cells, `NA` and `NaN` indicate missing values. Zero is a
 valid number. An input with no finite values receives `no_estimates`.
 
 Imports write separate `*_coptr_import.tsv` tables and JSON receipts with
-checksums. Reindexing checks the table checksum, identifiers and row count.
+checksums. Reindexing checks the table checksum, identifiers, numeric fields and row count.
 Reimporting the same source is safe. Conflicting imports are refused.
 `CoPTR_import=imported` records an external result. It does not clear a
 `missing_tool` or `unsupported_cli` state in the native workflow or add to

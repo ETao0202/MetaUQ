@@ -1,5 +1,6 @@
 """Consistency checks for the public OSC record. Raw data stay on the cluster."""
 import csv
+import json
 import math
 import os
 from pathlib import Path
@@ -117,6 +118,36 @@ class OscEvidence(unittest.TestCase):
         report = (ROOT.parents[1] / "docs" / "osc-verification.md").read_text(encoding="utf-8")
         for row in rows:
             self.assertIn(f"`{row['job']}`", report)
+
+    def test_reporting_jobs_are_separate_from_scientific_endpoints(self):
+        run = json.loads((ROOT / "osc_reporting_run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run["scope"], "reporting_software_only")
+        jobs = {j["id"]: j for j in run["jobs"]}
+        self.assertEqual(set(jobs), {"9395850", "9395855"})
+        for j in jobs.values():
+            self.assertEqual((j["state"], j["exit"]), ("COMPLETED", "0:0"))
+        rows = read("reporting_checks")
+        self.assertEqual({r["job"] for r in rows}, {"9395850"})
+        before = {r["suite"]: r for r in rows if r["phase"] == "before"}
+        after = {r["suite"]: r for r in rows if r["phase"] == "after"}
+        self.assertEqual((len(rows), len(before), len(after)), (10, 3, 7))
+        self.assertEqual(sum(int(r["test_methods"]) for r in after.values()), 56)
+        for suite, r in before.items():
+            self.assertEqual(r["test_methods"], after[suite]["test_methods"])
+            self.assertEqual(r["result"], "fail")
+            self.assertGreater(int(r["failure_events"]) + int(r["error_events"]), 0)
+        for r in after.values():
+            self.assertEqual((r["result"], r["failure_events"], r["error_events"]), ("pass", "0", "0"))
+        checks = run["replayed_imports"]
+        self.assertEqual(checks["job"], "9395855")
+        for name, cells, values in (("archived_numeric", 20, 20), ("artificial", 4096, 2520)):
+            case = checks[name]
+            self.assertEqual(case["columns"] * case["rows"], cells)
+            self.assertEqual((case["cells"], case["values"], case["entrypoints"]), (cells, values, 2))
+        usage = run["accounting_recheck"]
+        self.assertEqual(usage["slurm_allocations"]["9395850"],
+                         {"state": jobs["9395850"]["state"], "exit_code": jobs["9395850"]["exit"]})
+        self.assertEqual(usage["wall_seconds"], jobs["9395850"]["elapsed_seconds"])
 
     def test_public_checks(self):
         def scores(rows):

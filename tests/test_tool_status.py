@@ -162,6 +162,18 @@ class ToolStatusTests(unittest.TestCase):
         profile.write_text("col1\tcol2\none\ttwo\n")
         self.assertEqual({v["state"] for v in self.outcomes().values()}, {"completed"})
 
+    def test_numeric_syntax_is_checked_even_with_consistent_receipts(self):
+        self.trace("A)\tCOMPLETED\t0\t1")
+        self.receipt_for("completed")
+        for token in ("1_024", "１２.３", "1e999", "0x2", "1.5\u00a0"):
+            with self.subTest(token=token):
+                body = f"row1\t{token}\n"
+                self.table.write_text("genome\tlog2_ptr\n" + body, encoding="utf-8")
+                self.imported(body=body)
+                results = self.outcomes()
+                self.assertEqual(results["CoPTR"]["state"], "invalid_product")
+                self.assertEqual(results["CoPTR_import"]["state"], "invalid_product")
+
     def test_import_is_separate_even_if_analysis_not_selected(self):
         self.plan["execution"]["analyses"] = "none"
         self.import_table.touch()

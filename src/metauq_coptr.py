@@ -8,10 +8,18 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 
 
 HEADER = "log2(PTR):genome_id/sample_id"
+# Tokens are copied verbatim to TSV. float() also accepts underscores and Unicode digits.
+_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+
+
+def valid_estimate_token(value: str) -> bool:
+    """Require a portable numeric literal in both imported CSV and reported TSV."""
+    return _NUMBER.fullmatch(value) is not None and math.isfinite(float(value))
 
 
 def _bind(columns: list[str], samples: list[dict]) -> list[tuple[str, str]]:
@@ -67,8 +75,8 @@ def import_matrix(outdir: Path, source: Path) -> list[dict]:
             value = cell.strip()
             if value.lower() in {"", "na", "nan"}:
                 continue
-            if not value.isprintable() or not math.isfinite(float(value)):
-                raise ValueError(f"Non-finite estimate at line {reader.line_num}")
+            if not valid_estimate_token(value):
+                raise ValueError(f"Invalid or non-finite estimate at line {reader.line_num}, column {i + 2}")
             outputs[i].write(f"{key}\t{value}\n")
             counts[i] += 1
 

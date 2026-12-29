@@ -66,6 +66,21 @@ class TestCoPTRImport(unittest.TestCase):
                     import_matrix(self.out, self.src)
                 self.assertFalse(self.folder.exists())
 
+    def test_rejects_nonportable_numbers_before_publishing_any_column(self):
+        for value in ("1_024", "１２.３", "1e999"):
+            with self.subTest(value=value):
+                self.source(f"{HEADER},A,AB\nfirst,0,1\nsecond,2,{value}\n")
+                with self.assertRaisesRegex(ValueError, "line 3, column 3"):
+                    import_matrix(self.out, self.src)
+                self.assertFalse(self.folder.exists())
+
+    def test_preserves_signed_decimal_and_exponent_notation(self):
+        self.source(f"{HEADER},A\nfirst, +.5 \nsecond,-2.E-3\nthird,1e+6\n")
+        import_matrix(self.out, self.src)
+        table = self.folder / "A_coptr_import.tsv"
+        self.assertEqual(table.read_text(encoding="utf-8"),
+                         "genome\tlog2_ptr\nfirst\t+.5\nsecond\t-2.E-3\nthird\t1e+6\n")
+
     def test_existing_results_survive_conflicting_import(self):
         self.source(f"{HEADER},A\ng,1")
         import_matrix(self.out, self.src)

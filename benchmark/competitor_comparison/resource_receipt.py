@@ -12,6 +12,12 @@ import time
 from pathlib import Path
 
 
+TERMINAL_STATES = {
+    "BOOT_FAIL", "CANCELLED", "COMPLETED", "DEADLINE", "FAILED", "NODE_FAIL",
+    "OUT_OF_MEMORY", "PREEMPTED", "REVOKED", "TIMEOUT",
+}
+
+
 def elapsed(raw):
     match = re.fullmatch(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)", raw)
     if not match:
@@ -28,7 +34,7 @@ def rss(raw):
 
 
 def slurm_measurements(path, ids):
-    cpu, memory = {}, {}
+    cpu, memory, allocations = {}, {}, {}
     with path.open(newline="") as f:
         reader = csv.DictReader(f, delimiter="|")
         if not {"JobIDRaw", "TotalCPU", "MaxRSS", "State"} <= set(reader.fieldnames or []):
@@ -38,14 +44,26 @@ def slurm_measurements(path, ids):
             if jid not in ids:
                 continue
             if not step:
-                if jid in cpu or row["State"].split()[0].strip("+") in {"RUNNING", "PENDING", "COMPLETING"}:
-                    raise ValueError(f"duplicate or nonterminal allocation {jid}")
+                if jid in cpu:
+                    raise ValueError(f"duplicate allocation {jid}")
+                state = (row["State"] or "").strip().removesuffix("+")
+                # sacct can append a user ID to CANCELLED.
+                if state.startswith("CANCELLED by "):
+                    state = "CANCELLED"
+                if state not in TERMINAL_STATES:
+                    raise ValueError(f"nonterminal or unknown allocation state for {jid}: {state!r}")
+                # Older exports omit the optional ExitCode column.
+                code = row.get("ExitCode")
+                if "ExitCode" in row and not re.fullmatch(r"[0-9]+:[0-9]+", code or ""):
+                    raise ValueError(f"invalid Slurm ExitCode for {jid}: {code!r}")
+                allocations[jid] = {"state": state, "exit_code": code}
                 cpu[jid] = elapsed(row["TotalCPU"]) if row["TotalCPU"] else None
             if row["MaxRSS"] and step != "extern":
                 memory[jid] = max(memory.get(jid, 0), rss(row["MaxRSS"]))
     if set(cpu) != ids:
         raise ValueError(f"missing Slurm allocations {sorted(ids - set(cpu))}")
-    return {"cpu_seconds": sum(cpu.values()) if None not in cpu.values() else None,
+    return {"slurm_allocations": allocations,
+            "cpu_seconds": sum(cpu.values()) if None not in cpu.values() else None,
             "peak_task_rss_bytes": max(memory.values()) if memory.keys() == ids else None}
 
 
@@ -86,6 +104,12 @@ def main():
             if not all(re.fullmatch(r"\d+(?:_\d+)?", i) for i in ids):
                 raise ValueError("invalid Slurm allocation list")
             data = slurm_measurements(args.sacct, ids)
+            if args.exit_code == 0:
+                for jid, allocation in data["slurm_allocations"].items():
+                    state, code = allocation["state"], allocation["exit_code"]
+                    if state != "COMPLETED" or code not in (None, "0:0"):
+                        status = f"{state} {code}" if code else state
+                        raise ValueError(f"exit code 0 disagrees with allocation {jid}: {status}")
             data.update(resource_source="slurm-TotalCPU-MaxRSS", wall_seconds=args.wall_seconds,
                         exit_code=args.exit_code, jobs=sorted(ids), sacct_file=str(args.sacct))
         args.output.parent.mkdir(parents=True, exist_ok=True)

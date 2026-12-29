@@ -1,0 +1,11 @@
+job	phase	suite	test_methods	seconds	result	failure_events	error_events	log_sha256
+9395850	before	test_coptr_import	8	0.349	fail	3	0	cc63664fcbddcc3d7377946db69dc4d03606af29d70d7d1ede343d326b8110f9
+9395850	before	test_resource_receipt	6	0.751	fail	14	3	df03192db9ff8a4fd08705395099e6af4724bfc89e587761ce3ed876c61358d0
+9395850	before	test_tool_status	9	0.142	fail	3	0	3f097cd2fb0d7e75c9e26ebc5994ae416b6988abbcacb8ab5b87eeffd4e68b0d
+9395850	after	test_cli_outcomes	6	0.031	pass	0	0	bfe3f01ac97d96b7000b80c72853214c0db9414391140299f50f4c94983575ce
+9395850	after	test_coptr_import	8	0.333	pass	0	0	619fb58db1a33b764d840ca7599b2bac206a0f32a9bcf89838fe8a1cb2190570
+9395850	after	test_index_receipts	6	0.011	pass	0	0	4c85fba5629e7297da6297b00814d88c8d3bb801913366ea2d67b9d4d2be467a
+9395850	after	test_qc_counts	6	0.046	pass	0	0	80c46bca09bf3fe935d9c3bf244103eeae7dcb768b9269451161dba3003beda5
+9395850	after	test_resource_receipt	6	0.830	pass	0	0	8782d5616276824711ec9c6ffa319ef89dd304650b2621ff3b369e5a44254bce
+9395850	after	test_tool_status	9	0.142	pass	0	0	48bc010002c677c2e2d9409fa32eb882510abd3196e16b882d2432b532ecf490
+9395850	after	test_trace_isolation	15	0.093	pass	0	0	fc4c4a44a94a1083c5b0fda3eee8f956c1c1ab8a5364352691b818c216fb0fd1
