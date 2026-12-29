@@ -1,0 +1,3 @@
+job_id	sample	raw_reads	after_deduplication	BBDuk_input	BBDuk_output	filter_retained_pct	assembly_input_reads	bin_fastas
+9389295	DRR466876_Cell	7325230	7318910	7318910	7255262	99.13	7255262	39
+9389295	DRR466894_DNA	8106946	8103422	8103422	8074264	99.64	8074260	39

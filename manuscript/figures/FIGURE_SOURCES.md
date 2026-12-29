@@ -28,7 +28,7 @@ Sources include the three `phase0_*.tsv` tables, `zymo_pareto_frontier.tsv` and 
 
 ## Fig. 3. Head-to-head benchmarks
 
-The [generated legend](Fig3_legend.md) specifies denominators, scaling and the counts outside the former zoom window. The [audit](../../benchmark/paper_evidence/FIGURE_AUDIT.md) reports recovery, quality, resources and exceptions by pipeline. The underlying tables are `mori_4way_*.tsv`, `*_pdac6_per_bin.tsv` and `benchmark_run_metrics.tsv`.
+The [generated legend](Fig3_legend.md) specifies denominators, scaling and the counts outside the former zoom window. The [audit](../../benchmark/paper_evidence/FIGURE_AUDIT.md) reports recovery, quality, resources and exceptions by pipeline. The Mori panels combine the original `mori_4way_*.tsv` tables with `atlas_mori_per_bin.tsv` and `atlas_mori_combined_metrics.tsv`. See `atlas_mori_attempts.tsv` and `atlas_mori_retention.tsv` for the retry history and sample counts. The clinical panels use `*_pdac6_per_bin.tsv`. Timers are in `benchmark_run_metrics.tsv`.
 
 ## Fig. 4. Resilience and decoy pruning
 

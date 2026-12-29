@@ -48,8 +48,15 @@ class BenchmarkFigureTests(unittest.TestCase):
         cls.mori, cls.pdac, cls.stats = figures.benchmark_data()
 
     def test_mori_excludes_dereplicated_catalog(self):
+        self.assertEqual(set(self.mori), set(self.pdac))
         for key, d in self.mori.items():
-            self.assertEqual(len(d), 36)
+            source = "atlas_mori" if key == "atlas" else "mori_4way"
+            totals = table(source + "_combined_metrics")
+            pooled = totals[(totals.pipeline == key) & (totals["sample"] != "nrmag_catalog")]
+            self.assertEqual(set(d["sample"]), set(self.f.MORI_SAMPLES))
+            self.assertEqual(d.groupby("sample").size().to_dict(), pooled.set_index("sample").n_bins.to_dict())
+            self.assertEqual(pooled.truth_genomes_total.sum(), 36)
+            self.assertAlmostEqual(self.stats[key]["skani"], 100 * pooled.skani_rec_99_85_95.sum() / 36)
             self.assertAlmostEqual(self.stats[key]["Reference"], d.skani_align_ref.mean())
             self.assertAlmostEqual(self.stats[key]["GUNC"], 100 * d.gunc_pass.mean())
 

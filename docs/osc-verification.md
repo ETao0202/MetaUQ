@@ -8,7 +8,7 @@ The run records cover **25 non-stub cases** on OSC Ascend. The final traces cont
 | [Per-step outcomes](../benchmark/paper_evidence/osc_steps.tsv) | Counts for products, trace-only evidence, zeros, missing resources, skips and failures. |
 | [Public benchmark controls](../benchmark/paper_evidence/osc_public_checks.tsv) | All 20 checks passed against expected values. The controls include five assembly checks, three binning checks, seven profiling checks and five dereplication checks. |
 | [Resource fingerprints](../benchmark/paper_evidence/osc_database_checksums.tsv) | SHA-256 digests for five downloaded archives and the yeast-only reference. [Database sources and layouts](verification.md#read-profiler-databases) document compatibility. |
-| [Separate tool checks](../benchmark/paper_evidence/osc_tool_checks.tsv) | Ten Slurm jobs with the scope, observed behavior and SHA-256 of the job log. None add a registry step or a benchmark score. |
+| [Separate tool checks](../benchmark/paper_evidence/osc_tool_checks.tsv) | Eleven Slurm jobs with the scope, observed behavior and SHA-256 of the job log. None add a registry step or a benchmark score. |
 | [Comparative benchmarks](../benchmark/paper_evidence/FIGURE_AUDIT.md) | Separate Mori and PDAC-6 comparisons. Timers, thresholds and unavailable runs are documented there. |
 
 ## Coverage by denominator
@@ -16,10 +16,10 @@ The run records cover **25 non-stub cases** on OSC Ascend. The final traces cont
 | Question | Evidence | Interpretation |
 | --- | --- | --- |
 | Which registered steps have evidence? | **33/39** (84.6%) | 32 distinct steps have Nextflow task evidence, including cached tasks. One additional step is the launcher-generated cohort index verified in every case. 25 of the steps have at least one fresh completion in the final traces. |
-| How many pipeline and dataset combinations have usable per-bin data? | **9/10** (90%) | Four of five pipelines have scores on Mori and all five have scores on PDAC-6. ATLAS lacks a comparable two-sample Mori score. The separate metaFun candidate is outside this denominator. |
+| How many pipeline and dataset combinations have usable per-bin data? | **10/10** (100%) | All five pipelines have scores on both Mori and PDAC-6. The [Mori retry](../benchmark/paper_evidence/FIGURE_AUDIT.md#mori-mock-communities) uses the same unrefined ATLAS endpoint as PDAC-6. The separate metaFun candidate is outside this denominator. |
 | How many public control assertions passed? | **20/20** (100%) | The published fixture checks cover their stated outputs and include checks for unwanted HTML files. |
 
-Step coverage counts a step once even when several tools can perform it. It is not an all-tools pass rate. A cached task can reflect a successful execution before a retry. The benchmark counts scored outputs, including rescued runs. For example, the six-sample ATLAS endpoint used unrefined bins, and the TOFU comparison involved a recovery after a mapping error. The 9/10 figure does not measure relative accuracy or end-to-end reliability.
+Step coverage counts a step once even when several tools can perform it. It is not an all-tools pass rate. A cached task can reflect a successful execution before a retry. The benchmark counts scored outputs, including rescued runs. For example, the six-sample ATLAS endpoint used unrefined bins, and the TOFU comparison involved a recovery after a mapping error. The 10/10 figure does not measure relative accuracy or end-to-end reliability.
 
 ## How to read the records
 
@@ -65,7 +65,7 @@ A successful Slurm exit here means the stated assertion passed. A negative test 
 | CoPTR 1.1.4 CLI and reporting | Jobs `9389307` and `9389326` ran the installed estimator on 20 synthetic numerical inputs, then [imported the CSV](verification.md#optional-tools-and-external-coptr-estimates). All 20 values and input IDs matched in the exported tables. Each run produced the same matrix and a Pearson correlation of 0.9978 with the known simulated values. The second run also passed 17 software checks on OSC. | This verifies the numeric test and the reporting interface. Both runs used the same simulated inputs. They do not verify automatic estimation on biological samples. |
 | CoPTR integration | Job `9344427` confirmed `missing_tool` in the pinned inStrain image. Job `9369365` ran the updated Nextflow process on empty input with the separately installed [CoPTR 1.1.4](https://pypi.org/project/coptr/1.1.4/). Its [CLI](https://coptr.readthedocs.io/en/latest/quick-start.html) lacks the legacy options. The process reported `unsupported_cli` and published no placeholder table. | Installed software alone does not make the current interface usable. A failed help command still fails the task. |
 | LorBin 0.1.0 | Jobs `9369295` and `9369313` checked argument parsing, normalization of a random 61 × 8 matrix, constant inputs, writes and rollback. The second job used Python 3.10.9 and seven pinned dependencies. | No container or end-to-end binning validation. |
-| Hostile 2.0.2 | Job `9369328` used a writable private home. Of 16 random records, the expected eight remained and no original labels survived. | A standalone privacy check on synthetic records only. |
+| Hostile 2.0.2 | Job `9369328` used a writable private home. Of 16 random records, the expected eight remained and no original labels survived. Job `9389528` retained the expected 16 of 32 synthetic pairs with correct pairing, no original labels and matching audit counts. | Standalone privacy checks on synthetic records only. |
 | Racon 1.5.0 | Job `9369329` checked the container version, help, rejection of an invalid option and an unsupported file extension. | CLI checks only. No consensus output was validated. |
 
 ## Coverage limits

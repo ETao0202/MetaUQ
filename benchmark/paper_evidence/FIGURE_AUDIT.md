@@ -10,6 +10,7 @@ All bin counts are before dereplication unless a catalog is explicitly identifie
 | TOFU-MAaPO 1.6.0 | 36 | 36 | 0 | 0 | 142.244 | 30/36 (83.3%) | 88.4 | 7.48 |
 | metaWRAP 1.3.2 | 36 | 35 | 1 | 0 | 122.993 | 31/36 (86.1%) | 175.9 | 35.33 |
 | nf-core/mag 3.4.0 | 36 | 34 | 2 | 0 | 143.478 | 28/36 (77.8%) | 51.5 | 6.39 |
+| ATLAS 2.18.2 | 78 | 12 | 14 | 52 | 139.911 | 73/78 (93.6%) | 18.9 | 38.16 |
 
 Two samples contribute 18 reference genomes apiece. The pooled nrMAG catalog is excluded. A skani recovery requires ≥99% ANI, ≥85% aligned reference and ≥95% aligned query. The reference and query columns below are means of the per-bin fractions, independent of that cutoff. These are alignment metrics, distinct from the canonical BLAST exact-match calculation.
 
@@ -19,13 +20,18 @@ Two samples contribute 18 reference genomes apiece. The pooled nrMAG catalog is 
 | TOFU-MAaPO 1.6.0 | 30/36 | 91.64% | 98.71% |
 | metaWRAP 1.3.2 | 27/36 | 90.92% | 98.80% |
 | nf-core/mag 3.4.0 | 28/36 | 90.27% | 98.10% |
+| ATLAS 2.18.2 | 10/36 | 40.33% | 99.31% |
 
 [Run metrics](benchmark_run_metrics.tsv) record the source and scope of each timer. Slurm MaxRSS is for the batch step. Memory reservations are not measured peaks. Mori used a 16-thread workflow setting and 128 GiB request. The scheduler may reserve additional slots for memory.
 
 - MetaVerity ran from the first FastQC submission to the second Binette completion in job 8977049. The multi-omic job later timed out. Its peak covers that whole job, not just refinement. Subsequent runs resumed through job 8986240. The time shown is for MAG production only.
 - TOFU produced empty SemiBin tables on Mori. Four other binners contributed to refinement. It was faster than MetaVerity and had a slightly higher mean reference-aligned fraction.
-- metaWRAP time sums the two recorded workflow timers (5,241 + 5,311 s). Slurm elapsed time including setup was 2 h 56 min 32 s. nf-core/mag recorded the shortest workflow timer.
-- ATLAS 2.18.2 had 99.78% read loss in the DRR466894 error-correction log. BBMerge and a later insert-size calculation reported pairing assertions. The retry log still refers to corrected input. There is no comparable two-sample score.
+- metaWRAP time sums the two recorded workflow timers (5,241 + 5,311 s). Slurm elapsed time including setup was 2 h 56 min 32 s. ATLAS recorded the shortest timer, with a different endpoint.
+- The [nine earlier ATLAS attempts](atlas_mori_attempts.tsv) include seven failures and two cancellations. The DRR466894 log showed 99.78% read loss, and the last attempt still referred to corrected input. A cancelled job with exit code 0 does not establish a usable result.
+- ATLAS 2.18.2 job `9389295` used a clean directory with the two [Mori gut mock samples](https://academic.oup.com/dnaresearch/article/30/3/dsad010/7179629) and the same configuration file as PDAC-6 job `9321800`. It completed 37 tasks. The timer includes the workflow check and ends at unrefined MetaBAT2 output. Both ATLAS comparisons use this endpoint. Their runtime and quality results do not represent a full default run with refinement.
+- [Per-sample counts](atlas_mori_retention.tsv) show 39 bins for each sample. [Quality scores](atlas_mori_per_bin.tsv) cover all 78 bins. The [reference comparison](atlas_mori_combined_metrics.tsv) recovered 6 of 18 references in the cell mock and 4 of 18 in the DNA mock. Each reference counts once per sample. The pooled recovery is 10/36, even though all 78 bins have a match.
+- Job `9389318` finished the quality tables and failed at the reference comparison because the file pattern excluded the reference extension. Job `9389972` produced the comparison tables but stopped before the final join because a shell variable was missing. Job `9389992` repeated both reference comparisons and completed the table join. Both reference tables were byte-identical to those from the preceding job. [Scoring records](atlas_mori_scoring.tsv) preserve the failed attempts.
+- The [table join](../../scripts/osc/join_mori_scores.py) checks sample and bin identifiers, quality tiers, and reported GUNC flags. It keeps one highest-ANI match per bin and breaks ties by reference and query alignment fractions, then reference ID. As a cross-check, all 36 nf-core/mag rows and both sample summaries matched the earlier four-pipeline dataset.
 
 ## PDAC-6 gut metagenomes
 

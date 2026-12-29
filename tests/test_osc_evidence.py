@@ -63,6 +63,8 @@ class OscEvidence(unittest.TestCase):
         targets = {"metauq", "tofu_maapo", "metawrap", "nfcore_mag", "atlas"}
         with (ROOT / "mori_4way_per_bin.tsv").open(encoding="utf-8", newline="") as stream:
             mori = [r for r in csv.DictReader(stream, delimiter="\t") if r["sample"] != "nrmag_catalog"]
+        with (ROOT / "atlas_mori_per_bin.tsv").open(encoding="utf-8", newline="") as stream:
+            mori.extend(csv.DictReader(stream, delimiter="\t"))
         pdac = []
         for path in ROOT.glob("*_pdac6_per_bin.tsv"):
             with path.open(encoding="utf-8", newline="") as stream:
@@ -71,7 +73,7 @@ class OscEvidence(unittest.TestCase):
         for row in mori + pdac:
             if row["pipeline"] == "metaverity":
                 row["pipeline"] = "metauq"
-        for records, pipelines, n_samples in [(mori, targets - {"atlas"}, 2), (pdac, targets, 6)]:
+        for records, pipelines, n_samples in [(mori, targets, 2), (pdac, targets, 6)]:
             self.assertEqual({r["pipeline"] for r in records}, pipelines)
             samples = {r["sample"] for r in records}
             self.assertEqual(len(samples), n_samples)

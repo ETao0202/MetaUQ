@@ -9,3 +9,4 @@ job	tool	version	scope	observed	slurm_state	slurm_exit	elapsed	log_sha256
 9369365	CoPTR	1.1.4	runtime_guard	unsupported_cli	COMPLETED	0:0	00:00:09	76a668c69fd73279edb1bdf807aac5078671cf4ed10e4e9e260364faa4c3ec33
 9389307	CoPTR	1.1.4	numeric_simulation	cli_20_values_round_trip	COMPLETED	0:0	00:00:48	ab67516a578510300fc5beb18a7d6626025fce4eaba331286dbb283ee829dc4f
 9389326	CoPTR	1.1.4	numeric_simulation	cli_20_values_round_trip	COMPLETED	0:0	00:00:50	00e7fc597b4aa6791795bb2fa15bebdb509998d9410009bd354a365247473a8e
+9389528	Hostile	2.0.2	privacy_test	16_of_32_pairs_retained_matched_labels_removed	COMPLETED	0:0	00:00:06	04e087415bf3940de994d045f17c6d6e48a01a96de9f1fb85d3b6d11ca69a7ba

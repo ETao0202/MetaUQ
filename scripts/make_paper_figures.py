@@ -470,8 +470,14 @@ def validate_bins(df, pipeline, samples):
 
 
 def benchmark_data():
-    summary = pd.read_csv(EVIDENCE_DIR / "mori_4way_combined_metrics.tsv", sep="\t")
-    bins = pd.read_csv(EVIDENCE_DIR / "mori_4way_per_bin.tsv", sep="\t")
+    def mori_tables(suffix):
+        return pd.concat([
+            pd.read_csv(EVIDENCE_DIR / f"{prefix}_{suffix}.tsv", sep="\t")
+            for prefix in ("mori_4way", "atlas_mori")
+        ], ignore_index=True)
+
+    summary = mori_tables("combined_metrics")
+    bins = mori_tables("per_bin")
     mori, pdac, stats = {}, {}, {}
     for key, (_, stem, _, _) in BENCHMARK_ARMS.items():
         path = EVIDENCE_DIR / f"{stem}_pdac6_per_bin.tsv"
@@ -480,8 +486,6 @@ def benchmark_data():
         validate_bins(df, "metaverity" if key == "metauq" else key, PDAC_SAMPLES)
         pdac[key] = df
 
-        if key == "atlas":
-            continue
         d = bins[(bins.pipeline == key) & bins["sample"].isin(MORI_SAMPLES)]
         validate_bins(d, key, MORI_SAMPLES)
         sc = summary[(summary.pipeline == key) & summary["sample"].isin(MORI_SAMPLES)]
@@ -492,7 +496,13 @@ def benchmark_data():
             hits = sub[(sub.skani_ani >= 99) & (sub.skani_align_ref >= 85) & (sub.skani_align_query >= 95)]
             observed = (len(sub), *quality_tiers(sub)[:2], len(sub), sub.gunc_pass.sum(), hits.skani_ref.nunique())
             expected = (r.n_bins, r.hq_bins, r.mq_bins, r.gunc_evaluated, r.gunc_pass, r.skani_rec_99_85_95)
-            if observed != expected or sub.skani_ref.isna().any():
+            alignment_cols = ["skani_ref", "skani_ani", "skani_align_ref", "skani_align_query"]
+            reported = sub[alignment_cols].notna().sum(axis=1)
+            if (observed != expected or r.truth_genomes_total != 18 or hits.skani_ref.nunique() > 18
+                    or not reported.eq(len(alignment_cols)).all()
+                    or not sub[alignment_cols[1:]].dropna().apply(lambda x: x.between(0, 100)).all().all()
+                    or not np.isclose(sub.skani_align_ref.mean(), r.skani_mean_align_ref, atol=.00051)
+                    or not np.isclose(sub.skani_align_query.mean(), r.skani_mean_align_query, atol=.00051)):
                 raise ValueError(f"Conflicting Mori scores for {key}, {r.sample}")
         mori[key] = d
         stats[key] = {
@@ -517,11 +527,11 @@ def benchmark_legend(pdac):
     limits = f"{COMP_LIMITS[0]}–{COMP_LIMITS[1]}% completeness and {CONT_LIMITS[0]}–{CONT_LIMITS[1]}% contamination"
     return f"""# Figure 3. Recovery and quality of genome bins
 
-**a–c, Mori.** Each of two mock samples contributes 18 reference genomes. The pooled catalog is excluded. **a**, Percentage of references recovered at ≥99% skani ANI, ≥85% reference alignment and ≥95% query alignment. Each reference counts once per sample. **b**, Individual GUNC scores. Boxes span the interquartile range, lines mark medians, diamonds mark means and whiskers extend to the last observation within 1.5 interquartile ranges. The dashed line marks 0.45. The reported pass flag determines status. **c**, Rings mark 25%, 50%, 75% and 100%. HQ and GUNC show the fractions of high-quality and passing bins. Recovery uses panel a. Reference and Query are mean aligned fractions across bins. Median N50 is relative to the largest median.
+**a–c, Mori.** Each of two mock samples contributes 18 reference genomes. The pooled catalog is excluded. **a**, Percentage of references recovered at ≥99% skani ANI, ≥85% reference alignment and ≥95% query alignment. Each reference counts once per sample. **b**, Individual GUNC scores. Boxes span the interquartile range, lines mark medians, diamonds mark means and whiskers extend to the last observation within 1.5 interquartile ranges. The dashed line marks 0.45. The reported pass flag determines status. **c**, Rings mark 25%, 50%, 75% and 100%. HQ and GUNC show the fractions of high-quality and passing bins. Recovery uses panel a. Reference and Query are mean aligned fractions across bins with a reported match. Median N50 is relative to the largest median.
 
 **d–f, PDAC-6.** **d**, Each group gives the number of bins before dereplication. The final four digits identify {", ".join(PDAC_SAMPLES)} in order. **e**, All {sum(map(len, pdac.values()))} CheckM2 results are plotted. The contamination axis uses log(1 + percentage), with ticks in original units. Shading marks the HQ thresholds. The previous zoom covered {limits}. **{total} bins lie outside the previous zoom ({details}).** Of these, {low} are low quality. All bins contribute to panels d–f. **f**, Bar segments show mutually exclusive tiers. HQ requires ≥90% completeness and ≤5% contamination. MQ requires ≥50% completeness and ≤10% contamination after excluding HQ. LQ comprises the remainder. Diamonds count bins that pass GUNC across all tiers ({passes}). The 86/98 result for a subset of the PDAC-16 representative catalog uses a different denominator and is excluded.
 
-**Run scope.** ATLAS was rerun without end quality trimming after filtering removed all reads. The ATLAS endpoint is unrefined MetaBAT2 output. metaWRAP applied its native 50/10 refinement filter. ERR9190650 timed out at six hours during metaWRAP refinement and resumed from the completed binning outputs. TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. All four other methods had higher median N50 on PDAC-6 than MetaVerity. TOFU and nf-core/mag had shorter recorded Mori runtimes. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
+**Run scope.** The ATLAS comparison uses unrefined MetaBAT2 output on both datasets. The new Mori run used the PDAC-6 retry configuration in a clean directory. The earlier PDAC-6 run lost all reads during quality filtering. metaWRAP applied its native 50/10 refinement filter. ERR9190650 timed out at six hours during metaWRAP refinement and resumed from the completed binning outputs. TOFU denotes TOFU-MAaPO. Its PDAC-6 run timed out at six hours. On resume, a mapping task paired ERR9295235 contigs with ERR9295240 reads and failed. Scoring used the rescued five-binner output, including the compressed SemiBin2 bins missing from its export. COMEBin for ERR9190650 used an A100. All four other methods had higher median N50 on PDAC-6 than MetaVerity. ATLAS, TOFU and nf-core/mag had shorter recorded Mori runtimes, with different endpoints. The MetaVerity timer ends at Binette. See the [audit and comparable denominators](../../benchmark/paper_evidence/FIGURE_AUDIT.md) for versions, endpoints, resource use and failed runs.
 """
 
 
