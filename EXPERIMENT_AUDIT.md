@@ -28,6 +28,14 @@ The [427 process rows](benchmark/paper_evidence/osc_processes.tsv) reconcile wit
 - **Reference membership.** [Regression checks](tests/test_manuscript_totals.py) compare the IDs in all five Mori arms with [the 18-entry manifest](benchmark/external_mori_references.tsv) and separate the pooled catalog from sample bins. They also reconcile the [PDAC-16 catalog](benchmark/paper_evidence/pdac16_nrmag_catalog.tsv) with the paper. These are checks of archived values.
 - **Publication text.** Figure 2 separates observations from oracle estimates. Figure 3 covers 222 Mori and 640 PDAC-6 bins. Figure 4 distinguishes cold runs and cache reuse. Figure 5 separates the 93 high-quality representatives from the 81 that also passed GUNC. Figure 6 describes 270 outcomes from 17 tests with summaries. Its zero failed marks do not give a suite-wide success rate.
 
+## Reporting software review
+
+**29 December 2026 · WARN · Provisional assessment**
+
+One additional same-family reviewer examined [the reporting patch](https://github.com/ETao0202/MetaUQ/tree/ec841d5050e08f8585045c5f89575a16195d0a92). The reviewer verified all 13 input hashes, all 11 embedded code and test hashes, and the artificial numeric fixture. The review package lacked the original CSV, raw logs, baseline source and scheduler export, limiting independent verification. Only 23 of the initial 56 passing test methods had matching baseline suites. Running the same input through two interfaces measures consistency.
+
+The review identified a way that duplicate column names could mask a failed scheduler job. We found no indication that this affected the reported allocation. The [OSC recheck](docs/osc-verification.md#aris-review-and-scheduler-recheck) reproduced the defect and verified the correction. The [machine-readable audit](EXPERIMENT_AUDIT.json) keeps this review and its follow-up separate from the original workflow findings.
+
 ## Remaining limits
 
 The [four proposed pairs](benchmark/paper_evidence/module_comparison_audit.tsv) lack matched score tables in the reviewed evidence. The [20 public assertions](benchmark/paper_evidence/osc_public_checks.tsv) include four checks for unwanted HTML. Neither those assertions nor the ten workflow endpoints support a ranking of individual tools. The [step ledger](docs/step-evidence.md) records 25 steps with a new task, seven with only cache, one launcher product and six unverified steps. Separate [optional tool checks](docs/comparison-coverage.md#scope-of-the-remaining-tools) do not establish full integration.

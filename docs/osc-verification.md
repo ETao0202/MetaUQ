@@ -70,6 +70,28 @@ A successful Slurm exit here means the stated assertion passed. A negative test 
 | Hostile 2.0.2 | Job `9369328` used a writable private home. Of 16 random records, the expected eight remained and no original labels survived. Job `9389528` retained the expected 16 of 32 synthetic pairs with correct pairing, no original labels and matching audit counts. | Standalone privacy checks on synthetic records only. |
 | Racon 1.5.0 | Job `9369329` checked the container version, help, rejection of an invalid option and an unsupported file extension. | CLI checks only. No consensus output was validated. |
 
+## Reporting QA on 29 December
+
+Three scheduler jobs exercised reporting code without running any analysis tools. They are separate from the 25 workflow cases and the [four proposed comparisons](../benchmark/paper_evidence/module_comparison_audit.tsv). No additional matched scores were produced.
+
+### Numeric import and accounting regressions
+
+Job `9395850` used the same new test files against [the baseline](https://github.com/ETao0202/MetaUQ/tree/0f58f6045e6dc7c35ec5e455096347a160f40e06) and [the first patch](https://github.com/ETao0202/MetaUQ/tree/ec841d5050e08f8585045c5f89575a16195d0a92). All three suites tested against both versions had failures on the baseline and passed after the changes. These suites cover 23 methods. Failure events can include multiple assertions per method. Four more suites ran only on the patch, bringing the total to 56 passing methods. See [the individual suite records](../benchmark/paper_evidence/osc_reporting_checks.tsv).
+
+The previous importer could preserve nonportable numbers such as `1_024` as TSV text. Import and readback now require finite decimal or scientific notation with ASCII digits. Scheduler receipts now preserve allocation states and reject a reported success when the allocation timed out, failed, was cancelled or returned a nonzero exit or signal.
+
+### Two report interfaces and a real scheduler record
+
+Job `9395855` independently invoked the repository wrapper and Python CLI in separate temporary directories. Both entrypoints preserved all 20 values and identifiers from the same simulated CSV originally produced in job `9389326`. They also reproduced a 64 × 64 artificial matrix with 2,520 numeric entries and 1,576 missing cells, including a completely empty column. Both tests reversed the plan order to expose positional joins. The status output distinguished external imports from native processing. Reusing the same inputs across interfaces does not create independent samples.
+
+A scheduler export for job `9395850` gave 6 seconds of wall time, 3.527 CPU seconds and 37,638,144 bytes of peak task RSS. The first patch read the completed allocation and its zero exit status correctly. The [job metadata and input hashes](../benchmark/paper_evidence/osc_reporting_run.json) describe these first two jobs and the files at commit `ec841d5`. Synthetic round-trip coverage can be checked with `python -m unittest discover -s tests -p test_numeric_reports.py`. The original OSC logs and earlier CSV remain private.
+
+### ARIS review and scheduler recheck
+
+A [separate ARIS review](../EXPERIMENT_AUDIT.md#reporting-software-review) found that a repeated `State` column could hide a failed allocation. Job [9395869](../benchmark/paper_evidence/osc_reporting_recheck.json) ran the same eight scheduler tests against both parser versions. The parser at `ec841d5` failed four subtests covering repeated `State` and `ExitCode` columns and rows with too few or too many fields. The revised parser rejected all four malformed inputs and reproduced the original receipt for job `9395850` byte for byte.
+
+All eight suites passed on the revised version, covering 59 test methods. This count includes the expanded scheduler tests and one synthetic replay. It overlaps the earlier 56 methods and adds no scientific endpoint.
+
 ## Coverage limits
 
 - The virome group was excluded from these real executions. Its six registry entries have no current process evidence. Stub checks and historical results cannot establish a current execution.

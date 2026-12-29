@@ -75,6 +75,21 @@ class ResourceReceiptTests(unittest.TestCase):
             with self.subTest(code=code):
                 self.collect(f"42|FAILED|{code}|00:00:02|4K", exit_code=1, error="invalid Slurm ExitCode")
 
+    def test_duplicate_headers_cannot_hide_a_failure(self):
+        for label, first, second in (("State", "FAILED", "COMPLETED"), ("ExitCode", "1:0", "0:0")):
+            with self.subTest(label=label):
+                fields = HEADER.split("|")
+                row = "42|COMPLETED|0:0|00:00:02|4K".split("|")
+                pos = fields.index(label)
+                fields.insert(pos, label)
+                row[pos:pos+1] = [first, second]
+                self.collect("|".join(row), header="|".join(fields), error="duplicate Slurm accounting column")
+
+    def test_ragged_accounting_rows_are_rejected(self):
+        for row in ("42|COMPLETED|0:0|00:00:02", "42|COMPLETED|0:0|00:00:02|4K|FAILED"):
+            with self.subTest(row=row):
+                self.collect(row, error="wrong Slurm accounting column count")
+
     def test_missing_or_duplicate_allocation_is_rejected(self):
         row = "42|COMPLETED|0:0|00:00:01|4K"
         self.collect(row, row, error="duplicate allocation 42")

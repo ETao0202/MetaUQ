@@ -1,0 +1,93 @@
+{
+  "scope": "reporting_software_only",
+  "python": "3.12.4",
+  "job": {
+    "id": "9395869",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed_seconds": 7,
+    "log_sha256": "761e6c2bf53526bc8fb9e9f880102e39ab243c2aaa9fa5b475e5f91db544eef2"
+  },
+  "side_v1_commit": "ec841d5050e08f8585045c5f89575a16195d0a92",
+  "side_v1_parser_sha256": "97e90bc34ec43742138459ada824635eefa76da40afe74e80530b8f37ec9d038",
+  "patched_sha256": {
+    "benchmark/competitor_comparison/resource_receipt.py": "f21966c8af3e0f2d8f1a455ea8c9a53b098bb0e2e3f5a68bd3b62fd15b762a76",
+    "tests/test_resource_receipt.py": "1982da84db1d435c4aec6565ea76859fac0fb71880fc86143296d2be642efae8"
+  },
+  "scope_note": "Both phases used the same expanded scheduler tests. Only test_resource_receipt ran in both phases. Four failing subtests were expected on the older parser.",
+  "suites": [
+    {
+      "phase": "side_v1",
+      "suite": "test_resource_receipt",
+      "exit_code": 1,
+      "test_methods": 8,
+      "seconds": 1.292,
+      "result": "FAILED (failures=4)"
+    },
+    {
+      "phase": "after",
+      "suite": "test_coptr_import",
+      "exit_code": 0,
+      "test_methods": 8,
+      "seconds": 0.386,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_tool_status",
+      "exit_code": 0,
+      "test_methods": 9,
+      "seconds": 0.145,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_trace_isolation",
+      "exit_code": 0,
+      "test_methods": 15,
+      "seconds": 0.088,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_cli_outcomes",
+      "exit_code": 0,
+      "test_methods": 6,
+      "seconds": 0.031,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_index_receipts",
+      "exit_code": 0,
+      "test_methods": 6,
+      "seconds": 0.007,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_qc_counts",
+      "exit_code": 0,
+      "test_methods": 6,
+      "seconds": 0.049,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_resource_receipt",
+      "exit_code": 0,
+      "test_methods": 8,
+      "seconds": 1.252,
+      "result": "OK"
+    },
+    {
+      "phase": "after",
+      "suite": "test_numeric_reports",
+      "exit_code": 0,
+      "test_methods": 1,
+      "seconds": 1.096,
+      "result": "OK"
+    }
+  ],
+  "unchanged_allocation_receipt": "9395850"
+}

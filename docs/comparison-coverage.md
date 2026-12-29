@@ -53,6 +53,8 @@ Job `9395346` used four sets of 800 artificial records, each 60 characters long.
 
 The uniform input alone had a 31-point difference, consistent with the different character offsets. This is a deliberately ambiguous synthetic case. Its discrepancy remains visible. The recheck does not reinterpret or recode any real input.
 
+[Additional OSC reporting tests](osc-verification.md#reporting-qa-on-29-december) confirmed external CSV import and reporting under both entrypoints. They supply no new paired tool scores or automatic CoPTR estimates.
+
 ## Software-by-software inventory
 
 The [72-row ledger](../benchmark/paper_evidence/software_evidence.tsv) covers all 60 entries in the nine software tables in [the catalogue](modules.md) and 12 additional named tools or candidates. Each row describes the evidence for the named software. This inventory includes scoring utilities and alternative tools, so it has a different denominator from registered steps. No software pass percentage is inferred.

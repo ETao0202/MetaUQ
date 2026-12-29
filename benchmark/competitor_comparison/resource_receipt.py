@@ -36,10 +36,15 @@ def rss(raw):
 def slurm_measurements(path, ids):
     cpu, memory, allocations = {}, {}, {}
     with path.open(newline="") as f:
-        reader = csv.DictReader(f, delimiter="|")
-        if not {"JobIDRaw", "TotalCPU", "MaxRSS", "State"} <= set(reader.fieldnames or []):
+        reader = csv.DictReader(f, delimiter="|", strict=True)
+        fields = reader.fieldnames or []
+        if len(set(fields)) != len(fields):
+            raise ValueError("duplicate Slurm accounting column")
+        if not {"JobIDRaw", "TotalCPU", "MaxRSS", "State"} <= set(fields):
             raise ValueError("missing Slurm accounting columns")
         for row in reader:
+            if None in row or None in row.values():
+                raise ValueError(f"wrong Slurm accounting column count at line {reader.line_num}")
             jid, _, step = row["JobIDRaw"].partition(".")
             if jid not in ids:
                 continue
@@ -116,7 +121,7 @@ def main():
         with args.output.open("x") as f:
             json.dump(data, f, indent=2, allow_nan=False)
             f.write("\n")
-    except (ValueError, OSError) as ex:
+    except (ValueError, OSError, csv.Error) as ex:
         p.exit(2, f"resource receipt error: {ex}\n")
     return rc if args.mode == "local" and rc >= 0 else (128-rc if args.mode == "local" else 0)
 

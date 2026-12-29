@@ -149,6 +149,22 @@ class OscEvidence(unittest.TestCase):
                          {"state": jobs["9395850"]["state"], "exit_code": jobs["9395850"]["exit"]})
         self.assertEqual(usage["wall_seconds"], jobs["9395850"]["elapsed_seconds"])
 
+    def test_reporting_recheck_keeps_expected_failures_separate(self):
+        record = json.loads((ROOT / "osc_reporting_recheck.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["scope"], "reporting_software_only")
+        job = record["job"]
+        self.assertEqual((job["id"], job["state"], job["exit"]), ("9395869", "COMPLETED", "0:0"))
+        self.assertEqual(record["unchanged_allocation_receipt"], "9395850")
+        before, *after = record["suites"]
+        self.assertEqual((before["phase"], before["suite"], before["exit_code"], before["result"]),
+                         ("side_v1", "test_resource_receipt", 1, "FAILED (failures=4)"))
+        suites = {row["suite"]: row["test_methods"] for row in after}
+        self.assertEqual((len(after), len(suites), sum(suites.values())), (8, 8, 59))
+        self.assertEqual(suites["test_resource_receipt"], before["test_methods"])
+        self.assertEqual(suites["test_numeric_reports"], 1)
+        for row in after:
+            self.assertEqual((row["phase"], row["exit_code"], row["result"]), ("after", 0, "OK"))
+
     def test_public_checks(self):
         def scores(rows):
             result = {}
