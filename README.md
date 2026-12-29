@@ -154,7 +154,7 @@ The registry groups alternative tools and entry routes. See the [verification no
 | | Dedicated viral de novo assembler | — | Explicit `planned_gap` |
 | **Provenance & Export** | `plan.json`, SHA-256 cache diff, 6-state `cohort_summary.tsv` / `cohort_index.json` / plain `INDEX.md`, `export_bundle`, `status`, `doctor`, `install-path` | none | Available by input and configuration |
 
-The optional `strains` process writes a per-input `*_strain_status.tsv`. The pinned inStrain runtime on OSC lacks CoPTR. That runtime reports `missing_tool`. A separate installation of CoPTR 1.1.4 reports `unsupported_cli` because the legacy interface is incompatible. Neither state produces a CoPTR table. [Standalone numerical tests](docs/osc-verification.md#separate-tool-checks) do not verify the full integration.
+The optional `strains` process writes a per-input `*_strain_status.tsv`. The pinned inStrain runtime on OSC lacks CoPTR. That runtime reports `missing_tool`. A separate installation of CoPTR 1.1.4 reports `unsupported_cli` because the legacy interface is incompatible. Neither state produces a CoPTR table. [Import an existing CoPTR CSV](docs/verification.md#optional-tools-and-external-coptr-estimates) to record external estimates separately. The [OSC numerical tests](docs/osc-verification.md#separate-tool-checks) cover the estimator and import, with no automatic sample-level result.
 
 > Additional **10+ extended modules** wired in `nextflow/modules/pro_modules.nf` / `v1_reference_stack.nf` (not yet enabled by default in `metaverity auto`): `AMRFinderPlus`, `MOB-suite`, `SpacePHARER`, `Macrel`, `DRAM`, `MetaPhlAn 4`, `PhaseFinder`, `MetaCHIP` (HGT), `inStrain` / `CoPTR` (strains/growth), `gutSMASH` / `antiSMASH` (BGCs), and `EukDetect` (eukaryote taxonomy).
 

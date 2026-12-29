@@ -13,6 +13,36 @@ interpreting a group in `cohort_summary.tsv`. For automated checks use the
 Branch pushes test the revision-specific image. Promoting a verified image to
 release tags requires a tag matching `v<VERSION>` or a manual publish run on `main`.
 
+### Optional tools and external CoPTR estimates
+
+Use `metaverity status OUTDIR` to check inStrain and CoPTR separately for every
+input. The summary marks a stage as `PART` when a reported product coexists with
+a missing input, missing database or planned gap. The underlying status codes
+remain in `cohort_summary.tsv`. A preview is marked as plan-only and ignores
+previous workflow outputs. The detailed records appear in `optional_tools.tsv`,
+`INDEX.md` and the per-input `optional_tools` field of `cohort_index.json`.
+
+To attach a previously exported CoPTR 1.1.4 estimate matrix to a result directory
+with a `plan.json`, use either the installed command or the repository wrapper.
+
+```sh
+metaverity index --outdir OUTDIR --coptr-csv estimates.csv
+./scripts/metaverity index OUTDIR --coptr-csv estimates.csv
+```
+
+The first CSV field must be `log2(PTR):genome_id/sample_id`. Every remaining
+column must match exactly one plan input or one unique sample identifier.
+Duplicate columns, duplicate row identifiers, ambiguous matches and infinities
+are rejected. Blank cells, `NA` and `NaN` indicate missing values. Zero is a
+valid number. An input with no finite values receives `no_estimates`.
+
+Imports write separate `*_coptr_import.tsv` tables and JSON receipts with
+checksums. Reindexing checks the table checksum, identifiers and row count.
+Reimporting the same source is safe. Conflicting imports are refused.
+`CoPTR_import=imported` records an external result. It does not clear a
+`missing_tool` or `unsupported_cli` state in the native workflow or add to
+the count of verified pipeline steps.
+
 ## Read profiler databases
 
 | Resource | Layout under `METAVERITY_DB_ROOT` | Compatibility |

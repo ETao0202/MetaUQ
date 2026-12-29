@@ -38,7 +38,7 @@ from src.metauq_audit import build_cohort_audit, run_preflight_guard_report
 from src.metauq_assembly_evidence import audit_assemblies
 from src.metauq_autotune import recommend_pipeline_settings
 from src.metauq_export import export_downstream_bundle
-from src.metauq_index import evaluate_cohort_index
+from src.metauq_index import current_optional_tools, evaluate_cohort_index
 from src.metauq_nfcore import ingest_nfcore_mag_outputs
 from src.metauq_orchestrator import AmbiguousInputError, launch_unified_auto
 from src.metauq_pathways import write_pathway_summary
@@ -396,8 +396,30 @@ def cmd_status(args: argparse.Namespace) -> None:
     print("-" * len(header))
     for r in rows:
         sid = str(r.get("sample_id", ""))[:20]
-        vals = " ".join(f"{short.get(r.get(s, ''), r.get(s, '')[:6]):>6}" for s in stages)
-        print(f"{sid:<20} {vals}")
+        labels, gaps = [], []
+        for stage in stages:
+            state = r.get(stage, "")
+            label = short.get(state, state[:6])
+            detail = r.get(f"{stage}_detail") or ""
+            if state in {"valid_product", "measured_zero"} and any(
+                f"| {key}:" in detail for key in ("missing_input", "missing_database", "planned_gap")
+            ):
+                label = "PART"
+                gaps.append(f"  {stage}  {detail}")
+            labels.append(f"{label:>6}")
+        print(f"{sid:<20} " + " ".join(labels))
+        for gap in gaps:
+            print(gap)
+    try:
+        tools = current_optional_tools(outdir)
+    except (OSError, ValueError, csv.Error) as exc:
+        print(f"Optional tool evidence unavailable ({exc})", file=sys.stderr)
+        tools = {}
+    if tools:
+        print("\nOptional tools by input (external imports do not verify a workflow run)")
+        for iid, results in tools.items():
+            states = "  ".join(f"{tool}={result['state']}" for tool, result in results.items())
+            print(f"{iid}  {states}")
     print(f"\nTable: {summary_tsv}")
     if (outdir / "cohort_index.json").is_file():
         print(f"JSON:  {outdir / 'cohort_index.json'}")
@@ -406,6 +428,14 @@ def cmd_status(args: argparse.Namespace) -> None:
 
 
 def cmd_index(args: argparse.Namespace) -> None:
+    if getattr(args, "coptr_csv", None):
+        from src.metauq_coptr import import_matrix
+        try:
+            records = import_matrix(Path(args.outdir), Path(args.coptr_csv))
+        except (OSError, ValueError, csv.Error, KeyError, TypeError) as exc:
+            raise SystemExit(f"[INDEX] Cannot import CoPTR CSV: {exc}") from exc
+        for record in records:
+            print(f"External CoPTR {record['input_id']} {record['state']} ({record['rows']} estimates)")
     payload = evaluate_cohort_index(Path(args.outdir))
     print(
         f"Wrote MetaVerity unified result index ({len(payload['samples'])} samples) -> "
@@ -585,6 +615,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     idx_p = sub.add_parser("index", help="Build cohort_summary.tsv, cohort_index.json, and INDEX.md from an output directory")
     idx_p.add_argument("--outdir", required=True)
+    idx_p.add_argument("--coptr-csv", metavar="MATRIX", help="Import an external CoPTR estimate CSV by unique input or sample ID")
     idx_p.set_defaults(func=cmd_index)
 
     status_p = sub.add_parser("status", help="Show a compact terminal table of sample/stage statuses (no HTML)")

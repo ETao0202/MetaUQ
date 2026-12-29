@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.metauq_registry import STEP_REGISTRY, StepSpec
+from src.metauq_tool_status import optional_tool_results
 
 REPORT_STAGE_COLUMNS = (
     ("qc", ("qc_short", "qc_long", "dehost_short")),
@@ -66,6 +67,7 @@ def _read_trace(trace_path: Path) -> dict[str, dict[str, str]]:
                 "process": proc, "tag": tag, "attempt": attempt,
                 "status": (row.get("status") or "").strip(),
                 "exit": (row.get("exit") or "").strip(),
+                "submit": (row.get("submit") or "").strip(),
             }
     return records
 
@@ -270,6 +272,24 @@ def _trace_status_for_step(
     return succeeded, failed
 
 
+def current_optional_tools(outdir: Path) -> dict[str, dict[str, Any]]:
+    """Recheck live receipts for status without rewriting an archived index."""
+    plan_file = outdir / "plan.json"
+    if not plan_file.is_file():
+        plan_file = outdir / "cohort_index.json"
+    if not plan_file.is_file():
+        return {}
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    samples = plan.get("samples", [])
+    if isinstance(samples, dict):
+        samples = samples.values()
+    trace = _read_trace(outdir / "pipeline_info" / "execution_trace.tsv")
+    return {
+        sample["input_id"]: optional_tool_results(outdir, sample, plan.get("execution", {}), trace)
+        for sample in samples
+    }
+
+
 def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate all planned steps against outputs on disk and write `cohort_index.json`, `cohort_summary.tsv`, and `INDEX.md`."""
     outdir = outdir.resolve()
@@ -279,8 +299,9 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
             raise FileNotFoundError(f"Expected automatic plan at {plan_file}")
         plan = json.loads(plan_file.read_text(encoding="utf-8"))
 
-    trace = _read_trace(outdir / "pipeline_info" / "execution_trace.tsv")
-    status_rows = _read_auto_status(outdir / "auto" / "status.tsv")
+    plan_only = bool(plan.get("execution", {}).get("plan_only"))
+    trace = {} if plan_only else _read_trace(outdir / "pipeline_info" / "execution_trace.tsv")
+    status_rows = [] if plan_only else _read_auto_status(outdir / "auto" / "status.tsv")
     is_stub = bool(plan.get("execution", {}).get("stub_run"))
 
     samples_index: dict[str, Any] = {}
@@ -289,10 +310,10 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
 
     samples = plan.get("samples", [])
     input_ids = tuple(sample["input_id"] for sample in samples)
-    sample_counts = Counter(sample["sample_id"] for sample in samples)
+    sample_counts = Counter(sample.get("sample_id") or sample["input_id"] for sample in samples)
     for sample in samples:
         iid = sample["input_id"]
-        sid = sample["sample_id"]
+        sid = sample.get("sample_id") or iid
         sample_plan = plan.get("per_sample_plan", {}).get(iid, {})
         sample_steps: dict[str, Any] = {}
 
@@ -352,7 +373,9 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
             # Fetch tags and FASTQ names use the accession, not the CSV sample alias.
             evidence_id = (sample.get("accession") or iid) if spec.step_id == "sra_fetch" else iid
             trace_ok, trace_fail = _trace_status_for_step(spec, evidence_id, trace, input_ids)
-            disk_matches = _glob_matches(outdir, spec.output_globs, evidence_id, input_ids, cohort=spec.scope == "cohort")
+            disk_matches = [] if plan_only else _glob_matches(
+                outdir, spec.output_globs, evidence_id, input_ids, cohort=spec.scope == "cohort",
+            )
 
             if trace_fail:
                 sample_steps[spec.step_id] = {
@@ -439,6 +462,7 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
             "parent_library_ids": sample.get("parent_library_ids", []),
             "steps": sample_steps,
             "stage_steps": {},
+            "optional_tools": optional_tool_results(outdir, sample, plan.get("execution", {}), trace),
         }
 
     # Summarize stage columns per sample for cohort_summary.tsv & INDEX.md
@@ -509,12 +533,25 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
         w.writeheader()
         w.writerows(summary_rows)
 
+    # Keep optional tools and imported results out of the registry denominator.
+    with (outdir / "optional_tools.tsv").open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        writer.writerow(("input_id", "sample_id", "tool", "state", "reason"))
+        for iid, sample in samples_index.items():
+            for name, result in sample["optional_tools"].items():
+                writer.writerow((iid, sample["sample_id"], name, result["state"], result["reason"]))
+
     # Write clean human-readable INDEX.md (NO HTML dashboard)
+    mode = "workflow trace available" if trace else "files only (no workflow trace)"
+    if is_stub:
+        mode = "stub-run (pipeline plumbing check)"
+    if plan_only:
+        mode = "plan only (no workflow execution)"
     md_lines = [
         "# MetaUQ Cohort Result Index",
         "",
         f"- **Plan ID**: `{plan.get('plan_id')}`",
-        f"- **Run Mode**: `{'stub-run (pipeline plumbing check)' if is_stub else 'real container/tool execution'}`",
+        f"- **Run Mode**: `{mode}`",
         f"- **Output Directory**: `{outdir}`",
         f"- **Structured JSON**: `cohort_index.json`",
         f"- **Flat Summary TSV**: `cohort_summary.tsv`",
@@ -533,6 +570,15 @@ def evaluate_cohort_index(outdir: Path, plan: dict[str, Any] | None = None) -> d
             *[r[col] for col, _ in REPORT_STAGE_COLUMNS],
         ]
         md_lines.append("| " + " | ".join(cells) + " |")
+
+    md_lines.extend([
+        "", "## Optional tool outcomes", "",
+        "See `optional_tools.tsv` for each input. External imports do not verify a workflow run.", "",
+        "| Input ID | Tool | State | Evidence |", "|---|---|---|---|",
+    ])
+    for iid, sample in samples_index.items():
+        for name, result in sample["optional_tools"].items():
+            md_lines.append(f"| {iid} | {name} | {result['state']} | {result['reason']} |")
 
     md_lines.extend(["", "## Detailed Artifact Locations & Missing/Gap Reasons", ""])
     for iid, sdata in samples_index.items():

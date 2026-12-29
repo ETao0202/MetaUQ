@@ -1129,6 +1129,9 @@ def evaluate_sample_step(
 
 def _compute_plan_id(body: dict[str, Any]) -> str:
     clean = {k: v for k, v in body.items() if k not in ("plan_id", "created_at", "incremental_diff")}
+    # A preview and the corresponding launch describe the same requested work.
+    if "execution" in clean:
+        clean["execution"] = {k: v for k, v in clean["execution"].items() if k != "plan_only"}
     return hashlib.sha256(json.dumps(clean, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
@@ -1151,6 +1154,7 @@ def build_auto_plan(
     executor: str = "local",
     runtime: str | None = None,
     stub_run: bool = False,
+    plan_only: bool = False,
     site_config: str | None = None,
     assembly_mode: str = "single",
     sr_assembler: str = "megahit",
@@ -1269,6 +1273,7 @@ def build_auto_plan(
             "executor": executor,
             "runtime": eff_runtime,
             "stub_run": stub_run,
+            "plan_only": plan_only,
             "from_step": norm_step,
             "assembly_mode": assembly_mode,
             "sr_assembler": sr_assembler,
@@ -1457,6 +1462,7 @@ def launch_unified_auto(
         executor=eff_exec,
         runtime=eff_runtime,
         stub_run=stub_run,
+        plan_only=plan_only,
         site_config=site_config,
         assembly_mode=assembly_mode,
         sr_assembler=sr_assembler,

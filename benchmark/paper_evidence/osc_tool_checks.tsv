@@ -7,3 +7,5 @@ job	tool	version	scope	observed	slurm_state	slurm_exit	elapsed	log_sha256
 9369328	Hostile	2.0.2	privacy_test	8_of_16_retained_labels_removed	COMPLETED	0:0	00:00:05	3f1552363893e7bd3065d444667539a98447004468b55d4d70b5d73aaddbdbe1
 9369329	Racon	1.5.0	cli_only	version_help_invalid_option_format	COMPLETED	0:0	00:00:45	a79bf83081d26d36351185fa404b81a50670a59dde28745e4c2871dc2ecd98be
 9369365	CoPTR	1.1.4	runtime_guard	unsupported_cli	COMPLETED	0:0	00:00:09	76a668c69fd73279edb1bdf807aac5078671cf4ed10e4e9e260364faa4c3ec33
+9389307	CoPTR	1.1.4	numeric_simulation	cli_20_values_round_trip	COMPLETED	0:0	00:00:48	ab67516a578510300fc5beb18a7d6626025fce4eaba331286dbb283ee829dc4f
+9389326	CoPTR	1.1.4	numeric_simulation	cli_20_values_round_trip	COMPLETED	0:0	00:00:50	00e7fc597b4aa6791795bb2fa15bebdb509998d9410009bd354a365247473a8e
